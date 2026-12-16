@@ -1,0 +1,85 @@
+---
+title: "Module 1: Networking Today"
+course: "CCNA 1 - Introduction to Networks (ITN)"
+moduleNumber: 1
+videoSource: "https://youtu.be/r1dheHIwYZ0?si=n0RSDao0cC7eYhVG"
+---
+
+## 1.1 Networks Affect Our Lives <TimestampBadge time="00:02:13" />
+
+Networks eliminate geographic boundaries and allow people to communicate, collaborate, and work remotely from anywhere in the world—such as connecting from Houston, Texas to a corporate headquarters in Calgary, Alberta via a **VPN (Virtual Private Network)**.
+
+<ExamTip label="Video Instructor Key Point">
+Communication is now as fundamental to human society as air, water, food, and shelter. Networks form global communities and human networks without physical borders.
+</ExamTip>
+
+---
+
+## 1.2 Network Components <TimestampBadge time="00:04:49" />
+
+Every network consists of three core component categories:
+1. **End Devices (Hosts):** Any computer or device connected to a network that directly originates or receives data (desktops, laptops, smartphones, IP phones, network printers, and servers).
+2. **Intermediary Devices:** Hardware that interconnects end devices and manages data flow—regenerating signals, maintaining pathway tables, and reporting errors (switches, routers, wireless access points, and firewalls).
+3. **Network Media:** The physical or wireless channel carrying signals—**Copper** (electrical pulses, 100m max), **Fiber-Optic** (pulses of light, immune to EMI), and **Wireless** (electromagnetic waves).
+
+| Feature | Client-Server Model | Peer-to-Peer (P2P) Network |
+| :--- | :--- | :--- |
+| **Architecture** | Dedicated servers provide Web, Email, or File services to multiple clients. | Devices act as both client and server simultaneously; no dedicated server. |
+| **Administration** | Centralized accounts, permissions, and backups. | Decentralized; each user manages their own machine. |
+| **Security & Scale** | High security; scales to thousands of users. | Low security; poor scalability beyond ~5–10 devices. |
+
+---
+
+## 1.3 Network Representations and Topologies <TimestampBadge time="00:14:40" />
+
+* **NIC (Network Interface Card):** Hardware adapter connecting a device to the network medium.
+* **Physical Topology:** Shows physical rooms, wiring closets, racks, and cable runs.
+* **Logical Topology:** Shows device ports, router interfaces, and IP addressing schemes.
+
+<ExamTip label="High-Frequency Exam Trap">
+Even if a router, switch, and servers sit inside the exact same physical server room, the router separates them into distinct **logical** IP networks.
+</ExamTip>
+
+---
+
+## 1.4 Common Types of Networks <TimestampBadge time="00:21:19" />
+
+* **Small Home vs. SOHO:** A **Small Home** network connects a few home devices to each other and the public internet. A **SOHO (Small Office/Home Office)** network connects remote or home office computers to a **corporate** network.
+* **LAN vs. WAN:** A **LAN** spans a small geographic area under single administration with high speed. A **WAN** interconnects LANs across wide distances via service providers (ISPs).
+* **Intranet vs. Extranet vs. Internet:** **Intranet** = internal employees only; **Extranet** = external suppliers/subcontractors with secure access; **Internet** = global public network governed by **IETF** (standards), **ICANN** (names & numbers), and **IAB** (architecture).
+
+---
+
+## 1.5 Internet Connections & Converged Networks <TimestampBadge time="00:33:25" />
+
+* **Home / SOHO Connections:** Cable, DSL, Cellular, Satellite, and Dial-up.
+* **Business Connections:** Dedicated Leased Lines (T1/T3 reserved circuits), Metro Ethernet / Ethernet WAN, Business DSL (SDSL), and Satellite.
+* **Converged Networks:** Deliver **data, voice, and video** over **one** unified network infrastructure using a single set of standards, relying on VLANs, ACLs, and QoS.
+
+---
+
+## 1.6 Reliable Networks <TimestampBadge time="00:43:45" />
+
+1. **Fault Tolerance:** Limits failure impact using redundant paths in a **packet-switched network** (packets dynamically route around failed routers, unlike single-path circuit switching).
+2. **Scalability:** Expands quickly and easily to support new users and applications **without impacting the performance of existing users**.
+3. **Quality of Service (QoS):** Prioritizes latency-sensitive traffic (VoIP, live video) over bulk file downloads during congestion.
+4. **Network Security:** Combines **Infrastructure Security** (physical locks, cameras, guards) and **Information Security** (**CIA Triad**: **C**onfidentiality, **I**ntegrity, **A**vailability).
+
+---
+
+## 1.7 Network Trends & 1.8 Network Security <TimestampBadge time="00:55:58" />
+
+* **Trends:** BYOD, Online Collaboration (Cisco Webex, Teams), Cloud Computing (**Public**, **Private**, **Hybrid**, and **Custom** clouds), Smart Home, **Powerline Networking** (LAN data over electrical outlets for Wi-Fi dead spots), and **WISPs** (rural wireless broadband).
+* **External Threats:** Viruses, worms, Trojans, spyware/adware, zero-day attacks, DoS attacks, data interception, and identity theft.
+* **Internal Threats:** Lost or stolen devices (USB drives/laptops), accidental employee misuse, and malicious insiders.
+* **Enterprise Security Stack:** Endpoint antivirus/antispyware + **Dedicated Firewalls**, **ACLs**, **IPS**, and **VPNs**.
+
+---
+
+## Hands-On Packet Tracer Lab 3: Troubleshoot a Broken Network
+
+**Broken Scenario:** `PC-1` (`10.1.1.10/24`) can ping `PC-2` (`10.1.1.11/24`) on the local switch, and `PC-2` can load `http://10.1.2.50` (`Web-Server-1`), but `PC-1` cannot reach `Web-Server-1`. `PC-1` has Default Gateway `10.1.2.1`, while `Router-HQ` `G0/0/0` is `10.1.1.1`.
+
+<RevealSolution title="Reveal Lab 3 Root Cause & Fix">
+  **Root Cause:** `PC-1` is configured with the wrong **Default Gateway** (`10.1.2.1` instead of `10.1.1.1`). Local traffic to `PC-2` works because it stays on the `10.1.1.0/24` switch fabric, whereas routed traffic to `10.1.2.50` fails because `PC-1` cannot reach its gateway. **Fix:** Update `PC-1`'s Default Gateway to `10.1.1.1`.
+</RevealSolution>
