@@ -1,7 +1,7 @@
 // src/app/layout.tsx
 import type { Metadata } from "next";
 import "./globals.css";
-import Sidebar from "@/components/Sidebar";
+import Sidebar from "@/components/sidebar";
 
 export const metadata: Metadata = {
   title: "CCNA Network Explorer | CCNA 1, 2 & 3 Interactive Study Lab",
