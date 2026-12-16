@@ -1,0 +1,30 @@
+# Module 3: Protocols and Models
+
+Network communication relies on open standards and layered protocol suites so devices from any manufacturer can exchange data reliably.
+
+## 3.1 – 3.4 Rules, Protocols & Standards Organizations
+Every communication protocol defines **message encoding, formatting/encapsulation, size, timing** (flow control, response timeout, access method), and **delivery options** (unicast, multicast, broadcast).
+
+* **Key Standards Organizations:**
+  * **IEEE:** Maintains Ethernet (`802.3`) and Wireless LAN (`802.11`) standards.
+  * **IETF:** Develops and maintains TCP/IP and Internet protocols via RFCs (Requests for Comments).
+  * **IANA / ICANN:** Manages global IP address allocation, DNS root zones, and protocol port numbers.
+  * **TIA / EIA:** Defines structured cabling, pinouts (`T568A` / `T568B`), and telecommunications standards.
+
+## 3.5 Reference Models (OSI vs. TCP/IP)
+| OSI Layer | OSI Name | PDU Name | TCP/IP Model Layer | Key Protocols & Standards |
+| :--- | :--- | :--- | :--- | :--- |
+| **7** | Application | Data | Application | HTTP, HTTPS, DNS, DHCP, FTP, SSH, SMTP |
+| **6** | Presentation | Data | Application | TLS/SSL, JPEG, MPEG, ASCII |
+| **5** | Session | Data | Application | NetBIOS, RPC, session control |
+| **4** | Transport | **Segment** | Transport | TCP, UDP |
+| **3** | Network | **Packet** | Internet | IPv4, IPv6, ICMP, OSPF |
+| **2** | Data Link | **Frame** | Network Access | Ethernet (`802.3`), WLAN (`802.11`), ARP |
+| **1** | Physical | **Bits** | Network Access | Copper voltages, fiber light pulses, RF signals |
+
+## 3.6 – 3.7 Data Encapsulation & Data Access
+* **Encapsulation (Sender):** Data moves down the stack (`Data` → `Segment` → `Packet` → `Frame` → `Bits`). Each layer adds its own protocol header (and Layer 2 adds an FCS trailer).
+* **De-encapsulation (Receiver):** Data moves up the stack as each layer reads and strips its corresponding header.
+* **Same-Network vs. Remote-Network Addressing:**
+  * **Layer 3 IP Addresses** identify the original **Source Host** and final **Destination Host** (end-to-end; never change during transit unless NAT occurs).
+  * **Layer 2 MAC Addresses** identify the immediate **hop-to-hop** source and destination NIC on the local link (rewritten by every router along the path). If the destination IP is on a remote subnet, the host sets the Destination MAC to its **Default Gateway's** MAC address.

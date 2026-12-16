@@ -1,0 +1,33 @@
+# Module 2: Basic Switch and End Device Configuration
+
+Cisco Internetwork Operating System (IOS) separates network operation from hardware and uses a Command-Line Interface (CLI) organized into hierarchical access modes.
+
+## 2.1 – 2.2 Cisco IOS Access & Navigation Modes
+* **Access Methods:**
+  * **Console:** Physical management port (RJ-45 rollover or USB) providing out-of-band access even when no network services are configured.
+  * **SSH (Secure Shell):** Encrypted in-band remote CLI access over TCP port 22 (recommended).
+  * **Telnet:** Unencrypted in-band remote CLI access over TCP port 23 (insecure; sends passwords in plaintext).
+
+| IOS Mode | CLI Prompt | Entry Command | Exit Command | Purpose |
+| :--- | :--- | :--- | :--- | :--- |
+| **User EXEC** | `Switch>` | Default on login | `logout` | Limited read-only monitoring commands |
+| **Privileged EXEC** | `Switch#` | `enable` | `disable` | Full `show`, `debug`, `copy`, and `reload` commands |
+| **Global Config** | `Switch(config)#` | `configure terminal` | `exit` or `end` | Device-wide configuration changes |
+| **Line Config** | `Switch(config-line)#` | `line console 0` / `line vty 0 15` | `exit` | Console, VTY (SSH/Telnet), and AUX access security |
+| **Interface Config** | `Switch(config-if)#` | `interface vlan 1` / `int g0/1` | `exit` | Port or Switch Virtual Interface (SVI) parameters |
+
+## 2.3 – 2.5 Command Structure, Basic Security & Saving Configs
+* **Context-Sensitive Help:** Type `?` to list available commands or complete partial keywords (`cl?`). Press `Tab` to auto-complete unambiguous commands.
+* **Essential Device Hardening Commands:**
+  ```ios
+  Switch(config)# hostname SW1
+  SW1(config)# enable secret class
+  SW1(config)# service password-encryption
+  SW1(config)# banner motd #Authorized Access Only!#
+  SW1(config)# line console 0
+  SW1(config-line)# password cisco
+  SW1(config-line)# login
+  SW1(config-line)# exit
+  SW1(config)# line vty 0 15
+  SW1(config-line)# password cisco
+  SW1(config-line)# login

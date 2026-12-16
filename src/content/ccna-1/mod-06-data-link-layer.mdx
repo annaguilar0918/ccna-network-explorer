@@ -1,0 +1,24 @@
+# Module 6: Data Link Layer
+
+The OSI Data Link Layer (Layer 2) prepares network layer packets for transmission over specific physical media and controls how devices access that media.
+
+## 6.1 Purpose & Two Sublayers
+IEEE 802 splits Layer 2 into two sublayers:
+1. **LLC (Logical Link Control — IEEE 802.2):** Upper sublayer that communicates between networking software (Layer 3 IPv4/IPv6) and device hardware, identifying which network layer protocol is inside the frame.
+2. **MAC (Media Access Control — IEEE 802.3 / 802.11):** Lower sublayer responsible for **data encapsulation** (framing, physical addressing, error detection) and **media access control**.
+
+## 6.2 Topologies & Media Access Control
+* **WAN Topologies:** Point-to-Point, Hub-and-Spoke, and Mesh.
+* **LAN Topologies:** Star, Extended Star, Bus, and Ring.
+* **Half-Duplex vs. Full-Duplex:**
+  * **Half-Duplex:** Only one device transmits at a time (used on legacy hubs and wireless).
+  * **Full-Duplex:** Both devices transmit and receive simultaneously with zero collisions (default on modern switches).
+* **Contention-Based Access Methods:**
+  * **CSMA/CD (Collision Detection):** Used on legacy half-duplex Ethernet; devices listen before sending and back off randomly if a collision occurs.
+  * **CSMA/CA (Collision Avoidance):** Used on IEEE 802.11 wireless networks; devices transmit a duration/reservation signal before sending data.
+
+## 6.3 Data Link Frame Structure
+Every Layer 2 frame contains three core sections:
+1. **Header:** Frame Start delimiter, **Destination & Source MAC Addresses**, and Type/Length field.
+2. **Data (Payload):** The encapsulated Layer 3 packet (IPv4 or IPv6).
+3. **Trailer:** **FCS (Frame Check Sequence)** using a Cyclic Redundancy Check (CRC) to detect transmission errors (corrupted frames are silently dropped at Layer 2) and Frame Stop delimiter.

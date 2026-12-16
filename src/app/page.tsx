@@ -1,69 +1,93 @@
-import Image from "next/image";
+'use client';
+import { useEffect, useState } from 'react';
 
-export default function Home() {
-  return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
-  );
+type Protocol = {name:string; course:number; layer:string; port:string; meaning:string; detail:string; command:string};
+const raw: [string,number,string,string,string,string,string][] = [
+['Ethernet',1,'2','—','IEEE 802.3 wired networking','Frames carry source and destination MAC addresses; switches learn source MACs.','show mac address-table'],
+['ARP',1,'2/3','—','Address Resolution Protocol','Resolves an IPv4 next-hop address to a MAC address on the local link.','show ip arp'],
+['IPv4',1,'3','—','Internet Protocol version 4','Provides 32-bit logical addressing and best-effort packet delivery.','show ip interface brief'],
+['IPv6',1,'3','—','Internet Protocol version 6','Uses 128-bit addresses and replaces broadcast with multicast mechanisms.','show ipv6 interface brief'],
+['ICMP',1,'3','—','Internet Control Message Protocol','Reports IP errors and supports echo requests and replies used by ping.','ping 192.0.2.1'],
+['ICMPv6 / NDP',1,'3','—','Neighbor Discovery Protocol','Uses ICMPv6 for neighbor resolution, router discovery and duplicate address detection.','show ipv6 neighbors'],
+['TCP',1,'4','—','Transmission Control Protocol','Reliable ordered byte stream using acknowledgments, sequence numbers and retransmission.','show tcp brief'],
+['UDP',1,'4','—','User Datagram Protocol','Connectionless datagrams without built-in delivery guarantees.','show udp'],
+['DNS',1,'7','53 TCP/UDP','Domain Name System','Resolves names to records such as IPv4 and IPv6 addresses.','nslookup example.com'],
+['DHCPv4',2,'7','67/68 UDP','Dynamic Host Configuration Protocol','Leases IPv4 settings using Discover, Offer, Request and Acknowledge.','show ip dhcp binding'],
+['DHCPv6',2,'7','546/547 UDP','Dynamic Host Configuration Protocol v6','Provides IPv6 addresses and/or options; default routers are learned through router advertisements.','show ipv6 dhcp binding'],
+['SLAAC',2,'3','—','Stateless Address Autoconfiguration','Hosts construct IPv6 addresses using router advertisements and local interface identifiers.','show ipv6 interface'],
+['HTTP',1,'7','80 TCP','Hypertext Transfer Protocol','Transfers web resources using requests and responses.','curl http://example.com'],
+['HTTPS',1,'7','443 TCP; HTTP/3 UDP','HTTP over TLS','Protects web communication using encryption and server authentication.','curl https://example.com'],
+['TLS',1,'5–7','Application dependent','Transport Layer Security','Provides authenticated encryption for applications; not a fixed OSI layer.','openssl s_client -connect example.com:443'],
+['FTP',1,'7','21 TCP control; data varies','File Transfer Protocol','Transfers files using separate control and data connections; ordinary FTP is unencrypted.','ftp 192.0.2.1'],
+['TFTP',1,'7','69 UDP initial','Trivial File Transfer Protocol','Simple file transfer without authentication; often used in labs for configuration backups.','copy running-config tftp:'],
+['SSH',1,'7','22 TCP','Secure Shell','Encrypted remote CLI access and secure tunneling.','show ip ssh'],
+['Telnet',1,'7','23 TCP','Telnet','Remote terminal access without encryption; prefer SSH.','show users'],
+['SMTP',1,'7','25/587 TCP','Simple Mail Transfer Protocol','Sends and relays email; port 587 commonly supports authenticated submission.','—'],
+['POP3',1,'7','110/995 TCP','Post Office Protocol v3','Retrieves mail from a server, commonly downloading messages.','—'],
+['IMAP',1,'7','143/993 TCP','Internet Message Access Protocol','Synchronizes mailbox contents and folders with a server.','—'],
+['SMB',1,'7','445 TCP','Server Message Block','Provides network file and printer sharing.','—'],
+['802.1Q',2,'2','—','VLAN tagging standard','Tags Ethernet frames to identify VLANs across trunks; native VLAN traffic is typically untagged.','show interfaces trunk'],
+['DTP',2,'2','—','Dynamic Trunking Protocol','Cisco proprietary trunk negotiation; static trunks can disable negotiation.','show interfaces switchport'],
+['VTP',2,'2','—','VLAN Trunking Protocol','Cisco proprietary VLAN database distribution; use cautiously to avoid unintended changes.','show vtp status'],
+['STP',2,'2','—','Spanning Tree Protocol','Prevents Layer 2 loops by selecting a root bridge and blocking redundant paths.','show spanning-tree'],
+['RSTP',2,'2','—','Rapid Spanning Tree Protocol','Provides faster spanning-tree convergence using rapid port roles and transitions.','show spanning-tree'],
+['LACP',2,'2','—','Link Aggregation Control Protocol','Negotiates standards-based EtherChannel bundles; at least one side must be active.','show etherchannel summary'],
+['PAgP',2,'2','—','Port Aggregation Protocol','Cisco proprietary EtherChannel negotiation; at least one side must be desirable.','show pagp neighbor'],
+['CDP',3,'2','—','Cisco Discovery Protocol','Discovers directly connected Cisco devices and their advertised details.','show cdp neighbors detail'],
+['LLDP',3,'2','—','Link Layer Discovery Protocol','Vendor-neutral discovery of directly connected network devices.','show lldp neighbors detail'],
+['HSRP',2,'3','UDP 1985','Hot Standby Router Protocol','Cisco first-hop redundancy using a virtual gateway and active/standby routers.','show standby brief'],
+['VRRP',2,'3','IP protocol 112','Virtual Router Redundancy Protocol','Standards-based virtual gateway redundancy with a master and backups.','show vrrp brief'],
+['GLBP',2,'3','3222 UDP','Gateway Load Balancing Protocol','Cisco gateway redundancy with load sharing among virtual forwarders.','show glbp brief'],
+['802.11',2,'1/2','—','Wireless LAN standards','Defines Wi-Fi radio and MAC operation, including shared-medium access.','show wlan summary'],
+['CAPWAP',2,'Application','5246/5247 UDP','Control and Provisioning of Wireless Access Points','Connects lightweight APs to wireless LAN controllers for control and data transport.','show ap summary'],
+['WPA2 / WPA3',2,'2','—','Wi-Fi Protected Access','Wireless security suites; WPA3-Personal uses SAE rather than PSK authentication.','—'],
+['802.1X / EAPOL',2,'2','—','Port-based network access control','Controls access through supplicant, authenticator and authentication server roles.','show authentication sessions'],
+['RADIUS',3,'7','1812/1813 UDP','Remote Authentication Dial-In User Service','Centralized authentication, authorization and accounting, commonly for network access.','show aaa servers'],
+['TACACS+',3,'7','49 TCP','Terminal Access Controller Access-Control System Plus','Centralized device administration AAA with separate authorization functions.','show aaa servers'],
+['OSPFv2',3,'3','IP protocol 89','Open Shortest Path First v2','IPv4 link-state routing using LSAs, SPF and cost; core CCNA focuses on single-area OSPF.','show ip ospf neighbor'],
+['OSPFv3',3,'3','IP protocol 89','Open Shortest Path First v3','OSPF version originally designed for IPv6; supplementary to core OSPFv2 study.','show ipv6 ospf neighbor'],
+['RIP',3,'3','520 UDP','Routing Information Protocol','Legacy distance-vector routing using hop count; supplementary comparison topic.','show ip protocols'],
+['EIGRP',3,'3','IP protocol 88','Enhanced Interior Gateway Routing Protocol','Advanced distance-vector routing using DUAL; supplementary comparison topic.','show ip eigrp neighbors'],
+['BGP',3,'3','179 TCP','Border Gateway Protocol','Policy-based path-vector routing between autonomous systems; supplementary topic.','show ip bgp summary'],
+['NAT / PAT',3,'3/4','—','Network Address Translation / Port Address Translation','Translation mechanism, not a routing protocol; PAT shares addresses using transport identifiers.','show ip nat translations'],
+['NTP',3,'7','123 UDP','Network Time Protocol','Synchronizes clocks for reliable timestamps and log correlation.','show ntp associations'],
+['SNMP',3,'7','161/162 UDP','Simple Network Management Protocol','Collects device metrics and sends notifications; SNMPv3 supports authentication and privacy.','show snmp'],
+['Syslog',3,'7','514 UDP commonly; 6514 TLS','System logging','Sends event messages to a collector with severity levels.','show logging'],
+['IPsec',3,'3','ESP 50 / AH 51 IP','Internet Protocol Security','Protects IP traffic; ESP supports confidentiality and integrity, depending on configuration.','show crypto ipsec sa'],
+['IKE / IKEv2',3,'Application','500/4500 UDP','Internet Key Exchange','Negotiates IPsec security associations and keys.','show crypto ikev2 sa'],
+['GRE',3,'3','IP protocol 47','Generic Routing Encapsulation','Encapsulates packets in tunnels; does not itself encrypt traffic.','show interfaces tunnel 0'],
+['PPP',3,'2','—','Point-to-Point Protocol','Encapsulates traffic over point-to-point links; supports LCP and NCP negotiation.','show interfaces serial 0/0/0'],
+['HDLC',3,'2','—','High-Level Data Link Control','Data-link framing for serial connections; Cisco HDLC is a proprietary variant.','show interfaces serial 0/0/0'],
+['MPLS',3,'2/3','—','Multiprotocol Label Switching','Forwards traffic using labels across a provider network; conceptual WAN topic.','—'],
+['REST / HTTP API',3,'7','443 TCP commonly','Representational State Transfer','Architectural style for APIs using HTTP methods and structured representations; not itself a protocol.','curl https://example.com/api'],
+['NETCONF',3,'7','830 TCP commonly','Network Configuration Protocol','Manages structured network configuration, commonly over SSH.','show netconf-yang sessions'],
+['RESTCONF',3,'7','443 TCP commonly','RESTCONF protocol','HTTP-based access to YANG-modeled network data.','show running-config | include restconf'],
+['RDP',3,'7','3389 TCP/UDP','Remote Desktop Protocol','Remote graphical desktop access; supplementary port reference.','—'],
+];
+const protocols:Protocol[]=raw.map(([name,course,layer,port,meaning,detail,command])=>({name,course,layer,port,meaning,detail,command}));
+const courses=['Introduction to Networks','Switching, Routing and Wireless Essentials','Enterprise Networking, Security and Automation'];
+const lessons: [number,string,string,string][]=[
+[1,'OSI and TCP/IP','Encapsulation adds headers as data moves down the stack; decapsulation removes them at the receiver.','show interfaces'],[1,'Ethernet switching','Switches learn source MAC addresses and forward based on destination MAC addresses. Unknown unicasts flood within the VLAN.','show mac address-table'],[1,'IPv4 subnetting','A prefix identifies network bits. For a /26 there are 64 addresses and normally 62 usable host addresses.','show ip interface brief'],[1,'IPv6 addressing','IPv6 uses hexadecimal 128-bit addresses. Link-local addresses are used for local-link communication.','show ipv6 interface brief'],[1,'Basic router setup','Configure interfaces, addresses and no shutdown; verify status and reachability.','show ip interface brief'],[1,'Transport and applications','TCP provides reliable streams; UDP provides datagrams. Ports identify transport endpoints.','show tcp brief'],[2,'VLANs and trunks','VLANs separate broadcast domains. Trunks carry multiple VLANs using 802.1Q.','show interfaces trunk'],[2,'Inter-VLAN routing','Use router subinterfaces or Layer 3 switch SVIs to route between VLANs.','show ip route'],[2,'STP and EtherChannel','STP prevents loops; EtherChannel combines compatible physical links into one logical link.','show etherchannel summary'],[2,'DHCP and IPv6 autoconfiguration','DHCP leases settings; relay forwards client requests across routed boundaries. SLAAC uses router advertisements.','show ip dhcp binding'],[2,'First-hop redundancy','A virtual default gateway provides continuity if the active gateway fails.','show standby brief'],[2,'LAN and WLAN security','Use port security, DHCP snooping, DAI and appropriate wireless authentication.','show port-security'],[2,'Static and default routes','Longest prefix match selects the forwarding route; administrative distance compares route sources for the same prefix.','show ip route'],[3,'Single-area OSPF','Neighbors exchange link-state information and calculate shortest paths using cost.','show ip ospf neighbor'],[3,'ACLs','Ordered rules permit or deny traffic; an implicit deny follows the list. Standard ACLs match source IPv4; extended ACLs match additional fields.','show access-lists'],[3,'NAT and PAT','Translate addresses or transport identifiers at a network boundary. NAT is not a firewall substitute.','show ip nat translations'],[3,'WAN and VPN','WANs connect sites; VPNs protect traffic across untrusted networks when encryption is configured.','show crypto ipsec sa'],[3,'QoS','Classification, marking, queuing, policing and shaping manage congestion and service priorities.','show policy-map interface'],[3,'Management and troubleshooting','Use discovery, logging, time synchronization, monitoring and a structured troubleshooting process.','show logging'],[3,'Automation and virtualization','APIs, controllers, JSON, YANG and configuration management support repeatable network operations.','show version']];
+const labs=[{title:'DHCP relay failure',symptom:'PC in a remote subnet cannot obtain an IPv4 lease.',checks:'Check VLAN, interface status, relay address, routing and DHCP pool.',fix:'On the client-facing Layer 3 interface configure ip helper-address with the actual DHCP server address.',verify:'show running-config interface g0/0; show ip dhcp binding on server; renew client lease.'},{title:'VLAN trunk mismatch',symptom:'Same-VLAN hosts on different switches cannot communicate.',checks:'Check access VLAN, allowed VLANs, trunk status and STP.',fix:'Correct access VLAN and trunk allowed list on the affected links.',verify:'show vlan brief; show interfaces trunk; ping peer.'},{title:'OSPF adjacency failure',symptom:'Two directly connected routers do not become neighbors.',checks:'Check IP subnet, area, timers, authentication, passive interface and MTU.',fix:'Correct the specific mismatch; do not reset the entire routing process unnecessarily.',verify:'show ip ospf neighbor; show ip route ospf.'},{title:'Static route failure',symptom:'Local gateway responds but remote network is unreachable.',checks:'Inspect routing table, next hop, interface and return path.',fix:'Correct destination prefix or reachable next hop; ensure return routing.',verify:'show ip route; ping; traceroute.'},{title:'NAT failure',symptom:'Inside host reaches router but not external server.',checks:'Check routing, inside/outside roles, NAT ACL and translation table.',fix:'Correct the identified NAT or routing configuration.',verify:'show ip nat translations; show ip nat statistics.'}];
+const quiz=[['Which protocol resolves a local IPv4 next-hop MAC?',['DNS','ARP','OSPF','TCP'],1,'ARP maps IPv4 addresses to local-link MAC addresses.'],['Which protocol prevents Layer 2 loops?',['STP','DHCP','NTP','NAT'],0,'STP creates a loop-free logical topology.'],['Which command checks OSPF neighbors?',['show vlan brief','show ip arp','show ip ospf neighbor','show logging'],2,'The neighbor table reveals adjacency states.'],['What is the normal usable host count for /26?',['64','62','30','126'],1,'64 total minus network and broadcast addresses.'],['Which protocol uses TCP port 22?',['Telnet','SSH','SNMP','TFTP'],1,'SSH encrypts remote administration.'],['Where is DHCP relay configured?',['Client-facing L3 interface','Every access port','DNS server','Only WAN interface'],0,'The relay receives client broadcasts on that interface.'],['What does PAT use to distinguish flows?',['VLAN names','Transport identifiers','STP costs','DNS names'],1,'PAT commonly uses TCP/UDP ports.'],['What happens at the end of an ACL?',['Permit all','Restart router','Implicit deny','Send DNS request'],2,'Unmatched traffic is denied.']] as const;
+const flows=[{name:'ARP',steps:['PC1 checks its ARP cache for the gateway MAC.','PC1 broadcasts an ARP request; SW1 floods within the VLAN.','R1 sends a unicast ARP reply.','PC1 caches the mapping and sends its IP packet.'],positions:[0,1,2,0]},{name:'DHCP DORA',steps:['Client broadcasts DHCP Discover.','Relay forwards the request; server returns Offer.','Client sends Request through the relay.','Server returns ACK with lease settings.'],positions:[0,3,0,3]},{name:'TCP handshake',steps:['Client sends SYN toward server.','Server returns SYN-ACK.','Client sends ACK; connection is established.'],positions:[0,3,0]},{name:'DNS lookup',steps:['Client sends a DNS query to its configured resolver.','Resolver answers from cache or queries other DNS servers.','Client receives the answer and can connect to the destination.'],positions:[0,3,0]},{name:'OSPF adjacency',steps:['Routers exchange Hello packets.','Compatible neighbors establish adjacency where required.','Routers exchange database information and synchronize LSDBs.','SPF calculates paths; eligible routes enter the routing table.'],positions:[2,3,2,3]}];
+export default function Page(){
+const [course,setCourse]=useState(0),[tab,setTab]=useState('Learn'),[query,setQuery]=useState(''),[dark,setDark]=useState(true),[done,setDone]=useState<string[]>([]),[ready,setReady]=useState(false),[flow,setFlow]=useState(0),[step,setStep]=useState(0),[play,setPlay]=useState(false),[answers,setAnswers]=useState<Record<number,number>>({}),[openLab,setOpenLab]=useState(-1),[prefix,setPrefix]=useState(26);
+useEffect(()=>{try{setDone(JSON.parse(localStorage.getItem('ccna-progress')||'[]'));}catch{}setReady(true)},[]);
+useEffect(()=>{if(ready)localStorage.setItem('ccna-progress',JSON.stringify(done))},[done,ready]);
+useEffect(()=>{if(!play)return;const id=setInterval(()=>setStep(s=>{if(s>=flows[flow].steps.length-1){setPlay(false);return s}return s+1}),1600);return()=>clearInterval(id)},[play,flow]);
+const filtered=protocols.filter(p=>(!course||p.course===course)&&Object.values(p).join(' ').toLowerCase().includes(query.toLowerCase()));
+const toggle=(name:string)=>setDone(d=>d.includes(name)?d.filter(x=>x!==name):[...d,name]);
+const active=flows[flow];
+return <main className={dark?'app dark':'app'}><style>{`
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif}.app{--bg:#f1f5f9;--panel:#fff;--text:#172438;--muted:#475569;--line:#cbd5e1;--accent:#075985;min-height:100vh;background:var(--bg);color:var(--text);padding:24px}.dark{--bg:#0b1220;--panel:#142136;--text:#e2e8f0;--muted:#a7b8ce;--line:#334155;--accent:#7dd3fc}header,.panel,article{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}h1{font-size:25px;margin:0 0 6px}h2{font-size:21px}h3{margin:0 0 10px}p{line-height:1.6}small,.muted{color:var(--muted)}.author{font-size:19px;font-weight:700;color:var(--accent);margin-top:5px}button,input,select{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:10px}button{cursor:pointer}button:hover,button.active{border-color:var(--accent);color:var(--accent)}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent)}nav,.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}nav{margin:16px 0}.layout{display:grid;grid-template-columns:240px minmax(0,1fr);gap:16px}.side button{display:block;width:100%;text-align:left;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}article{overflow-wrap:anywhere}code{display:block;background:var(--bg);padding:10px;border-radius:6px;color:var(--accent);white-space:pre-wrap}.tag{font-size:12px;color:var(--accent)}.search{width:100%;margin-bottom:15px}.track{height:8px;background:var(--line);border-radius:8px;overflow:hidden}.track span{display:block;height:100%;background:#0ea5e9}.correct{color:#16a34a}.wrong{color:#ef4444}svg{width:100%;height:auto}footer{padding:20px 0;color:var(--muted);font-size:13px}@media(max-width:760px){.app{padding:12px}.layout{grid-template-columns:1fr}.side button{display:inline-block;width:auto;margin:4px}.grid{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+`}</style><header><div><h1>CCNA NETWORK EXPLORER</h1><small>Interactive networking learning simulator</small></div><div><small>DESIGNED & DEVELOPED BY</small><div className="author">Julie Ann Aguilar</div></div><button onClick={()=>setDark(!dark)}>{dark?'Light mode':'Dark mode'}</button></header><nav>{['Learn','Protocols','Packet Flow','CLI','Troubleshoot','Subnetting','Quiz'].map(t=><button key={t} className={tab===t?'active':''} onClick={()=>{setTab(t);setPlay(false)}}>{t}</button>)}</nav><div className="layout"><aside className="panel side"><h3>Course explorer</h3><button className={!course?'active':''} onClick={()=>setCourse(0)}>All courses</button>{courses.map((c,i)=><button key={c} className={course===i+1?'active':''} onClick={()=>setCourse(i+1)}>CCNA {i+1}<br/><small>{c}</small></button>)}<h3>Learning progress</h3><p>{done.length} / {lessons.length} lessons</p><div className="track"><span style={{width:`${done.length/lessons.length*100}%`}}/></div><p className="muted">Progress is stored in this browser.</p></aside><section className="panel">
+{tab==='Learn'&&<><h2>Course lessons</h2><div className="grid">{lessons.filter(l=>!course||l[0]===course).map(l=><article key={l[1]}><span className="tag">CCNA {l[0]}</span><h3>{l[1]}</h3><p>{l[2]}</p><code>{l[3]}</code><p><label><input type="checkbox" checked={done.includes(l[1])} onChange={()=>toggle(l[1])}/> Completed</label></p></article>)}</div></>}
+{tab==='Protocols'&&<><h2>Protocol and standards library ({filtered.length})</h2><input className="search" placeholder="Search protocol, port, layer or keyword" aria-label="Search protocols" value={query} onChange={e=>setQuery(e.target.value)}/><div className="grid">{filtered.map(p=><article key={p.name}><span className="tag">CCNA {p.course} · Layer {p.layer}</span><h3>{p.name}</h3><strong>{p.meaning}</strong><p>{p.detail}</p><p className="muted">Port / IP protocol: {p.port}</p><code>{p.command}</code></article>)}</div>{!filtered.length&&<p>No matching protocols.</p>}</>}
+{tab==='CLI'&&<><h2>CLI verification reference</h2><p>Commands depend on IOS platform and feature availability. Host commands such as curl and nslookup run on a host, not IOS.</p>{lessons.filter(l=>!course||l[0]===course).map(l=><article key={l[1]}><h3>{l[1]}</h3><code>{l[3]}</code><p>{l[2]}</p></article>)}</>}
+{tab==='Packet Flow'&&<><h2>Conceptual packet flow</h2><select aria-label="Select flow" value={flow} onChange={e=>{setFlow(+e.target.value);setStep(0);setPlay(false)}}>{flows.map((f,i)=><option key={f.name} value={i}>{f.name}</option>)}</select><svg viewBox="0 0 640 180" role="img" aria-label="Conceptual topology with four network nodes"><path d="M80 80 H560" stroke="#64748b" strokeWidth="3"/>{['PC1','SW1','R1',flow===4?'R2':'Server'].map((n,i)=><g key={n}><rect x={30+i*160} y="55" width="100" height="50" rx="9" fill="var(--panel)" stroke="var(--accent)" strokeWidth="2"/><text x={80+i*160} y="85" fill="var(--text)" textAnchor="middle" fontSize="16">{n}</text></g>)}<circle cx={80+active.positions[step]*160} cy="42" r="9" fill="#22c55e"/><text x="320" y="145" textAnchor="middle" fill="var(--accent)" fontSize="15">{active.name} · Step {step+1}</text></svg><p>{active.steps[step]}</p><div className="row"><button onClick={()=>{setPlay(false);setStep(0)}}>Restart</button><button disabled={step===0} onClick={()=>{setPlay(false);setStep(s=>s-1)}}>Previous</button><button onClick={()=>{if(step===active.steps.length-1)setStep(0);setPlay(!play)}}>{play?'Pause':'Play'}</button><button disabled={step===active.steps.length-1} onClick={()=>{setPlay(false);setStep(s=>s+1)}}>Next</button></div><p className="muted">Highlighted nodes illustrate the sequence, not a packet capture or full protocol emulator.</p></>}
+{tab==='Troubleshoot'&&<><h2>Broken network scenarios</h2>{labs.map((l,i)=><article key={l.title}><h3>{l.title}</h3><p><b>Problem:</b> {l.symptom}</p><p><b>Investigate:</b> {l.checks}</p><button onClick={()=>setOpenLab(openLab===i?-1:i)}>{openLab===i?'Hide solution':'Reveal diagnosis and fix'}</button>{openLab===i&&<><p><b>Correction:</b> {l.fix}</p><p><b>Verify:</b> {l.verify}</p></>}</article>)}</>}
+{tab==='Subnetting'&&<><h2>IPv4 prefix calculator</h2><label>Prefix /{prefix} <input type="range" min="0" max="32" value={prefix} onChange={e=>setPrefix(+e.target.value)}/></label><p>Subnet mask: {Array.from({length:4},(_,i)=>256-Math.pow(2,8-Math.max(0,Math.min(8,prefix-i*8)))).join('.')}</p><p>Total addresses: {Math.pow(2,32-prefix).toLocaleString()}</p><p>Usable addresses: {Math.max(0,Math.pow(2,32-prefix)-(prefix<31?2:0)).toLocaleString()}</p><p className="muted">/31 assumes a point-to-point link; /32 represents a single host route. Conventional subnet counts exclude network and broadcast addresses.</p></>}
+{tab==='Quiz'&&<><h2>Knowledge check</h2><p>Score: {quiz.filter((q,i)=>answers[i]===q[2]).length} / {quiz.length} · Answered {Object.keys(answers).length}</p><button onClick={()=>setAnswers({})}>Reset quiz</button>{quiz.map((q,i)=><article key={q[0]}><h3>{i+1}. {q[0]}</h3><div className="row">{q[1].map((a,j)=><button key={a} className={answers[i]===j?'active':''} disabled={answers[i]!==undefined} onClick={()=>setAnswers(old=>({...old,[i]:j}))}>{a}</button>)}</div>{answers[i]!==undefined&&<p className={answers[i]===q[2]?'correct':'wrong'}>{answers[i]===q[2]?'Correct':'Incorrect'} — {q[3]}</p>}</article>)}</>}
+</section></div><footer>Julie Ann Aguilar · Independent educational simulator · Not affiliated with Cisco. Course grouping is approximate; supplementary topics are included. CLI examples require compatible equipment or simulators.</footer></main>;
 }

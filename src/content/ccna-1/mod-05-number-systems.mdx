@@ -1,0 +1,33 @@
+# Module 5: Number Systems
+
+Understanding binary and hexadecimal conversions is mandatory for calculating IPv4 subnets, interpreting IPv6 addresses, and reading Ethernet MAC addresses.
+
+## 5.1 Binary Number System (Base-2)
+Every IPv4 octet consists of **8 bits**. Each bit position represents a power of 2 from right ($2^0 = 1$) to left ($2^7 = 128$):
+
+| Bit Position | $2^7$ | $2^6$ | $2^5$ | $2^4$ | $2^3$ | $2^2$ | $2^1$ | $2^0$ |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Decimal Value** | **128** | **64** | **32** | **16** | **8** | **4** | **2** | **1** |
+| **Example (`192`)** | `1` | `1` | `0` | `0` | `0` | `0` | `0` | `0` |
+| **Example (`168`)** | `1` | `0` | `1` | `0` | `1` | `0` | `0` | `0` |
+
+* **Binary to Decimal:** Add the positional values wherever a `1` appears (`11000000` = $128 + 64 = 192$).
+* **Decimal to Binary:** Subtract the largest positional value that fits, moving left to right (`168` = $128 + 32 + 8$ = `10101000`).
+
+## 5.2 Hexadecimal Number System (Base-16)
+Hexadecimal uses digits `0–9` and letters `A–F` (`A=10`, `B=11`, `C=12`, `D=13`, `E=14`, `F=15`). **One hex character equals exactly 4 binary bits (a nibble)**, so two hex characters equal 1 byte (8 bits).
+
+| Decimal | Binary (4-bit) | Hex | Decimal | Binary (4-bit) | Hex |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `0` | `0000` | `0` | `8` | `1000` | `8` |
+| `1` | `0001` | `1` | `9` | `1001` | `9` |
+| `2` | `0010` | `2` | `10` | `1010` | `A` |
+| `3` | `0011` | `3` | `11` | `1011` | `B` |
+| `4` | `0100` | `4` | `12` | `1100` | `C` |
+| `5` | `0101` | `5` | `13` | `1101` | `D` |
+| `6` | `0110` | `6` | `14` | `1110` | `E` |
+| `7` | `0111` | `7` | `15` | `1111` | `F` |
+
+* **Where Hex Appears in CCNA:**
+  * **MAC Addresses:** 48 bits = 12 hex digits (e.g., `00:1A:2B:3C:4D:5E`).
+  * **IPv6 Addresses:** 128 bits = 32 hex digits grouped into eight 16-bit hextets (e.g., `2001:0DB8::1`).

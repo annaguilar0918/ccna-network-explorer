@@ -1,0 +1,30 @@
+# Module 4: Physical Layer
+
+The OSI Physical Layer (Layer 1) accepts a complete Data Link frame and encodes it as a series of signals transmitted onto local media.
+
+## 4.1 – 4.2 Physical Layer Characteristics & Performance Metrics
+* **Three Signaling Methods:** Electrical pulses (copper), light pulses (fiber-optic), or microwave/radio waves (wireless).
+* **Bandwidth:** Theoretical maximum capacity of a medium to carry data (measured in `bps`, `Mbps`, `Gbps`).
+* **Throughput:** Actual measure of bit transfer over a given period (always $\le$ bandwidth due to traffic load, latency, and device overhead).
+* **Goodput:** Usable application data transferred per unit time (throughput minus protocol overhead and retransmissions).
+
+## 4.3 – 4.4 Copper & UTP Cabling
+Copper cabling is inexpensive and easy to install, but suffers from **attenuation** (signal weakening over distance, capped at **100 meters** for Ethernet) and **electromagnetic interference (EMI) / crosstalk**.
+
+* **UTP (Unshielded Twisted Pair):** Relies on pair twisting (cancellation) to reduce crosstalk.
+  * **Cat5e / Cat6:** Supports `1 Gbps` to `10 Gbps` over short runs.
+  * **T568A vs. T568B Pinouts:**
+    * **Straight-Through Cable:** Same standard (`T568B` to `T568B`) on both ends — connects unlike devices (Host to Switch, Switch to Router).
+    * **Crossover Cable:** `T568A` on one end, `T568B` on the other — connects like devices (Switch to Switch, Router to Router). Modern Gigabit NICs support **Auto-MDIX** to detect and adjust automatically.
+* **STP (Shielded Twisted Pair):** Adds metallic foil/braided shielding for high-EMI environments.
+* **Coaxial:** Used primarily by cable ISPs and wireless antenna feeds.
+
+## 4.5 – 4.6 Fiber-Optic & Wireless Media
+| Feature | Single-Mode Fiber (SMF) | Multi-Mode Fiber (MMF) |
+| :--- | :--- | :--- |
+| **Core Diameter** | Very small (~9 microns) | Larger (50 or 62.5 microns) |
+| **Light Source** | Laser | LED |
+| **Distance** | Up to 100+ km (long-haul / ISP backbones) | Up to 550 meters (campus / data center) |
+| **Cost** | Higher transceiver cost | Lower transceiver cost |
+
+* **Wireless Standards (IEEE 802.11):** Uses CSMA/CA (Collision Avoidance). Key standards include `802.11n` (Wi-Fi 4), `802.11ac` (Wi-Fi 5, 5 GHz), and `802.11ax` (Wi-Fi 6, 2.4/5 GHz).
