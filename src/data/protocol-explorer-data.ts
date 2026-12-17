@@ -1,6 +1,6 @@
 export type ProtocolLayerGroup = 'L7' | 'L4' | 'L3' | 'L2';
 export type StepBadgeType = 'dns' | 'tcp' | 'request' | 'response';
-export type IsoNodeKind = 'client' | 'switch' | 'router' | 'cloud' | 'server';
+export type IsoNodeKind = 'client' | 'switch' | 'router' | 'cloud' | 'server' | 'dns';
 
 export interface ProtocolNodeDef {
   id: string;
@@ -25,6 +25,7 @@ export interface ProtocolPacketStep {
   tagTitle: string;
   tagDetail: string;
   info: string;
+  explanation: string;
   size: string;
 }
 
@@ -99,7 +100,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
     nodes: [
       { id: 'client', label: 'Client', ip: '__CLIENT_IP__', kind: 'client', x: 115, y: 270 },
       { id: 'router', label: 'Router', ip: '__GATEWAY_IP__', kind: 'router', x: 315, y: 225 },
-      { id: 'dns', label: 'DNS Resolver', ip: '8.8.8.8', kind: 'server', x: 565, y: 110 },
+      { id: 'dns', label: 'DNS Resolver', ip: '8.8.8.8', kind: 'dns', x: 565, y: 110 },
       { id: 'web', label: 'Web Server', ip: '203.0.113.10', kind: 'server', x: 640, y: 275 },
     ],
     links: [
@@ -121,6 +122,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'DNS QUERY',
         tagDetail: 'A example.com',
         info: 'Standard query A example.com',
+        explanation: 'The client is asking the DNS resolver for the IP address of example.com.',
         size: '74 B',
       },
       {
@@ -136,6 +138,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'DNS REPLY',
         tagDetail: 'A 203.0.113.10',
         info: 'Response A 203.0.113.10 (TTL 300)',
+        explanation: 'The DNS resolver replies with the web server IP address (203.0.113.10).',
         size: '90 B',
       },
       {
@@ -151,6 +154,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'TCP SYN',
         tagDetail: '51420 → 80 seq=0',
         info: '51420 → 80 [SYN] Seq=0 Win=64240 MSS=1460',
+        explanation: 'The client sends a TCP SYN to open a reliable connection to the web server on port 80.',
         size: '66 B',
       },
       {
@@ -166,6 +170,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'TCP SYN-ACK',
         tagDetail: '80 → 51420 ack=1',
         info: '80 → 51420 [SYN, ACK] Seq=0 Ack=1 Win=65160',
+        explanation: 'The web server accepts the request and sends back a TCP SYN-ACK.',
         size: '66 B',
       },
       {
@@ -181,6 +186,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'TCP ACK',
         tagDetail: 'ESTABLISHED',
         info: '51420 → 80 [ACK] Seq=1 Ack=1 Connection open',
+        explanation: 'The client sends the final ACK, completing the TCP 3-way handshake.',
         size: '54 B',
       },
       {
@@ -196,6 +202,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'HTTP GET',
         tagDetail: 'GET /index.html',
         info: 'GET /index.html HTTP/1.1 Host: example.com',
+        explanation: 'The client requests the homepage (/index.html) using an HTTP GET message.',
         size: '182 B',
       },
       {
@@ -211,6 +218,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'HTTP 200 OK',
         tagDetail: 'text/html 1.4 KB',
         info: 'HTTP/1.1 200 OK (text/html; charset=utf-8)',
+        explanation: 'The web server returns status 200 OK along with the HTML page content.',
         size: '1428 B',
       },
     ],
@@ -253,6 +261,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'TCP HANDSHAKE',
         tagDetail: 'SYN → SYN-ACK → ACK',
         info: 'TCP 3-way handshake completed on port 443',
+        explanation: 'The client establishes a reliable TCP connection with the server on port 443.',
         size: '66 B',
       },
       {
@@ -268,6 +277,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'CLIENT HELLO',
         tagDetail: 'SNI + KeyShare',
         info: 'TLS 1.3 ClientHello (Cipher Suites, X25519 KeyShare)',
+        explanation: 'The client starts the TLS handshake by offering supported encryption methods and a key share.',
         size: '517 B',
       },
       {
@@ -283,6 +293,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'SERVER HELLO',
         tagDetail: 'X.509 Cert + Finished',
         info: 'ServerHello, EncryptedExtensions, Certificate, Finished',
+        explanation: 'The server proves its identity with its digital certificate and agrees on encryption keys.',
         size: '2840 B',
       },
       {
@@ -298,6 +309,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'ENCRYPTED GET',
         tagDetail: 'AES-256-GCM',
         info: 'Application Data: Encrypted HTTP/2 GET /api/status',
+        explanation: 'The client sends its HTTP request securely encrypted inside the TLS tunnel.',
         size: '214 B',
       },
       {
@@ -313,6 +325,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'ENCRYPTED 200',
         tagDetail: 'TLS App Data',
         info: 'Application Data: Encrypted HTTP/2 200 OK (JSON)',
+        explanation: 'The server sends back the encrypted webpage/API response over the protected session.',
         size: '1360 B',
       },
     ],
@@ -334,7 +347,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
     },
     nodes: [
       { id: 'client', label: 'Client', ip: '__CLIENT_IP__', kind: 'client', x: 110, y: 270 },
-      { id: 'resolver', label: 'Recursive DNS', ip: '8.8.8.8', kind: 'server', x: 350, y: 215 },
+      { id: 'resolver', label: 'Recursive DNS', ip: '8.8.8.8', kind: 'dns', x: 350, y: 215 },
       { id: 'root', label: 'Root / TLD', ip: '198.41.0.4', kind: 'cloud', x: 605, y: 115 },
       { id: 'auth', label: 'Authoritative NS', ip: '198.51.100.53', kind: 'server', x: 625, y: 285 },
     ],
@@ -356,6 +369,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'RECURSIVE QUERY',
         tagDetail: 'A www.cisco.com',
         info: 'Standard query 0x4a2f A www.cisco.com (RD=1)',
+        explanation: 'The client asks its recursive DNS resolver to find the IP address for www.cisco.com.',
         size: '76 B',
       },
       {
@@ -370,6 +384,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'ITERATIVE QUERY',
         tagDetail: 'Who serves .com?',
         info: 'Iterative query to Root/TLD referral servers',
+        explanation: 'Since the answer is not cached, the resolver asks the Root/TLD servers where to look next.',
         size: '76 B',
       },
       {
@@ -384,6 +399,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'NS REFERRAL',
         tagDetail: 'NS 198.51.100.53',
         info: 'Referral to authoritative nameserver 198.51.100.53',
+        explanation: 'The Root/TLD server points the resolver to the authoritative nameserver for cisco.com.',
         size: '132 B',
       },
       {
@@ -398,6 +414,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'AUTH QUERY',
         tagDetail: 'A www.cisco.com',
         info: 'Query authoritative NS for A record',
+        explanation: 'The resolver queries the authoritative nameserver directly for the www.cisco.com IP.',
         size: '76 B',
       },
       {
@@ -412,6 +429,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'AUTH ANSWER',
         tagDetail: '203.0.113.10',
         info: 'Authoritative Answer A 203.0.113.10 (AA=1, TTL 600)',
+        explanation: 'The authoritative server returns the official IP address (203.0.113.10) and cache lifetime.',
         size: '98 B',
       },
       {
@@ -426,6 +444,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'CACHED REPLY',
         tagDetail: 'A 203.0.113.10',
         info: 'Final response cached & returned to client',
+        explanation: 'The resolver caches the record and sends the final IP address back to the client.',
         size: '92 B',
       },
     ],
@@ -468,6 +487,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'DHCP DISCOVER',
         tagDetail: 'Broadcast UDP 67',
         info: 'DHCP Discover — Transaction ID 0x91e4a012',
+        explanation: 'The new host broadcasts a DHCP Discover to find any available DHCP server on the LAN.',
         size: '342 B',
       },
       {
@@ -483,6 +503,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'DHCP OFFER',
         tagDetail: 'Lease __CLIENT_IP__',
         info: 'DHCP Offer — Your IP: __CLIENT_IP__, GW: __GATEWAY_IP__',
+        explanation: 'The DHCP server offers an available IP address (__CLIENT_IP__) and default gateway.',
         size: '342 B',
       },
       {
@@ -498,6 +519,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'DHCP REQUEST',
         tagDetail: 'Accept __CLIENT_IP__',
         info: 'DHCP Request — Requesting offered lease __CLIENT_IP__',
+        explanation: 'The host broadcasts a DHCP Request to formally accept the offered IP address.',
         size: '348 B',
       },
       {
@@ -513,6 +535,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'DHCP ACK',
         tagDetail: 'Lease 24h Committed',
         info: 'DHCP ACK — Lease committed with DNS 8.8.8.8 (86400s)',
+        explanation: 'The DHCP server confirms the lease with an ACK so the host can begin using __CLIENT_IP__.',
         size: '342 B',
       },
     ],
@@ -555,6 +578,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'CONTROL CONN',
         tagDetail: 'TCP Port 21 Open',
         info: 'TCP 3-way handshake established to Control Port 21',
+        explanation: 'The FTP client opens a TCP control channel to the server on port 21.',
         size: '66 B',
       },
       {
@@ -570,6 +594,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: '220 READY',
         tagDetail: 'FTP Banner',
         info: '220 IOS-Archive FTP Server Ready',
+        explanation: 'The FTP server greets the client with status 220, signaling it is ready for login.',
         size: '96 B',
       },
       {
@@ -585,6 +610,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'USER / PASV',
         tagDetail: 'Enter Passive Mode',
         info: 'USER netadmin → 230 Login OK → PASV requested',
+        explanation: 'The client logs in and asks the server to enter Passive Mode for data transfer.',
         size: '84 B',
       },
       {
@@ -600,6 +626,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'RETR FILE',
         tagDetail: 'RETR running-cfg.txt',
         info: 'RETR running-cfg.txt over Control Port 21',
+        explanation: 'The client sends the RETR command over port 21 to download running-cfg.txt.',
         size: '78 B',
       },
       {
@@ -615,6 +642,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'DATA STREAM',
         tagDetail: '226 Transfer Complete',
         info: 'Binary data transfer over passive Data channel → 226 Complete',
+        explanation: 'The server streams the file over the separate passive data channel and confirms completion.',
         size: '1460 B',
       },
     ],
@@ -657,6 +685,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'TCP PORT 22',
         tagDetail: 'SYN → SYN-ACK → ACK',
         info: 'TCP session established to Cisco VTY SSH daemon (port 22)',
+        explanation: 'The admin PC opens a TCP connection to the router SSH service on port 22.',
         size: '66 B',
       },
       {
@@ -672,6 +701,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'VERSION & KEX',
         tagDetail: 'SSH-2.0-Cisco-1.25',
         info: 'Protocol version exchange + Diffie-Hellman key agreement',
+        explanation: 'Both sides agree on SSHv2 and negotiate shared encryption keys before any login occurs.',
         size: '612 B',
       },
       {
@@ -687,6 +717,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'AUTH & CMD',
         tagDetail: 'Encrypted CLI input',
         info: 'Encrypted user auth + command: show ip interface brief',
+        explanation: 'The admin authenticates and sends a CLI command safely encrypted across the network.',
         size: '148 B',
       },
       {
@@ -702,6 +733,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'ENCRYPTED OUT',
         tagDetail: 'AES-CTR CLI output',
         info: 'Encrypted IOS terminal output returned to Admin PC',
+        explanation: 'The router returns the encrypted command output so packet sniffers cannot read it.',
         size: '524 B',
       },
     ],
@@ -744,6 +776,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'TCP PORT 23',
         tagDetail: 'Session Open',
         info: 'TCP 3-way handshake completed to Telnet port 23',
+        explanation: 'The admin PC opens an unencrypted TCP connection to the legacy router on port 23.',
         size: '66 B',
       },
       {
@@ -759,6 +792,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'PASSWORD PROMPT',
         tagDetail: 'Plaintext Banner',
         info: 'User Access Verification — Password: (unencrypted)',
+        explanation: 'The router sends back its login password prompt in plain readable text.',
         size: '92 B',
       },
       {
@@ -774,6 +808,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'CLEARTEXT PASS',
         tagDetail: '⚠ Visible on wire!',
         info: 'Plaintext password & CLI keystrokes exposed to packet sniffers',
+        explanation: 'The admin types the password, which travels completely unencrypted over the wire.',
         size: '68 B',
       },
       {
@@ -789,6 +824,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'CLEARTEXT CLI',
         tagDetail: 'Router# prompt',
         info: 'Unencrypted CLI prompt and output sent back to client',
+        explanation: 'The router responds with the CLI prompt in cleartext — why SSH should replace Telnet.',
         size: '142 B',
       },
     ],
@@ -831,6 +867,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'GET REQUEST',
         tagDetail: 'UDP 161 ifInOctets',
         info: 'SNMPv3 authPriv GetRequest OID 1.3.6.1.2.1.2.2.1.10.1',
+        explanation: 'The monitoring server polls the router on UDP 161 to check interface traffic counters.',
         size: '144 B',
       },
       {
@@ -846,6 +883,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'GET RESPONSE',
         tagDetail: 'Counter32=8492014',
         info: 'SNMPv3 Response: Gi0/0 inOctets = 8492014, Status = UP',
+        explanation: 'The router replies with the requested interface byte count and UP status.',
         size: '158 B',
       },
       {
@@ -861,6 +899,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'SNMPv3 TRAP',
         tagDetail: 'UDP 162 linkDown',
         info: 'Asynchronous Trap sent to UDP 162: Interface Gi0/1 linkDown',
+        explanation: 'When a link drops, the router immediately alerts the manager with a Trap on UDP 162.',
         size: '172 B',
       },
     ],
@@ -903,6 +942,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'NTP POLL',
         tagDetail: 'UDP 123 Mode 3',
         info: 'NTPv4 Client Request (Originate Timestamp T1)',
+        explanation: 'The Cisco router polls the Stratum 1 NTP server on UDP 123 to check the exact time.',
         size: '90 B',
       },
       {
@@ -918,6 +958,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'NTP REPLY',
         tagDetail: 'Stratum 1 Offset -2ms',
         info: 'NTPv4 Server Reply (Stratum 1, T2/T3) — Clock synchronized',
+        explanation: 'The NTP server replies with precision timestamps so the router can adjust its system clock.',
         size: '90 B',
       },
     ],
@@ -962,6 +1003,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'SYN',
         tagDetail: 'Seq=1000 MSS=1460',
         info: '52104 → 443 [SYN] Seq=1000 Win=64240',
+        explanation: 'The client sends a SYN segment with its starting sequence number to request a session.',
         size: '66 B',
       },
       {
@@ -977,6 +1019,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'SYN-ACK',
         tagDetail: 'Seq=5000 Ack=1001',
         info: '443 → 52104 [SYN, ACK] Seq=5000 Ack=1001 Win=65160',
+        explanation: 'The server acknowledges the client SYN and sends its own starting sequence number.',
         size: '66 B',
       },
       {
@@ -992,6 +1035,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'ACK',
         tagDetail: 'Seq=1001 Ack=5001',
         info: '52104 → 443 [ACK] 3-Way Handshake Established',
+        explanation: 'The client sends an ACK confirming both sequence numbers—the TCP session is now open.',
         size: '54 B',
       },
       {
@@ -1007,6 +1051,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'PSH-ACK DATA',
         tagDetail: 'Len=1460 bytes',
         info: '[PSH, ACK] Seq=1001 Len=1460 Application Segment',
+        explanation: 'The client transmits 1,460 bytes of application data using sequence tracking for reliability.',
         size: '1514 B',
       },
       {
@@ -1022,6 +1067,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'FIN-ACK CLOSE',
         tagDetail: 'Graceful Teardown',
         info: '[FIN, ACK] Graceful connection termination completed',
+        explanation: 'When finished, the endpoints exchange FIN/ACK flags to close the TCP session cleanly.',
         size: '54 B',
       },
     ],
@@ -1064,6 +1110,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'UDP DATAGRAM #1',
         tagDetail: 'No Handshake · 8B Hdr',
         info: '16384 → 16384 RTP Voice Frame (DSCP EF 46, 20ms audio)',
+        explanation: 'The IP phone immediately sends a live voice packet over UDP without any handshake.',
         size: '214 B',
       },
       {
@@ -1079,6 +1126,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'UDP DATAGRAM #2',
         tagDetail: 'Low Latency Stream',
         info: '16384 → 16384 Continuous real-time stream (no ACK wait)',
+        explanation: 'The phone keeps streaming audio frames continuously without pausing for acknowledgments.',
         size: '214 B',
       },
       {
@@ -1094,6 +1142,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'RETURN AUDIO',
         tagDetail: 'Bidirectional Voice',
         info: '16384 → 16384 Return RTP voice datagram delivered',
+        explanation: 'The VoIP gateway streams return audio back to the phone with minimal latency.',
         size: '214 B',
       },
     ],
@@ -1137,6 +1186,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'TRACEROUTE TTL=1',
         tagDetail: 'Probe Hop 1',
         info: 'Traceroute probe sent with TTL=1 toward 8.8.8.8',
+        explanation: 'The host sends a traceroute packet with TTL=1 so the first router will drop it and reply.',
         size: '74 B',
       },
       {
@@ -1151,6 +1201,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'TIME EXCEEDED',
         tagDetail: 'Type 11 Code 0',
         info: 'ICMP Type 11 (TTL Exceeded in Transit) reveals Hop 1 __GATEWAY_IP__',
+        explanation: 'The router decrements TTL to 0 and replies with Time Exceeded, revealing Hop 1.',
         size: '70 B',
       },
       {
@@ -1166,6 +1217,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'ECHO REQUEST',
         tagDetail: 'Type 8 seq=1 TTL=64',
         info: 'Ping Echo Request id=0x001a seq=1',
+        explanation: 'The host sends an ICMP Echo Request (ping) through the router to test reachability to 8.8.8.8.',
         size: '74 B',
       },
       {
@@ -1181,6 +1233,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'ECHO REPLY',
         tagDetail: 'Type 0 RTT=16ms',
         info: 'Ping Echo Reply id=0x001a seq=1 (Reachable)',
+        explanation: 'The remote target sends back an ICMP Echo Reply confirming end-to-end connectivity.',
         size: '74 B',
       },
     ],
@@ -1223,6 +1276,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'OSPF HELLO',
         tagDetail: 'Area 0 · Hello 10s',
         info: 'Hello Packet (RID __CLIENT_IP__, Area 0.0.0.0, Dead 40s)',
+        explanation: 'Router R1 multicasts an OSPF Hello to 224.0.0.5 to discover neighbors in Area 0.',
         size: '82 B',
       },
       {
@@ -1238,6 +1292,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: '2-WAY & DR/BDR',
         tagDetail: 'R1=DR, R2=BDR',
         info: 'Hello lists R1 in Active Neighbors → 2-Way state & DR election',
+        explanation: 'Router R2 sees R1 and replies, reaching 2-Way state and electing the DR and BDR.',
         size: '86 B',
       },
       {
@@ -1253,6 +1308,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'DBD EXCHANGE',
         tagDetail: 'LSDB Summary',
         info: 'Database Description (ExStart → Exchange LSDB headers)',
+        explanation: 'R1 sends a summary (DBD) of its link-state database so R2 can see what routes it is missing.',
         size: '118 B',
       },
       {
@@ -1268,6 +1324,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'LSR → LSU',
         tagDetail: 'Router/Network LSAs',
         info: 'LSR requests missing LSAs → LSU floods full Type-1/2 LSAs',
+        explanation: 'R2 requests the missing link records and receives full LSU updates to build its topology map.',
         size: '196 B',
       },
       {
@@ -1283,6 +1340,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'LSACK · FULL',
         tagDetail: 'SPF Converged',
         info: 'LSAck confirms LSDB sync → FULL adjacency & SPF routes installed',
+        explanation: 'R1 acknowledges the LSAs; both routers reach FULL state and calculate shortest paths.',
         size: '78 B',
       },
     ],
@@ -1320,6 +1378,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'EIGRP HELLO',
         tagDetail: 'AS 100 · K-Values',
         info: 'Multicast Hello (AS 100, Hold 15s, K1=1 K3=1)',
+        explanation: 'Router R1 multicasts an EIGRP Hello to 224.0.0.10 to form a neighbor relationship in AS 100.',
         size: '74 B',
       },
       {
@@ -1334,6 +1393,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'EIGRP UPDATE',
         tagDetail: 'Topology Prefixes',
         info: 'Full routing Update (Bandwidth + Delay metrics)',
+        explanation: 'Router R2 shares its known networks along with bandwidth and delay metrics.',
         size: '132 B',
       },
       {
@@ -1348,6 +1408,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'EIGRP ACK',
         tagDetail: 'DUAL Converged',
         info: 'RTP ACK confirms Update — Successor & Feasible Successor computed',
+        explanation: 'R1 acknowledges the update and runs DUAL to pick the best primary and backup routes.',
         size: '60 B',
       },
     ],
@@ -1385,6 +1446,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'RIP REQUEST',
         tagDetail: 'UDP 520 Full Table',
         info: 'RIPv2 Request sent to 224.0.0.9 on startup',
+        explanation: 'On startup, Router R1 sends a RIPv2 Request asking neighbors for their routing tables.',
         size: '66 B',
       },
       {
@@ -1399,6 +1461,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'RIP RESPONSE',
         tagDetail: '10.20.0.0/24 Hops=1',
         info: 'RIPv2 Response advertising 10.20.0.0/24 (Metric: 1 hop)',
+        explanation: 'Router R2 responds by advertising its reachable subnets and their hop count.',
         size: '86 B',
       },
       {
@@ -1413,6 +1476,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: '30s PERIODIC',
         tagDetail: 'Split Horizon Active',
         info: 'Periodic 30-second multicast update (max 15 hops; 16 = unreachable)',
+        explanation: 'Every 30 seconds, RIP routers broadcast updates to keep hop counts fresh across the network.',
         size: '86 B',
       },
     ],
@@ -1456,6 +1520,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'ARP REQUEST',
         tagDetail: 'Who has __GATEWAY_IP__?',
         info: 'Broadcast ARP Request: Who has __GATEWAY_IP__? Tell __CLIENT_IP__',
+        explanation: 'The host broadcasts an ARP Request asking which device owns gateway IP __GATEWAY_IP__.',
         size: '42 B',
       },
       {
@@ -1470,6 +1535,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'SW1 FLOOD',
         tagDetail: 'Learn Src MAC Fa0/1',
         info: 'SW1 records Client MAC on Fa0/1 and floods broadcast across VLAN',
+        explanation: 'Switch SW1 learns the host MAC address and floods the broadcast out all other ports.',
         size: '60 B',
       },
       {
@@ -1485,6 +1551,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'ARP REPLY',
         tagDetail: 'MAC 00:1A:2B:CC:DD:01',
         info: 'Unicast ARP Reply: __GATEWAY_IP__ is at 00:1A:2B:CC:DD:01 → Cached',
+        explanation: 'Gateway R1 replies directly with its MAC address so the host can frame Layer 2 traffic.',
         size: '60 B',
       },
     ],
@@ -1505,9 +1572,9 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
       definedIn: 'IEEE 802.1D / 802.1w',
     },
     nodes: [
-      { id: 'sw1', label: 'SW1 (Root)', ip: 'Pri 24576 · __CLIENT_IP__', kind: 'switch', x: 145, y: 140 },
-      { id: 'sw2', label: 'SW2 (Access)', ip: 'Pri 32768 · __PEER_IP__', kind: 'switch', x: 615, y: 140 },
-      { id: 'sw3', label: 'SW3 (Alt Blk)', ip: 'Pri 32768 · __GATEWAY_IP__', kind: 'switch', x: 380, y: 300 },
+      { id: 'sw1', label: 'SW1 (Root)', ip: 'Pri 24576 · __CLIENT_IP__', kind: 'switch', x: 150, y: 185 },
+      { id: 'sw2', label: 'SW2 (Access)', ip: 'Pri 32768 · __PEER_IP__', kind: 'switch', x: 615, y: 185 },
+      { id: 'sw3', label: 'SW3 (Alt Blk)', ip: 'Pri 32768 · __GATEWAY_IP__', kind: 'switch', x: 385, y: 310 },
     ],
     links: [
       ['sw1', 'sw2'],
@@ -1527,6 +1594,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'ROOT BPDU',
         tagDetail: 'Lowest BID Wins',
         info: 'SW1 advertises superior Bridge ID (Priority 24576) as Root Bridge',
+        explanation: 'SW1 sends BPDUs with the lowest priority (24576), winning election as the Root Bridge.',
         size: '60 B',
       },
       {
@@ -1541,6 +1609,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'ROOT PORT',
         tagDetail: 'Cost=4 · Forwarding',
         info: 'SW3 selects direct Gi0/1 uplink to SW1 as its Root Port (Cost 4)',
+        explanation: 'SW3 picks its lowest-cost direct link to SW1 as its active Root Port for forwarding.',
         size: '60 B',
       },
       {
@@ -1555,6 +1624,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'REDUNDANT LINK',
         tagDetail: 'Alternate Discarding',
         info: 'SW3 detects higher-cost path via SW2 → places Gi0/2 in Blocking/Discarding',
+        explanation: 'To prevent a Layer 2 switching loop, SW3 blocks the redundant path through SW2.',
         size: '60 B',
       },
     ],
@@ -1592,6 +1662,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'CDP ADVERT',
         tagDetail: 'Mgmt __CLIENT_IP__',
         info: 'CDP Frame: Device=SW1, Port=Gi0/1, Native VLAN=1, IP=__CLIENT_IP__',
+        explanation: 'Switch SW1 sends a Cisco-proprietary CDP frame announcing its name, port, VLAN, and IP.',
         size: '352 B',
       },
       {
@@ -1606,6 +1677,7 @@ export const CCNA_PROTOCOLS: CCNAProtocolDef[] = [
         tagTitle: 'LLDP ADVERT',
         tagDetail: 'Vendor-Neutral 802.1AB',
         info: 'LLDP Frame: System=R1, Port=Gi0/0/0, Cap=Router, IP=__GATEWAY_IP__',
+        explanation: 'Router R1 advertises its identity and interface details using vendor-neutral LLDP.',
         size: '286 B',
       },
     ],

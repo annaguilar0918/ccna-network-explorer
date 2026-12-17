@@ -66,7 +66,52 @@ function samplePolyline(
   return points[points.length - 1];
 }
 
-function IsoNodeGraphic({
+const PLAYBACK_SPEEDS = [0.5, 0.75, 1, 2] as const;
+type PlaybackSpeed = (typeof PLAYBACK_SPEEDS)[number];
+
+const DEVICE_IMAGE_META: Record<
+  IsoNodeKind,
+  { src: string; size: number; yOffset: number; shadowRx: number }
+> = {
+  client: {
+    src: '/images/devices/client.png',
+    size: 86,
+    yOffset: -45,
+    shadowRx: 38,
+  },
+  router: {
+    src: '/images/devices/router.png',
+    size: 98,
+    yOffset: -47,
+    shadowRx: 44,
+  },
+  switch: {
+    src: '/images/devices/switch.png',
+    size: 98,
+    yOffset: -47,
+    shadowRx: 44,
+  },
+  dns: {
+    src: '/images/devices/dns-server.png',
+    size: 96,
+    yOffset: -46,
+    shadowRx: 43,
+  },
+  server: {
+    src: '/images/devices/web-server.png',
+    size: 86,
+    yOffset: -48,
+    shadowRx: 34,
+  },
+  cloud: {
+    src: '/images/devices/cloud.png',
+    size: 90,
+    yOffset: -46,
+    shadowRx: 40,
+  },
+};
+
+function DeviceNodeGraphic({
   kind,
   active,
   accentColor,
@@ -75,156 +120,55 @@ function IsoNodeGraphic({
   active: boolean;
   accentColor: string;
 }) {
-  const stroke = active ? accentColor : '#52525b';
-  const strokeW = active ? 2 : 1.3;
+  const meta = DEVICE_IMAGE_META[kind] ?? DEVICE_IMAGE_META.server;
+  const half = meta.size / 2;
 
-  switch (kind) {
-    case 'client':
-      return (
+  return (
+    <g>
+      {/* Grounded dark contact shadow */}
+      <ellipse cx="0" cy="30" rx={meta.shadowRx} ry="12" fill="#000000" opacity="0.65" />
+
+      {/* Subtle active highlight halo behind the hardware render */}
+      {active && (
         <g>
-          <ellipse cx="0" cy="24" rx="34" ry="12" fill="#000000" opacity="0.55" />
-          <polygon
-            points="-28,10 2,-2 30,12 0,24"
-            fill="url(#iso-top)"
-            stroke={stroke}
-            strokeWidth={strokeW}
+          <ellipse
+            cx="0"
+            cy="28"
+            rx={meta.shadowRx + 8}
+            ry="15"
+            fill={accentColor}
+            opacity="0.14"
           />
-          <polygon
-            points="-28,10 0,24 0,28 -28,14"
-            fill="url(#iso-left)"
-            stroke={stroke}
-            strokeWidth={strokeW}
-          />
-          <polygon
-            points="0,24 30,12 30,16 0,28"
-            fill="url(#iso-right)"
-            stroke={stroke}
-            strokeWidth={strokeW}
-          />
-          <polygon
-            points="-22,-22 4,-34 4,-4 -22,8"
-            fill="#0d0d0f"
-            stroke={stroke}
-            strokeWidth={strokeW}
-          />
-          <polygon
-            points="-18,-18 0,-27 0,-8 -18,1"
-            fill={active ? accentColor : '#f59e0b'}
-            opacity={active ? 0.34 : 0.16}
+          <ellipse
+            cx="0"
+            cy="28"
+            rx={meta.shadowRx + 6}
+            ry="13.5"
+            fill="none"
+            stroke={accentColor}
+            strokeWidth="1.2"
+            strokeDasharray="4 4"
+            opacity="0.65"
           />
         </g>
-      );
+      )}
 
-    case 'router':
-      return (
-        <g>
-          <ellipse cx="0" cy="24" rx="34" ry="12" fill="#000000" opacity="0.55" />
-          <line x1="-14" y1="-10" x2="-18" y2="-30" stroke={stroke} strokeWidth="2" />
-          <circle cx="-18" cy="-31" r="2.2" fill={active ? accentColor : '#f59e0b'} />
-          <line x1="12" y1="-12" x2="16" y2="-32" stroke={stroke} strokeWidth="2" />
-          <circle cx="16" cy="-33" r="2.2" fill={active ? accentColor : '#f59e0b'} />
-          <polygon
-            points="0,-16 30,-2 0,12 -30,-2"
-            fill="url(#iso-top)"
-            stroke={stroke}
-            strokeWidth={strokeW}
-          />
-          <polygon
-            points="-30,-2 0,12 0,25 -30,11"
-            fill="url(#iso-left)"
-            stroke={stroke}
-            strokeWidth={strokeW}
-          />
-          <polygon
-            points="0,12 30,-2 30,11 0,25"
-            fill="url(#iso-right)"
-            stroke={stroke}
-            strokeWidth={strokeW}
-          />
-          <path d="M-9,-2 L9,-2 M0,-7 L0,3" stroke={active ? accentColor : '#f59e0b'} strokeWidth="1.5" />
-          <circle cx="-18" cy="11" r="1.8" fill="#22c55e" />
-          <circle cx="-11" cy="14" r="1.8" fill="#22c55e" />
-          <circle cx="-4" cy="17" r="1.8" fill="#f59e0b" />
-        </g>
-      );
-
-    case 'switch':
-      return (
-        <g>
-          <ellipse cx="0" cy="22" rx="36" ry="12" fill="#000000" opacity="0.55" />
-          <polygon
-            points="0,-12 34,2 0,16 -34,2"
-            fill="url(#iso-top)"
-            stroke={stroke}
-            strokeWidth={strokeW}
-          />
-          <polygon
-            points="-34,2 0,16 0,24 -34,10"
-            fill="url(#iso-left)"
-            stroke={stroke}
-            strokeWidth={strokeW}
-          />
-          <polygon
-            points="0,16 34,2 34,10 0,24"
-            fill="url(#iso-right)"
-            stroke={stroke}
-            strokeWidth={strokeW}
-          />
-          <path d="M-12,0 L6,-4 M-6,6 L12,2" stroke={active ? accentColor : '#f59e0b'} strokeWidth="1.5" />
-          <circle cx="-22" cy="11" r="1.6" fill="#22c55e" />
-          <circle cx="-16" cy="13.5" r="1.6" fill="#22c55e" />
-          <circle cx="-10" cy="16" r="1.6" fill="#22c55e" />
-          <circle cx="-4" cy="18.5" r="1.6" fill="#f59e0b" />
-        </g>
-      );
-
-    case 'cloud':
-      return (
-        <g>
-          <ellipse cx="0" cy="24" rx="36" ry="11" fill="#000000" opacity="0.5" />
-          <path
-            d="M-24,14 C-34,14 -36,0 -25,-4 C-24,-18 -6,-22 4,-14 C14,-22 30,-14 28,-1 C38,2 36,14 24,14 Z"
-            fill="url(#iso-top)"
-            stroke={stroke}
-            strokeWidth={strokeW}
-          />
-          <circle cx="0" cy="-1" r="9" fill="none" stroke={active ? accentColor : '#a1a1aa'} strokeWidth="1.1" opacity="0.7" />
-          <ellipse cx="0" cy="-1" rx="4.5" ry="9" fill="none" stroke={active ? accentColor : '#a1a1aa'} strokeWidth="1" opacity="0.7" />
-          <line x1="-9" y1="-1" x2="9" y2="-1" stroke={active ? accentColor : '#a1a1aa'} strokeWidth="1" opacity="0.7" />
-        </g>
-      );
-
-    case 'server':
-    default:
-      return (
-        <g>
-          <ellipse cx="0" cy="28" rx="30" ry="11" fill="#000000" opacity="0.55" />
-          <polygon
-            points="0,-32 24,-20 0,-8 -24,-20"
-            fill="url(#iso-top)"
-            stroke={stroke}
-            strokeWidth={strokeW}
-          />
-          <polygon
-            points="-24,-20 0,-8 0,26 -24,14"
-            fill="url(#iso-left)"
-            stroke={stroke}
-            strokeWidth={strokeW}
-          />
-          <polygon
-            points="0,-8 24,-20 24,14 0,26"
-            fill="url(#iso-right)"
-            stroke={stroke}
-            strokeWidth={strokeW}
-          />
-          <line x1="-18" y1="-9" x2="-5" y2="-3" stroke="#a1a1aa" strokeWidth="1.3" opacity="0.7" />
-          <line x1="-18" y1="-1" x2="-5" y2="5" stroke="#a1a1aa" strokeWidth="1.3" opacity="0.7" />
-          <line x1="-18" y1="7" x2="-5" y2="13" stroke="#a1a1aa" strokeWidth="1.3" opacity="0.7" />
-          <circle cx="8" cy="-8" r="1.8" fill="#22c55e" />
-          <circle cx="15" cy="-11" r="1.8" fill={active ? accentColor : '#f59e0b'} />
-        </g>
-      );
-  }
+      {/* High-detail realistic hardware render */}
+      <image
+        href={meta.src}
+        x={-half}
+        y={meta.yOffset}
+        width={meta.size}
+        height={meta.size}
+        preserveAspectRatio="xMidYMid meet"
+        style={{
+          filter: active
+            ? `drop-shadow(0 0 8px ${accentColor}55) brightness(1.08)`
+            : 'drop-shadow(0 4px 8px rgba(0, 0, 0, 0.7))',
+        }}
+      />
+    </g>
+  );
 }
 
 export default function ProtocolExplorer() {
@@ -236,7 +180,7 @@ export default function ProtocolExplorer() {
   const [viewMode, setViewMode] = useState<'network' | 'sequence'>('network');
   const [activeStepIdx, setActiveStepIdx] = useState<number>(0);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
-  const [speed, setSpeed] = useState<1 | 2>(1);
+  const [speed, setSpeed] = useState<PlaybackSpeed>(1);
   const [animProgress, setAnimProgress] = useState<number>(0.65);
 
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -304,6 +248,7 @@ export default function ProtocolExplorer() {
         destIp: bindDynamicText(s.destIp, subnet),
         tagDetail: bindDynamicText(s.tagDetail, subnet),
         info: bindDynamicText(s.info, subnet),
+        explanation: bindDynamicText(s.explanation, subnet),
       })),
     [selectedProtocol, subnet]
   );
@@ -315,7 +260,7 @@ export default function ProtocolExplorer() {
   useEffect(() => {
     let rafId = 0;
     let startTime: number | null = null;
-    const durationMs = speed === 2 ? 1050 : 2100;
+    const durationMs = Math.round(2200 / speed);
 
     const tick = (now: number) => {
       if (startTime === null) startTime = now;
@@ -332,7 +277,7 @@ export default function ProtocolExplorer() {
 
   useEffect(() => {
     if (!isPlaying) return;
-    const stepMs = speed === 2 ? 1100 : 2200;
+    const stepMs = Math.round(2400 / speed);
     const id = setInterval(() => {
       setActiveStepIdx((prev) => {
         if (prev >= boundSteps.length - 1) {
@@ -813,10 +758,10 @@ export default function ProtocolExplorer() {
         </div>
       </div>
 
-      {/* TWO-COLUMN WORKSPACE: ANIMATION (LEFT ~60%) + PACKET FLOW (RIGHT ~40%) */}
+      {/* TWO-COLUMN WORKSPACE: ANIMATION (LEFT 50%) + PACKET FLOW (RIGHT 50%) */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-stretch">
-        {/* LEFT COLUMN (~60%): INTERACTIVE NETWORK / SEQUENCE ANIMATION PANEL */}
-        <div className="lg:col-span-7 flex flex-col overflow-hidden rounded-[2px] border border-[#27272a] bg-[#18181b]">
+        {/* LEFT COLUMN (50%): INTERACTIVE NETWORK / SEQUENCE ANIMATION PANEL */}
+        <div className="lg:col-span-6 flex flex-col overflow-hidden rounded-[2px] border border-[#27272a] bg-[#18181b]">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#27272a] px-3.5 py-2">
             <div
               role="tablist"
@@ -869,15 +814,42 @@ export default function ProtocolExplorer() {
             </div>
           </div>
 
-          {/* Animation Box: relative positioning reference with controls pinned bottom-right */}
+          {/* Animation Box: relative positioning reference with top-left live explanation & bottom-right controls */}
           <div className="animation-box relative flex-1 bg-[#0d0d0f] pb-16">
+            {/* Live Plain-English Step Explanation Overlay (top-left of diagram) */}
+            <div
+              aria-live="polite"
+              data-testid="live-step-explanation"
+              style={{ borderLeft: `2px solid ${currentBadge.color}` }}
+              className={`pointer-events-none z-10 rounded-[2px] border border-[#27272a] bg-[#18181b]/92 px-3 py-2 shadow-md backdrop-blur-sm ${
+                viewMode === 'network'
+                  ? 'mx-3 mt-3 sm:absolute sm:left-3 sm:top-3 sm:mx-0 sm:mt-0 sm:max-w-[300px]'
+                  : 'mx-4 mt-3 max-w-md'
+              }`}
+            >
+              <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#a1a1aa]">
+                <span
+                  className="h-1.5 w-1.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: currentBadge.color }}
+                />
+                <span>Step {currentStep.no}</span>
+                <span className="text-[#52525b]">·</span>
+                <span style={{ color: currentBadge.color }}>
+                  {currentStep.tagTitle}
+                </span>
+              </div>
+              <p className="mt-1 text-[11.5px] leading-snug text-[#f4f4f5]">
+                {currentStep.explanation}
+              </p>
+            </div>
+
             {viewMode === 'network' ? (
               <div className="p-3 pb-0">
                 <svg
-                  viewBox="0 0 780 390"
-                  className="mx-auto h-auto max-h-[370px] w-full select-none"
+                  viewBox="0 0 780 405"
+                  className="mx-auto h-auto max-h-[385px] w-full select-none"
                   role="img"
-                  aria-label={`${selectedProtocol.name} isometric network topology`}
+                  aria-label={`${selectedProtocol.name} hardware network topology`}
                 >
                   <defs>
                     <pattern
@@ -898,23 +870,11 @@ export default function ProtocolExplorer() {
                       <stop offset="75%" stopColor="#0d0d0f" stopOpacity="0.45" />
                       <stop offset="100%" stopColor="#0d0d0f" stopOpacity="0.96" />
                     </radialGradient>
-                    <linearGradient id="iso-top" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stopColor="#27272a" />
-                      <stop offset="100%" stopColor="#1f1f23" />
-                    </linearGradient>
-                    <linearGradient id="iso-left" x1="0%" y1="0%" x2="0%" y2="100%">
-                      <stop offset="0%" stopColor="#1c1c20" />
-                      <stop offset="100%" stopColor="#141417" />
-                    </linearGradient>
-                    <linearGradient id="iso-right" x1="0%" y1="0%" x2="0%" y2="100%">
-                      <stop offset="0%" stopColor="#18181b" />
-                      <stop offset="100%" stopColor="#111113" />
-                    </linearGradient>
                   </defs>
 
-                  <rect width="780" height="390" fill="#0d0d0f" />
-                  <rect width="780" height="390" fill="url(#iso-blueprint-grid)" />
-                  <rect width="780" height="390" fill="url(#iso-vignette)" />
+                  <rect width="780" height="405" fill="#0d0d0f" />
+                  <rect width="780" height="405" fill="url(#iso-blueprint-grid)" />
+                  <rect width="780" height="405" fill="url(#iso-vignette)" />
 
                   {/* Dashed Links */}
                   {selectedProtocol.links.map(([fromId, toId]) => {
@@ -948,7 +908,7 @@ export default function ProtocolExplorer() {
                     );
                   })}
 
-                  {/* Isometric Nodes + Sharp Label Plates */}
+                  {/* Realistic Hardware Device Nodes + Sharp Label Plates */}
                   {boundNodes.map((node) => {
                     const isActive =
                       node.id === currentStep.fromNodeId ||
@@ -956,21 +916,12 @@ export default function ProtocolExplorer() {
                     const labelW = Math.max(122, node.ip.length * 7.2 + 24);
                     return (
                       <g key={node.id} transform={`translate(${node.x}, ${node.y})`}>
-                        {isActive && (
-                          <circle
-                            cx="0"
-                            cy="0"
-                            r="42"
-                            fill={currentBadge.color}
-                            opacity="0.09"
-                          />
-                        )}
-                        <IsoNodeGraphic
+                        <DeviceNodeGraphic
                           kind={node.kind}
                           active={isActive}
                           accentColor={currentBadge.color}
                         />
-                        <g transform="translate(0, 42)">
+                        <g transform="translate(0, 44)">
                           <rect
                             x={-labelW / 2}
                             y="0"
@@ -1222,14 +1173,31 @@ export default function ProtocolExplorer() {
 
             {/* Pinned Playback Controls: bottom-right inside animation box */}
             <div className="animation-controls absolute bottom-3 right-3 z-10 flex max-w-[calc(100%-24px)] flex-wrap items-center justify-end gap-1.5 rounded-[2px] border border-[#27272a] bg-[#18181b]/95 p-1 shadow-lg backdrop-blur-sm">
-              <button
-                type="button"
-                onClick={() => setSpeed((s) => (s === 1 ? 2 : 1))}
-                title="Toggle playback speed"
-                className="rounded-[2px] border border-[#27272a] bg-[#0d0d0f] px-2.5 py-1 font-mono text-xs font-semibold tabular-nums text-[#f4f4f5] transition hover:border-[#f59e0b] hover:text-[#f59e0b]"
+              <div
+                role="group"
+                aria-label="Playback speed"
+                className="inline-flex items-center divide-x divide-[#27272a] rounded-[2px] border border-[#27272a] bg-[#0d0d0f]"
               >
-                {speed}x
-              </button>
+                {PLAYBACK_SPEEDS.map((opt) => {
+                  const selected = speed === opt;
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => setSpeed(opt)}
+                      title={`Set playback speed to ${opt}x`}
+                      className={`px-2 py-1 font-mono text-[11px] font-semibold tabular-nums transition ${
+                        selected
+                          ? 'bg-[#f59e0b]/20 text-[#f59e0b]'
+                          : 'text-[#a1a1aa] hover:text-[#f4f4f5]'
+                      }`}
+                    >
+                      {opt}x
+                    </button>
+                  );
+                })}
+              </div>
 
               <button
                 type="button"
@@ -1283,9 +1251,9 @@ export default function ProtocolExplorer() {
           </div>
         </div>
 
-        {/* RIGHT COLUMN (~40%): VERTICALLY SCROLLABLE PACKET FLOW STEPS */}
-        <div className="lg:col-span-5 flex flex-col overflow-hidden rounded-[2px] border border-[#27272a] bg-[#18181b] lg:max-h-[520px]">
-          <div className="shrink-0 space-y-2 border-b border-[#27272a] px-3.5 py-2.5">
+        {/* RIGHT COLUMN (50%): VERTICALLY SCROLLABLE PACKET FLOW STEPS */}
+        <div className="lg:col-span-6 flex flex-col overflow-hidden rounded-[2px] border border-[#27272a] bg-[#18181b] lg:max-h-[540px]">
+          <div className="shrink-0 space-y-2 border-b border-[#27272a] px-4 py-2.5">
             <div className="flex items-center justify-between gap-2">
               <h3 className="m-0 text-xs font-bold uppercase tracking-wider text-[#f4f4f5]">
                 Packet Flow
@@ -1294,9 +1262,9 @@ export default function ProtocolExplorer() {
                 Click any packet row to jump
               </span>
             </div>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-medium text-[#a1a1aa]">
+            <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[10.5px] font-medium text-[#a1a1aa]">
               {(Object.keys(BADGE_META) as StepBadgeType[]).map((key) => (
-                <span key={key} className="inline-flex items-center gap-1">
+                <span key={key} className="inline-flex items-center gap-1.5">
                   <span
                     className="h-2 w-2 rounded-[1px]"
                     style={{ backgroundColor: BADGE_META[key].color }}
@@ -1307,7 +1275,7 @@ export default function ProtocolExplorer() {
             </div>
           </div>
 
-          <div className="flex-1 divide-y divide-[#27272a] overflow-y-auto max-h-[420px] lg:max-h-none bg-[#0d0d0f]/60">
+          <div className="flex-1 divide-y divide-[#27272a] overflow-y-auto max-h-[440px] lg:max-h-none bg-[#0d0d0f]/60">
             {boundSteps.map((step, idx) => {
               const badge = BADGE_META[step.badge];
               const isActive = idx === safeStepIdx;
@@ -1324,16 +1292,16 @@ export default function ProtocolExplorer() {
                       ? `3px solid ${badge.color}`
                       : '3px solid transparent',
                   }}
-                  className={`block w-full px-3.5 py-2.5 text-left transition ${
+                  className={`block w-full px-4 py-3 text-left transition ${
                     isActive
                       ? 'bg-[#18181b] text-[#f4f4f5]'
                       : 'text-[#a1a1aa] hover:bg-[#18181b]/65 hover:text-[#f4f4f5]'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2 font-mono tabular-nums">
-                    <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 font-mono tabular-nums">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span
-                        className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[2px] text-[10px] font-bold text-[#0d0d0f]"
+                        className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[2px] text-[10.5px] font-bold text-[#0d0d0f]"
                         style={{ backgroundColor: badge.color }}
                       >
                         {step.no}
@@ -1348,22 +1316,21 @@ export default function ProtocolExplorer() {
                       >
                         {step.protocol}
                       </span>
+                      <span className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-[#f4f4f5]">
+                        <span>{step.sourceIp}</span>
+                        <span style={{ color: badge.color }}>→</span>
+                        <span>{step.destIp}</span>
+                      </span>
                     </div>
-                    <div className="flex items-center gap-1.5 text-[10px] text-[#71717a]">
+                    <div className="flex items-center gap-1.5 text-[10.5px] text-[#71717a]">
                       <span>{step.time}</span>
                       <span>·</span>
                       <span>{step.size}</span>
                     </div>
                   </div>
 
-                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5 font-mono text-[11px] font-semibold tabular-nums text-[#f4f4f5]">
-                    <span className="break-all">{step.sourceIp}</span>
-                    <span style={{ color: badge.color }}>→</span>
-                    <span className="break-all">{step.destIp}</span>
-                  </div>
-
                   <p
-                    className={`mt-1 break-words font-mono text-[11px] leading-snug ${
+                    className={`mt-1.5 break-words font-mono text-[11.5px] leading-relaxed ${
                       isActive ? 'text-[#f4f4f5]' : 'text-[#a1a1aa]'
                     }`}
                   >
