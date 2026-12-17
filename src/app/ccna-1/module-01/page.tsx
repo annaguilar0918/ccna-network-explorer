@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { MDXRemote } from 'next-mdx-remote/rsc';
 import remarkGfm from 'remark-gfm';
 import { mdxComponents } from '@/components/ccna/mdx-map';
-import CourseExplorerSidebar from '@/components/course-explorer-sidebar';
+import ModuleSidebarTrigger from '@/components/module-sidebar-trigger';
 import YouTubeCard from '@/components/ccna/youtube-card';
 import ModuleSubNav from '@/components/ccna/module-subnav';
 import CheckpointCard from '@/components/ccna/checkpoint-card';
@@ -46,24 +46,12 @@ export default function Ccna1Module1Page() {
   ];
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#0F172A] text-[#E2E8F0] md:flex-row">
-      {/* Sticky Left Course Explorer Sidebar */}
-      <CourseExplorerSidebar
-        activeCourseId="ccna-1"
-        activeSlug="mod-01-networking-today"
-      />
-
-      {/* Right Main Module Content */}
-      <div className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
-        <div className="mx-auto max-w-5xl space-y-6">
-            <div>
-              <Link
-                href="/"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#38BDF8] transition hover:underline"
-              >
-                ← Back to CCNA Network Explorer
-              </Link>
-            </div>
+    <div className="min-h-screen bg-[#0F172A] text-[#E2E8F0]">
+      <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 lg:py-8">
+        <ModuleSidebarTrigger
+          activeCourseId="ccna-1"
+          activeSlug="mod-01-networking-today"
+        />
 
             <header className="rounded-2xl border border-[#334155] bg-[#1E293B] p-6 shadow-sm">
               <div className="flex flex-wrap items-start justify-between gap-4">
@@ -157,7 +145,6 @@ export default function Ccna1Module1Page() {
               CCNA Network Explorer · Independent educational simulator · Not
               affiliated with Cisco.
             </footer>
-        </div>
       </div>
     </div>
   );
