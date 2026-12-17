@@ -2,14 +2,15 @@
 
 :root {
   color-scheme: dark;
-  --background: #0F172A;
-  --surface: #1E293B;
-  --border: #334155;
-  --foreground: #E2E8F0;
-  --heading: #F8FAFC;
-  --muted: #94A3B8;
-  --accent: #38BDF8;
-  --warning: #F59E0B;
+  --background: #121212;
+  --surface: #18181b;
+  --recessed: #0d0d0f;
+  --border: #27272a;
+  --foreground: #f4f4f5;
+  --secondary: #a1a1aa;
+  --muted: #71717a;
+  --accent: #f59e0b;
+  --phosphor: #22c55e;
 }
 
 @theme inline {
@@ -20,19 +21,19 @@
 }
 
 html {
-  background-color: #0F172A;
-  color: #E2E8F0;
+  background-color: #121212;
+  color: #f4f4f5;
   scroll-behavior: smooth;
 }
 
 body {
   margin: 0;
-  background-color: #0F172A;
-  color: #E2E8F0;
+  background-color: #121212;
+  color: #f4f4f5;
   font-family: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
 }
 
 ::selection {
-  background-color: rgba(56, 189, 248, 0.25);
-  color: #F8FAFC;
+  background-color: rgba(245, 158, 11, 0.28);
+  color: #f4f4f5;
 }

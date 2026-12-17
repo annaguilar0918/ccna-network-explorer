@@ -51,10 +51,10 @@ export default function InteractiveQuiz({
   ).length;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Score & Filter Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#334155] bg-[#1E293B] p-4 shadow-sm">
-        <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[2px] border border-[#27272a] bg-[#18181b] p-3">
+        <div className="flex flex-wrap gap-1.5">
           {[
             { id: 'all', label: `All (${questions.length})` },
             {
@@ -78,125 +78,118 @@ export default function InteractiveQuiz({
               type="button"
               key={tab.id}
               onClick={() => setFilter(tab.id)}
-              className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+              className={`rounded-[2px] border px-2.5 py-1 text-xs font-semibold transition ${
                 filter === tab.id
-                  ? 'border-[#38BDF8] bg-[#38BDF8] text-[#0F172A]'
-                  : 'border-[#334155] bg-[#0F172A] text-[#E2E8F0] hover:border-[#38BDF8] hover:text-[#38BDF8]'
+                  ? 'border-[#f59e0b] bg-[#f59e0b] text-[#0d0d0f]'
+                  : 'border-[#27272a] bg-[#0d0d0f] text-[#a1a1aa] hover:border-[#f59e0b] hover:text-[#f4f4f5]'
               }`}
             >
               {tab.label}
             </button>
           ))}
         </div>
-        <div className="rounded-lg border border-[#334155] bg-[#0F172A] px-3.5 py-1.5 text-sm font-semibold text-[#F8FAFC]">
-          Score:{' '}
-          <span className="font-mono text-[#38BDF8]">{totalCorrect}</span> /{' '}
-          <span className="font-mono text-[#E2E8F0]">{totalAnswered}</span>{' '}
-          <span className="text-xs font-normal text-[#94A3B8]">answered</span>
+        <div className="rounded-[2px] border border-[#27272a] bg-[#0d0d0f] px-3 py-1 font-mono text-xs font-semibold tabular-nums text-[#f4f4f5]">
+          Score: <span className="text-[#22c55e]">{totalCorrect}</span> /{' '}
+          {totalAnswered} <span className="font-sans font-normal text-[#71717a]">answered</span>
         </div>
       </div>
 
-      {/* Questions List */}
-      {filteredQuestions.map((q) => {
-        const userAns = selected[q.id] || [];
-        const isDone = submitted[q.id];
-        const passed = isDone && isCorrect(q);
+      {/* Questions List (hairline divided inside single container) */}
+      <div className="divide-y divide-[#27272a] rounded-[2px] border border-[#27272a] bg-[#18181b]">
+        {filteredQuestions.map((q) => {
+          const userAns = selected[q.id] || [];
+          const isDone = submitted[q.id];
+          const passed = isDone && isCorrect(q);
 
-        return (
-          <div
-            key={q.id}
-            className="rounded-xl border border-[#334155] bg-[#1E293B] p-5 shadow-sm"
-          >
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[#94A3B8]">
-              <span className="font-semibold uppercase tracking-wider text-[#38BDF8]">
-                Question {q.id} • {q.topic}
-              </span>
-              <span className="rounded border border-[#334155] bg-[#0F172A] px-2.5 py-0.5 text-[#E2E8F0]">
-                {q.type === 'multiple'
-                  ? `Choose ${q.correctIndices.length}`
-                  : q.type === 'boolean'
-                  ? 'True / False'
-                  : 'Single Choice'}
-              </span>
-            </div>
+          return (
+            <div key={q.id} className="p-4 sm:p-5">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-[#71717a]">
+                <span className="font-semibold text-[#f59e0b]">
+                  Question {q.id} · {q.topic}
+                </span>
+                <span className="rounded-[2px] border border-[#27272a] bg-[#0d0d0f] px-2 py-0.5 text-[#a1a1aa]">
+                  {q.type === 'multiple'
+                    ? `Choose ${q.correctIndices.length}`
+                    : q.type === 'boolean'
+                    ? 'True / False'
+                    : 'Single Choice'}
+                </span>
+              </div>
 
-            <p className="mb-4 text-base font-semibold leading-relaxed text-[#F8FAFC]">
-              {q.question}
-            </p>
+              <p className="mb-3.5 text-sm sm:text-base font-semibold leading-relaxed text-[#f4f4f5]">
+                {q.question}
+              </p>
 
-            <div className="space-y-2.5">
-              {q.options.map((opt, idx) => {
-                const picked = userAns.includes(idx);
-                const rightOption = q.correctIndices.includes(idx);
+              <div className="space-y-1.5">
+                {q.options.map((opt, idx) => {
+                  const picked = userAns.includes(idx);
+                  const rightOption = q.correctIndices.includes(idx);
 
-                let style =
-                  'border-[#334155] bg-[#0F172A]/70 hover:border-[#38BDF8] text-[#E2E8F0]';
-                if (isDone) {
-                  if (rightOption) {
-                    style =
-                      'border-emerald-400 bg-emerald-500/15 text-[#F8FAFC]';
-                  } else if (picked && !rightOption) {
-                    style = 'border-rose-400 bg-rose-500/15 text-rose-100';
+                  let style =
+                    'border-[#27272a] bg-[#0d0d0f] hover:border-[#f59e0b] text-[#f4f4f5]';
+                  if (isDone) {
+                    if (rightOption) {
+                      style = 'border-[#22c55e] bg-[#22c55e]/10 text-[#f4f4f5]';
+                    } else if (picked && !rightOption) {
+                      style = 'border-rose-500 bg-rose-500/10 text-rose-200';
+                    }
+                  } else if (picked) {
+                    style = 'border-[#f59e0b] bg-[#f59e0b]/12 text-[#f4f4f5]';
                   }
-                } else if (picked) {
-                  style =
-                    'border-[#38BDF8] bg-[#38BDF8]/15 text-[#F8FAFC]';
-                }
 
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => toggleOption(q, idx)}
-                    className={`flex w-full items-start gap-3 rounded-lg border p-3 text-left text-sm transition ${style}`}
-                  >
-                    <span className="mt-0.5 font-mono text-xs font-bold text-[#38BDF8]">
-                      {String.fromCharCode(65 + idx)}.
-                    </span>
-                    <span>{opt}</span>
-                  </button>
-                );
-              })}
-            </div>
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => toggleOption(q, idx)}
+                      className={`flex w-full items-start gap-3 rounded-[2px] border px-3 py-2.5 text-left text-xs sm:text-sm transition ${style}`}
+                    >
+                      <span className="mt-0.5 font-mono text-xs font-bold text-[#f59e0b]">
+                        {String.fromCharCode(65 + idx)}.
+                      </span>
+                      <span>{opt}</span>
+                    </button>
+                  );
+                })}
+              </div>
 
-            {!isDone ? (
-              <button
-                type="button"
-                disabled={userAns.length === 0}
-                onClick={() => checkAnswer(q.id)}
-                className="mt-4 rounded-lg bg-[#38BDF8] px-4 py-2 text-xs font-bold text-[#0F172A] transition hover:bg-[#38BDF8]/90 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                Check Answer
-              </button>
-            ) : (
-              <div
-                className={`mt-4 rounded-lg border p-4 text-sm ${
-                  passed
-                    ? 'border-emerald-500/40 bg-emerald-500/10 text-[#E2E8F0]'
-                    : 'border-rose-500/40 bg-rose-500/10 text-[#E2E8F0]'
-                }`}
-              >
-                <p
-                  className={`font-bold ${
-                    passed ? 'text-emerald-300' : 'text-rose-300'
+              {!isDone ? (
+                <button
+                  type="button"
+                  disabled={userAns.length === 0}
+                  onClick={() => checkAnswer(q.id)}
+                  className="mt-3.5 rounded-[2px] bg-[#f59e0b] px-4 py-1.5 text-xs font-bold text-[#0d0d0f] transition hover:bg-[#fbbf24] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Check Answer
+                </button>
+              ) : (
+                <div
+                  className={`mt-3.5 border-l-2 bg-[#0d0d0f] p-3.5 text-xs sm:text-sm ${
+                    passed ? 'border-[#22c55e]' : 'border-rose-500'
                   }`}
                 >
-                  {passed ? '✓ Correct!' : '✗ Review Needed'}
-                </p>
-                <p className="mt-1.5 leading-relaxed text-[#E2E8F0]">
-                  {q.explanation}
-                </p>
-                <div className="mt-3 rounded-lg border-l-4 border-[#F59E0B] bg-amber-500/10 px-3 py-2 text-xs">
-                  <span className="font-bold uppercase tracking-wider text-[#F59E0B]">
-                    Exam Tip:{' '}
-                  </span>
-                  <span className="text-[#FDE68A]">{q.examTip}</span>
+                  <p
+                    className={`font-bold ${
+                      passed ? 'text-[#22c55e]' : 'text-rose-400'
+                    }`}
+                  >
+                    {passed ? '✓ Correct' : '✗ Review Needed'}
+                  </p>
+                  <p className="mt-1 leading-relaxed text-[#f4f4f5]">
+                    {q.explanation}
+                  </p>
+                  <p className="mt-2 border-t border-[#27272a] pt-2 text-xs text-[#a1a1aa]">
+                    <span className="font-mono font-semibold text-[#f59e0b]">
+                      Exam Tip:{' '}
+                    </span>
+                    {q.examTip}
+                  </p>
                 </div>
-              </div>
-            )}
-          </div>
-        );
-      })}
+              )}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

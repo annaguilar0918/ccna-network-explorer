@@ -10,7 +10,7 @@ function CommandBlock({
   lines,
 }: {
   label: 'Configuration' | 'Verification';
-  accent: 'cyan' | 'emerald';
+  accent: 'amber' | 'green';
   lines: CliLine[];
 }) {
   const [copied, setCopied] = useState(false);
@@ -42,17 +42,17 @@ function CommandBlock({
   };
 
   const badgeStyles =
-    accent === 'cyan'
-      ? 'text-[#38BDF8] border-[#38BDF8]/35 bg-[#38BDF8]/10'
-      : 'text-[#34D399] border-[#34D399]/35 bg-[#34D399]/10';
+    accent === 'amber'
+      ? 'text-[#f59e0b] border-[#f59e0b]/40 bg-[#f59e0b]/10'
+      : 'text-[#22c55e] border-[#22c55e]/40 bg-[#22c55e]/10';
 
-  const cmdColor = accent === 'cyan' ? 'text-[#38BDF8]' : 'text-[#34D399]';
+  const cmdColor = accent === 'amber' ? 'text-[#f59e0b]' : 'text-[#22c55e]';
 
   return (
-    <div className="overflow-hidden rounded-xl border border-[#334155] bg-[#0B1120]">
-      <div className="flex items-center justify-between gap-2 border-b border-[#334155] bg-[#0F172A] px-3.5 py-2">
+    <div className="overflow-hidden rounded-[2px] border border-[#27272a] bg-[#0d0d0f]">
+      <div className="flex items-center justify-between gap-2 border-b border-[#27272a] bg-[#18181b] px-3.5 py-2">
         <span
-          className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 font-sans text-[10px] font-bold uppercase tracking-[0.14em] ${badgeStyles}`}
+          className={`inline-flex items-center gap-1.5 rounded-[2px] border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider ${badgeStyles}`}
         >
           <Terminal className="h-3 w-3" />
           {label}
@@ -62,10 +62,10 @@ function CommandBlock({
           type="button"
           onClick={handleCopy}
           aria-label={`Copy ${label.toLowerCase()} commands`}
-          className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-semibold transition ${
+          className={`inline-flex items-center gap-1.5 rounded-[2px] border px-2.5 py-1 text-[11px] font-semibold transition ${
             copied
-              ? 'border-[#34D399]/50 bg-[#34D399]/15 text-[#34D399]'
-              : 'border-[#334155] bg-[#1E293B] text-[#E2E8F0] hover:border-[#38BDF8] hover:text-[#38BDF8]'
+              ? 'border-[#22c55e]/50 bg-[#22c55e]/15 text-[#22c55e]'
+              : 'border-[#27272a] bg-[#0d0d0f] text-[#f4f4f5] hover:border-[#f59e0b] hover:text-[#f59e0b]'
           }`}
         >
           {copied ? (
@@ -82,12 +82,12 @@ function CommandBlock({
         </button>
       </div>
 
-      <div className="divide-y divide-[#1E293B]">
+      <div className="divide-y divide-[#27272a]/70">
         {lines.map((line, idx) =>
           line.isHeading ? (
             <div
               key={`${line.command}-${idx}`}
-              className="bg-[#1E293B]/45 px-3.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-[#F59E0B]"
+              className="bg-[#18181b]/70 px-3.5 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#a1a1aa]"
             >
               ! {line.command}
             </div>
@@ -103,17 +103,17 @@ function CommandBlock({
                   {line.command}
                 </span>
                 {line.short && (
-                  <span className="inline-flex w-fit max-w-full flex-wrap items-center gap-1.5 rounded border border-[#334155] bg-[#0F172A] px-2 py-0.5 font-mono text-[11px] leading-tight">
-                    <span className="font-sans text-[10px] font-bold uppercase tracking-[0.08em] text-[#94A3B8]">
+                  <span className="inline-flex w-fit max-w-full flex-wrap items-center gap-1.5 rounded-[2px] border border-[#27272a] bg-[#18181b] px-2 py-0.5 font-mono text-[11px] leading-tight">
+                    <span className="font-sans text-[10px] font-semibold uppercase tracking-wider text-[#71717a]">
                       Short:
                     </span>
-                    <span className="break-words text-[#E2E8F0]">
+                    <span className="break-words text-[#f4f4f5]">
                       {line.short}
                     </span>
                   </span>
                 )}
               </div>
-              <span className="text-xs leading-relaxed text-[#94A3B8]">
+              <span className="text-xs leading-relaxed text-[#a1a1aa]">
                 {line.explanation}
               </span>
             </div>
@@ -137,22 +137,22 @@ export default function CliReference({ course }: { course: number }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-2">
+      <div className="flex flex-wrap items-end justify-between gap-2 border-b border-[#27272a] pb-3">
         <div>
-          <h2 className="m-0 text-xl font-bold text-[#F8FAFC]">
+          <h2 className="m-0 text-base font-bold text-[#f4f4f5]">
             CLI verification reference
           </h2>
-          <p className="mt-1 text-xs sm:text-sm text-[#94A3B8]">
+          <p className="mt-1 text-xs text-[#a1a1aa]">
             Click any topic below to expand Cisco IOS configuration and
             verification commands with plain-English explanations.
           </p>
         </div>
-        <span className="font-mono text-xs text-[#94A3B8]">
+        <span className="font-mono text-xs tabular-nums text-[#71717a]">
           {visibleSections.length} topics
         </span>
       </div>
 
-      <div className="space-y-2.5">
+      <div className="divide-y divide-[#27272a] border border-[#27272a] bg-[#0d0d0f]">
         {visibleSections.map((section) => {
           const isOpen = Boolean(openSections[section.id]);
           const cmdCount =
@@ -160,43 +160,36 @@ export default function CliReference({ course }: { course: number }) {
             section.verification.length;
 
           return (
-            <div
-              key={section.id}
-              className={`overflow-hidden rounded-xl border transition-colors ${
-                isOpen
-                  ? 'border-[#38BDF8]/60 bg-[#0F172A]'
-                  : 'border-[#334155] bg-[#0F172A] hover:border-[#38BDF8]/40'
-              }`}
-            >
-              {/* Collapsible Accordion Header */}
+            <div key={section.id}>
               <button
                 type="button"
                 aria-expanded={isOpen}
                 onClick={() => toggleSection(section.id)}
-                className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition hover:bg-[#1E293B]/45"
+                className={`flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition ${
+                  isOpen ? 'bg-[#18181b]' : 'hover:bg-[#18181b]/70'
+                }`}
               >
                 <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-                  <span className="shrink-0 rounded border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-2 py-0.5 font-mono text-[10px] font-bold text-[#38BDF8]">
+                  <span className="shrink-0 rounded-[2px] border border-[#27272a] bg-[#0d0d0f] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#f59e0b]">
                     CCNA {section.course}
                   </span>
-                  <span className="text-sm sm:text-base font-bold text-[#F8FAFC]">
+                  <span className="text-sm font-semibold text-[#f4f4f5]">
                     {section.title}
                   </span>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-2.5">
-                  <span className="hidden sm:inline font-mono text-[11px] text-[#94A3B8]">
+                <div className="flex shrink-0 items-center gap-3">
+                  <span className="hidden sm:inline font-mono text-[11px] tabular-nums text-[#71717a]">
                     {cmdCount} cmds
                   </span>
                   <ChevronDown
-                    className={`h-4 w-4 text-[#38BDF8] transition-transform duration-200 ${
+                    className={`h-4 w-4 text-[#f59e0b] transition-transform duration-200 ${
                       isOpen ? 'rotate-180' : 'rotate-0'
                     }`}
                   />
                 </div>
               </button>
 
-              {/* Smooth Accordion Body */}
               <div
                 className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
                   isOpen
@@ -205,18 +198,18 @@ export default function CliReference({ course }: { course: number }) {
                 }`}
               >
                 <div className="overflow-hidden">
-                  <div className="space-y-3 border-t border-[#334155] px-4 py-4">
-                    <p className="text-xs leading-relaxed text-[#94A3B8]">
+                  <div className="space-y-3 border-t border-[#27272a] bg-[#121212] px-4 py-4">
+                    <p className="text-xs leading-relaxed text-[#a1a1aa]">
                       {section.summary}
                     </p>
                     <CommandBlock
                       label="Configuration"
-                      accent="cyan"
+                      accent="amber"
                       lines={section.configuration}
                     />
                     <CommandBlock
                       label="Verification"
-                      accent="emerald"
+                      accent="green"
                       lines={section.verification}
                     />
                   </div>

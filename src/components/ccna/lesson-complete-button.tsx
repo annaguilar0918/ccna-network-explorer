@@ -16,20 +16,20 @@ export default function LessonCompleteButton({
     <button
       type="button"
       onClick={() => toggleLesson(lessonKey)}
-      className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-xs font-semibold transition ${
+      className={`inline-flex items-center gap-2 rounded-[2px] border px-3.5 py-1.5 text-xs font-semibold transition ${
         isDone
-          ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
-          : 'border-[#334155] bg-[#1E293B] text-[#E2E8F0] hover:border-[#38BDF8] hover:text-[#38BDF8]'
+          ? 'border-[#22c55e]/60 bg-[#22c55e]/15 text-[#22c55e] hover:bg-[#22c55e]/20'
+          : 'border-[#27272a] bg-[#0d0d0f] text-[#f4f4f5] hover:border-[#f59e0b] hover:text-[#f59e0b]'
       }`}
     >
       {isDone ? (
         <>
-          <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+          <CheckCircle2 className="h-3.5 w-3.5 text-[#22c55e]" />
           Completed
         </>
       ) : (
         <>
-          <Circle className="h-4 w-4 text-[#94A3B8]" />
+          <Circle className="h-3.5 w-3.5 text-[#71717a]" />
           Mark Lesson Complete
         </>
       )}

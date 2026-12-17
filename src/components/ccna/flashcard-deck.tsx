@@ -22,7 +22,7 @@ export default function FlashcardDeck({ cards }: { cards: Flashcard[] }) {
   };
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
+    <div className="mx-auto max-w-2xl space-y-3">
       <div
         role="button"
         tabIndex={0}
@@ -33,31 +33,31 @@ export default function FlashcardDeck({ cards }: { cards: Flashcard[] }) {
             setFlipped((f) => !f);
           }
         }}
-        className="flex min-h-[220px] cursor-pointer flex-col items-center justify-center rounded-2xl border border-[#334155] bg-[#1E293B] p-8 text-center shadow-lg transition hover:border-[#38BDF8]"
+        className="flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-[2px] border border-[#27272a] bg-[#0d0d0f] p-7 text-center transition hover:border-[#f59e0b]"
       >
-        <span className="mb-3 rounded-full border border-[#38BDF8]/30 bg-[#38BDF8]/10 px-3 py-1 text-xs font-semibold text-[#38BDF8]">
-          {card.category} • Card {index + 1} of {cards.length}
+        <span className="mb-3 rounded-[2px] border border-[#27272a] bg-[#18181b] px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#f59e0b]">
+          {card.category} · Card {index + 1} of {cards.length}
         </span>
-        <p className="text-lg font-semibold leading-relaxed text-[#F8FAFC]">
+        <p className="text-base sm:text-lg font-semibold leading-relaxed text-[#f4f4f5]">
           {flipped ? card.definition : card.term}
         </p>
-        <span className="mt-4 text-xs text-[#94A3B8]">
-          (Click card to {flipped ? 'show term' : 'reveal definition'})
+        <span className="mt-4 font-mono text-[11px] text-[#71717a]">
+          Click card to {flipped ? 'show term' : 'reveal definition'}
         </span>
       </div>
 
-      <div className="flex justify-center gap-3">
+      <div className="flex justify-center gap-2">
         <button
           type="button"
           onClick={prev}
-          className="rounded-lg border border-[#334155] bg-[#1E293B] px-4 py-2 text-xs font-semibold text-[#E2E8F0] transition hover:border-[#38BDF8] hover:text-[#F8FAFC]"
+          className="rounded-[2px] border border-[#27272a] bg-[#0d0d0f] px-4 py-1.5 text-xs font-semibold text-[#f4f4f5] transition hover:border-[#f59e0b] hover:text-[#f59e0b]"
         >
           ← Previous
         </button>
         <button
           type="button"
           onClick={next}
-          className="rounded-lg bg-[#38BDF8] px-4 py-2 text-xs font-bold text-[#0F172A] transition hover:bg-[#38BDF8]/90"
+          className="rounded-[2px] bg-[#f59e0b] px-4 py-1.5 text-xs font-bold text-[#0d0d0f] transition hover:bg-[#fbbf24]"
         >
           Next Card →
         </button>

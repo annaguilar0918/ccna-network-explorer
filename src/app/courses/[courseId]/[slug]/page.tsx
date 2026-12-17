@@ -76,9 +76,9 @@ export async function generateMetadata({
 }) {
   const { courseId, slug } = await params;
   const ctx = getLessonContext(courseId, slug);
-  if (!ctx) return { title: 'Lesson Not Found | CCNA Network Explorer' };
+  if (!ctx) return { title: 'Lesson Not Found | CCNA Explorer' };
   return {
-    title: `${ctx.lesson.title} | ${ctx.course.code} | CCNA Network Explorer`,
+    title: `${ctx.lesson.title} | ${ctx.course.code} | CCNA Explorer`,
     description: ctx.lesson.summary,
   };
 }
@@ -119,218 +119,200 @@ export default async function CourseLessonPage({
   const lessonKey = `${courseId}/${slug}`;
 
   return (
-    <div className="min-h-screen bg-[#0F172A] text-[#E2E8F0]">
-      <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 lg:py-8">
-        <ModuleSidebarTrigger activeCourseId={courseId} activeSlug={slug} />
+    <div className="min-h-screen bg-[#121212] text-[#f4f4f5]">
+      <ModuleSidebarTrigger activeCourseId={courseId} activeSlug={slug} />
 
-            {/* Module Header Card */}
-            <header className="rounded-2xl border border-[#334155] bg-[#1E293B] p-6 shadow-sm">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold uppercase tracking-widest text-[#38BDF8]">
-                    {course.code} — {course.title}
-                  </p>
-                  <h1 className="mt-1.5 text-2xl sm:text-3xl font-extrabold text-[#F8FAFC]">
-                    {lesson.title}
-                  </h1>
-                </div>
-                <LessonCompleteButton lessonKey={lessonKey} />
-              </div>
-              <p className="mt-3 text-sm leading-relaxed text-[#94A3B8]">
+      <div className="mx-auto max-w-5xl space-y-5 px-4 py-5 sm:px-6">
+        <header className="rounded-[2px] border border-[#27272a] bg-[#18181b] p-5">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0 flex-1">
+              <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#f59e0b]">
+                {course.code} — {course.title}
+              </p>
+              <h1 className="mt-1 text-2xl sm:text-3xl font-bold text-[#f4f4f5]">
+                {lesson.title}
+              </h1>
+            </div>
+            <LessonCompleteButton lessonKey={lessonKey} />
+          </div>
+          <p className="mt-2.5 text-sm leading-relaxed text-[#a1a1aa]">
+            {lesson.summary}
+          </p>
+          {lesson.hasLab && (
+            <span className="mt-3 inline-flex items-center rounded-[2px] border border-[#f59e0b]/40 bg-[#f59e0b]/10 px-2 py-0.5 font-mono text-[10px] font-bold text-[#f59e0b]">
+              HANDS-ON LAB INCLUDED
+            </span>
+          )}
+        </header>
+
+        <YouTubeCard video={studyMeta.video} />
+
+        <ModuleSubNav items={subNavItems} />
+
+        <section id="notes" className="scroll-mt-28">
+          {mdxContent ? (
+            <article className="rounded-[2px] border border-[#27272a] bg-[#18181b] p-5 sm:p-7">
+              <MDXRemote
+                source={mdxContent}
+                options={{ mdxOptions: { remarkPlugins: [remarkGfm] } }}
+                components={mdxComponents}
+              />
+            </article>
+          ) : (
+            <div className="space-y-3 rounded-[2px] border border-[#27272a] bg-[#18181b] p-5">
+              <h2 className="text-base font-bold text-[#f4f4f5]">
+                Module Study Overview
+              </h2>
+              <p className="text-sm leading-relaxed text-[#a1a1aa]">
                 {lesson.summary}
               </p>
-              {lesson.hasLab && (
-                <span className="mt-3 inline-flex items-center rounded-md border border-[#F59E0B]/40 bg-amber-500/10 px-2.5 py-1 font-mono text-xs font-bold text-[#F59E0B]">
-                  HANDS-ON LAB INCLUDED
-                </span>
-              )}
-            </header>
+              <p className="text-xs leading-relaxed text-[#71717a]">
+                Watch the lecture card above, review the key terms in the
+                Checkpoint below, and use the interactive Protocols &amp; Subnet
+                Lab, CLI reference, Troubleshoot scenarios, and Quiz on{' '}
+                <Link
+                  href="/"
+                  className="font-semibold text-[#f59e0b] underline"
+                >
+                  CCNA Explorer Home
+                </Link>{' '}
+                to reinforce this module.
+              </p>
+            </div>
+          )}
+        </section>
 
-            {/* Single Compact YouTube Card */}
-            <YouTubeCard video={studyMeta.video} />
+        {showArpVisualizer && (
+          <section id="lab" className="scroll-mt-28">
+            <ModuleVisualizer {...arpVisualizerData} />
+          </section>
+        )}
 
-            {/* Slim Sticky Sub-Navigation */}
-            <ModuleSubNav items={subNavItems} />
+        {!isCcna1Mod1 && !showArpVisualizer && lesson.hasLab && (
+          <section
+            id="lab"
+            className="scroll-mt-28 overflow-hidden rounded-[2px] border border-[#27272a] bg-[#0d0d0f]"
+          >
+            <div className="flex items-center justify-between border-b border-[#27272a] bg-[#18181b] px-4 py-2">
+              <span className="font-mono text-xs font-bold text-[#f59e0b]">
+                Hands-On CLI Practice Terminal — {lesson.title}
+              </span>
+              <span className="rounded-[2px] border border-[#f59e0b]/40 bg-[#f59e0b]/10 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[#f59e0b]">
+                TERMINAL LAB
+              </span>
+            </div>
+            <div className="space-y-2 p-4 font-mono text-xs sm:text-sm leading-relaxed text-[#f4f4f5]">
+              <p className="text-[#71717a]">
+                # Practice Objective: {lesson.summary}
+              </p>
+              <p>
+                <span className="text-[#f59e0b]">Router#</span> show
+                running-config
+              </p>
+              <p>
+                <span className="text-[#f59e0b]">Router#</span> show ip
+                interface brief
+              </p>
+              <p className="pt-1 text-xs text-[#a1a1aa]">
+                Open Packet Tracer or the{' '}
+                <Link href="/#cli" className="text-[#f59e0b] underline">
+                  CLI &amp; Troubleshoot Workspace
+                </Link>{' '}
+                to run verification commands for this lab module.
+              </p>
+            </div>
+          </section>
+        )}
 
-            {/* Notes Section */}
-            <section id="notes" className="scroll-mt-20">
-              {mdxContent ? (
-                <article className="rounded-2xl border border-[#334155] bg-[#1E293B] p-6 sm:p-8 shadow-sm">
-                  <MDXRemote
-                    source={mdxContent}
-                    options={{ mdxOptions: { remarkPlugins: [remarkGfm] } }}
-                    components={mdxComponents}
-                  />
-                </article>
-              ) : (
-                <div className="space-y-4 rounded-2xl border border-[#334155] bg-[#1E293B] p-6 shadow-sm">
-                  <h2 className="text-lg font-bold text-[#F8FAFC]">
-                    Module Study Overview
-                  </h2>
-                  <p className="text-sm leading-relaxed text-[#E2E8F0]">
-                    {lesson.summary}
-                  </p>
-                  <p className="text-xs leading-relaxed text-[#94A3B8]">
-                    Watch the lecture card above, review the key terms in the
-                    Checkpoint below, and use the interactive Protocols &amp;
-                    Subnet Lab, CLI reference, Troubleshoot scenarios, and Quiz
-                    on{' '}
-                    <Link
-                      href="/"
-                      className="font-semibold text-[#38BDF8] underline"
-                    >
-                      Explorer Home
-                    </Link>{' '}
-                    to reinforce this module.
-                  </p>
-                </div>
-              )}
+        {isCcna1Mod1 && (
+          <>
+            <section
+              id="flashcards"
+              className="scroll-mt-28 rounded-[2px] border border-[#27272a] bg-[#18181b] p-5"
+            >
+              <h2 className="mb-5 text-lg font-bold text-[#f4f4f5]">
+                Rapid Study Flashcards
+              </h2>
+              <FlashcardDeck cards={module1Flashcards} />
             </section>
 
-            {/* Interactive Lab / ARP Visualizer Section (when applicable outside Module 1 MDX) */}
-            {showArpVisualizer && (
-              <section id="lab" className="scroll-mt-20">
-                <ModuleVisualizer {...arpVisualizerData} />
-              </section>
-            )}
-
-            {!isCcna1Mod1 && !showArpVisualizer && lesson.hasLab && (
-              <section
-                id="lab"
-                className="scroll-mt-20 overflow-hidden rounded-xl border border-[#334155] bg-[#0B1120] shadow-md"
-              >
-                <div className="flex items-center justify-between border-b border-[#334155] bg-[#1E293B] px-4 py-2.5">
-                  <div className="flex items-center gap-2">
-                    <span className="h-2.5 w-2.5 rounded-full bg-rose-400/80" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#F59E0B]/80" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
-                    <span className="ml-2 font-mono text-xs font-bold text-[#38BDF8]">
-                      Hands-On CLI Practice Terminal — {lesson.title}
-                    </span>
-                  </div>
-                  <span className="rounded bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#F59E0B]">
-                    TERMINAL LAB
-                  </span>
-                </div>
-                <div className="space-y-2 p-5 font-mono text-xs sm:text-sm leading-relaxed text-[#E2E8F0]">
-                  <p className="text-[#94A3B8]">
-                    # Practice Objective: {lesson.summary}
-                  </p>
-                  <p>
-                    <span className="text-[#38BDF8]">Router#</span> show
-                    running-config
-                  </p>
-                  <p>
-                    <span className="text-[#38BDF8]">Router#</span> show ip
-                    interface brief
-                  </p>
-                  <p className="text-xs text-[#94A3B8] pt-1">
-                    Open Packet Tracer or the{' '}
-                    <Link href="/" className="text-[#38BDF8] underline">
-                      CLI &amp; Troubleshoot Simulator
-                    </Link>{' '}
-                    to run verification commands for this lab module.
-                  </p>
-                </div>
-              </section>
-            )}
-
-            {/* Flashcards & Practice Exam (Module 1) */}
-            {isCcna1Mod1 && (
-              <>
-                <section
-                  id="flashcards"
-                  className="scroll-mt-20 rounded-2xl border border-[#334155] bg-[#1E293B]/60 p-6"
-                >
-                  <h2 className="mb-6 text-2xl font-bold text-[#F8FAFC]">
-                    Rapid Study Flashcards
-                  </h2>
-                  <FlashcardDeck cards={module1Flashcards} />
-                </section>
-
-                <section
-                  id="practice-exam"
-                  className="scroll-mt-20 space-y-4 pt-2"
-                >
-                  <div>
-                    <h2 className="text-2xl font-bold text-[#F8FAFC]">
-                      Module 1 Practice Exam ({module1Questions.length}{' '}
-                      Questions)
-                    </h2>
-                    <p className="mt-1 text-sm text-[#94A3B8]">
-                      Filter by question type and check each answer for
-                      immediate rationale and CCNA exam tips.
-                    </p>
-                  </div>
-                  <InteractiveQuiz questions={module1Questions} />
-                </section>
-              </>
-            )}
-
-            {/* Checkpoint Card right before Previous / Next Navigation */}
-            <CheckpointCard terms={studyMeta.checkpointTerms} />
-
-            {/* Bottom Mark Complete + Previous / Next Module Navigation */}
-            <div className="space-y-4 border-t border-[#334155] pt-6">
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#334155] bg-[#1E293B] px-4 py-3">
-                <span className="text-xs font-medium text-[#94A3B8]">
-                  Finished reviewing {lesson.title}?
-                </span>
-                <LessonCompleteButton lessonKey={lessonKey} />
+            <section id="practice-exam" className="scroll-mt-28 space-y-3 pt-1">
+              <div>
+                <h2 className="text-lg font-bold text-[#f4f4f5]">
+                  Module 1 Practice Exam ({module1Questions.length} Questions)
+                </h2>
+                <p className="mt-1 text-xs text-[#a1a1aa]">
+                  Filter by question type and check each answer for immediate
+                  rationale and CCNA exam tips.
+                </p>
               </div>
+              <InteractiveQuiz questions={module1Questions} />
+            </section>
+          </>
+        )}
 
-              <nav
-                aria-label="Module pagination"
-                className={`flex flex-wrap items-center gap-4 ${
-                  prevLesson ? 'justify-between' : 'justify-end'
-                }`}
+        <CheckpointCard terms={studyMeta.checkpointTerms} />
+
+        <div className="space-y-4 border-t border-[#27272a] pt-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[2px] border border-[#27272a] bg-[#18181b] px-4 py-3">
+            <span className="text-xs font-medium text-[#a1a1aa]">
+              Finished reviewing {lesson.title}?
+            </span>
+            <LessonCompleteButton lessonKey={lessonKey} />
+          </div>
+
+          <nav
+            aria-label="Module pagination"
+            className={`flex flex-wrap items-center gap-4 ${
+              prevLesson ? 'justify-between' : 'justify-end'
+            }`}
+          >
+            {prevLesson && (
+              <Link
+                href={`/courses/${courseId}/${prevLesson.slug}`}
+                className="inline-flex flex-col rounded-[2px] border border-[#27272a] bg-[#18181b] px-4 py-2.5 text-left transition hover:border-[#f59e0b]"
               >
-                {prevLesson && (
-                  <Link
-                    href={`/courses/${courseId}/${prevLesson.slug}`}
-                    className="inline-flex flex-col rounded-xl border border-[#334155] bg-[#1E293B] px-4 py-3 text-left transition hover:border-[#38BDF8]"
-                  >
-                    <span className="text-xs font-bold text-[#38BDF8]">
-                      ← Previous Module
-                    </span>
-                    <span className="mt-0.5 text-xs text-[#E2E8F0]">
-                      {prevLesson.title}
-                    </span>
-                  </Link>
-                )}
+                <span className="font-mono text-xs font-bold text-[#f59e0b]">
+                  ← Previous Module
+                </span>
+                <span className="mt-0.5 text-xs text-[#f4f4f5]">
+                  {prevLesson.title}
+                </span>
+              </Link>
+            )}
 
-                {nextLesson ? (
-                  <Link
-                    href={`/courses/${courseId}/${nextLesson.slug}`}
-                    className="inline-flex flex-col rounded-xl border border-[#38BDF8] bg-[#38BDF8] px-4 py-3 text-right transition hover:bg-[#38BDF8]/90"
-                  >
-                    <span className="text-xs font-extrabold text-[#0F172A]">
-                      Next Module →
-                    </span>
-                    <span className="mt-0.5 text-xs font-medium text-[#0F172A]/85">
-                      {nextLesson.title}
-                    </span>
-                  </Link>
-                ) : (
-                  <Link
-                    href="/"
-                    className="inline-flex flex-col rounded-xl border border-[#334155] bg-[#1E293B] px-4 py-3 text-right transition hover:border-[#38BDF8]"
-                  >
-                    <span className="text-xs font-bold text-[#38BDF8]">
-                      Back to All Courses →
-                    </span>
-                    <span className="mt-0.5 text-xs text-[#E2E8F0]">
-                      CCNA Network Explorer Home
-                    </span>
-                  </Link>
-                )}
-              </nav>
-            </div>
+            {nextLesson ? (
+              <Link
+                href={`/courses/${courseId}/${nextLesson.slug}`}
+                className="inline-flex flex-col rounded-[2px] border border-[#f59e0b] bg-[#f59e0b] px-4 py-2.5 text-right transition hover:bg-[#fbbf24]"
+              >
+                <span className="font-mono text-xs font-bold text-[#0d0d0f]">
+                  Next Module →
+                </span>
+                <span className="mt-0.5 text-xs font-medium text-[#0d0d0f]/85">
+                  {nextLesson.title}
+                </span>
+              </Link>
+            ) : (
+              <Link
+                href="/"
+                className="inline-flex flex-col rounded-[2px] border border-[#27272a] bg-[#18181b] px-4 py-2.5 text-right transition hover:border-[#f59e0b]"
+              >
+                <span className="font-mono text-xs font-bold text-[#f59e0b]">
+                  Back to All Courses →
+                </span>
+                <span className="mt-0.5 text-xs text-[#f4f4f5]">
+                  CCNA Explorer Home
+                </span>
+              </Link>
+            )}
+          </nav>
+        </div>
 
-            <footer className="border-t border-[#334155] pt-4 text-xs text-[#94A3B8]">
-              CCNA Network Explorer · Independent educational simulator · Not
-              affiliated with Cisco.
-            </footer>
+        <footer className="border-t border-[#27272a] py-4 font-mono text-[11px] text-[#71717a]">
+          CCNA Explorer · Independent educational simulator · Not affiliated
+          with Cisco.
+        </footer>
       </div>
     </div>
   );

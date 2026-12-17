@@ -16,30 +16,43 @@ export default function ModuleSidebarTrigger({
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            aria-expanded={sidebarOpen}
-            onClick={() => setSidebarOpen((o) => !o)}
-            className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
-              sidebarOpen
-                ? 'border-[#38BDF8] bg-[#38BDF8] text-[#0F172A]'
-                : 'border-[#334155] bg-[#1E293B] text-[#E2E8F0] hover:border-[#38BDF8] hover:text-[#38BDF8]'
-            }`}
-          >
-            <PanelLeft className="h-3.5 w-3.5" />
-            All Courses
-          </button>
+      <header className="sticky top-0 z-30 h-14 border-b border-[#27272a] bg-[#18181b]/95 backdrop-blur">
+        <div className="mx-auto flex h-full max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
+          <div className="flex items-center gap-3">
+            <Link
+              href="/"
+              className="text-sm font-bold tracking-tight text-[#f4f4f5] hover:text-[#f59e0b] transition"
+            >
+              CCNA EXPLORER
+            </Link>
+            <span className="hidden sm:inline-block rounded-[2px] border border-[#27272a] bg-[#0d0d0f] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#f59e0b]">
+              200-301 LAB
+            </span>
+          </div>
 
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#38BDF8] transition hover:underline"
-          >
-            ← Back to CCNA Network Explorer
-          </Link>
+          <div className="flex h-full items-stretch gap-2">
+            <button
+              type="button"
+              aria-expanded={sidebarOpen}
+              onClick={() => setSidebarOpen((o) => !o)}
+              className={`inline-flex items-center gap-1.5 border-b-2 px-3 text-xs font-semibold transition ${
+                sidebarOpen
+                  ? 'border-[#f59e0b] text-[#f59e0b]'
+                  : 'border-transparent text-[#a1a1aa] hover:text-[#f4f4f5]'
+              }`}
+            >
+              <PanelLeft className="h-3.5 w-3.5" />
+              All Courses
+            </button>
+            <Link
+              href="/"
+              className="inline-flex items-center border-b-2 border-transparent px-3 text-xs font-semibold text-[#a1a1aa] transition hover:text-[#f59e0b]"
+            >
+              ← Workspace
+            </Link>
+          </div>
         </div>
-      </div>
+      </header>
 
       <CourseExplorerSidebar
         isOpen={sidebarOpen}

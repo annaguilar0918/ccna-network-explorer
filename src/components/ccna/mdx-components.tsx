@@ -12,16 +12,16 @@ export function RevealSolution({
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="my-5 rounded-xl border border-[#F59E0B]/50 bg-amber-500/10 p-4">
+    <div className="my-4 rounded-[2px] border border-[#f59e0b]/40 bg-[#f59e0b]/10 p-3.5">
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="flex items-center gap-2 text-sm font-bold text-[#F59E0B] hover:underline"
+        className="flex items-center gap-2 text-xs sm:text-sm font-bold text-[#f59e0b] hover:underline"
       >
         <span>{open ? '▼ Hide Solution' : `▶ ${title}`}</span>
       </button>
       {open && (
-        <div className="mt-3 border-t border-[#F59E0B]/30 pt-3 text-sm leading-relaxed text-[#E2E8F0]">
+        <div className="mt-3 border-t border-[#f59e0b]/30 pt-3 text-xs sm:text-sm leading-relaxed text-[#f4f4f5]">
           {children}
         </div>
       )}
@@ -37,11 +37,11 @@ export function ExamTip({
   children: React.ReactNode;
 }) {
   return (
-    <div className="my-5 rounded-xl border border-[#F59E0B]/40 border-l-4 border-l-[#F59E0B] bg-amber-500/10 p-4">
-      <p className="mb-1 text-xs font-bold uppercase tracking-wider text-[#F59E0B]">
+    <div className="my-4 rounded-[2px] border border-[#27272a] border-l-2 border-l-[#f59e0b] bg-[#0d0d0f] p-3.5">
+      <p className="mb-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#f59e0b]">
         {label}
       </p>
-      <div className="text-sm leading-relaxed text-[#FDE68A]">{children}</div>
+      <div className="text-xs sm:text-sm leading-relaxed text-[#f4f4f5]">{children}</div>
     </div>
   );
 }
@@ -58,22 +58,17 @@ export function LabScenario({
   return (
     <section
       id={id}
-      className="my-6 scroll-mt-20 overflow-hidden rounded-xl border border-[#334155] bg-[#0B1120] shadow-md"
+      className="my-5 scroll-mt-28 overflow-hidden rounded-[2px] border border-[#27272a] bg-[#0d0d0f]"
     >
-      <div className="flex items-center justify-between border-b border-[#334155] bg-[#1E293B] px-4 py-2.5">
-        <div className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-full bg-rose-400/80" />
-          <span className="h-2.5 w-2.5 rounded-full bg-[#F59E0B]/80" />
-          <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
-          <span className="ml-2 font-mono text-xs font-bold text-[#38BDF8]">
-            {title}
-          </span>
-        </div>
-        <span className="rounded bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#F59E0B]">
+      <div className="flex items-center justify-between border-b border-[#27272a] bg-[#18181b] px-4 py-2">
+        <span className="font-mono text-xs font-bold text-[#f59e0b]">
+          {title}
+        </span>
+        <span className="rounded-[2px] border border-[#f59e0b]/40 bg-[#f59e0b]/10 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[#f59e0b]">
           TERMINAL LAB
         </span>
       </div>
-      <div className="p-5 font-mono text-xs sm:text-sm leading-relaxed text-[#E2E8F0]">
+      <div className="p-4 font-mono text-xs sm:text-sm leading-relaxed text-[#f4f4f5]">
         {children}
       </div>
     </section>

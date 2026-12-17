@@ -18,7 +18,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "CCNA Network Explorer | CCNA 1, 2 & 3 Interactive Study Lab",
+  title: "CCNA Explorer | 200-301 Interactive Lab",
   description:
     "Hands-on CCNA 200-301 curriculum covering ITN, SRWE, and ENSA with interactive protocol visualizations, CLI drills, and subnetting tools.",
 };
@@ -31,10 +31,10 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`dark bg-[#0F172A] ${spaceGrotesk.variable} ${jetbrainsMono.variable}`}
+      className={`dark bg-[#121212] ${spaceGrotesk.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="min-h-screen bg-[#0F172A] text-[#E2E8F0] font-sans antialiased">
-        <main className="min-h-screen bg-[#0F172A] text-[#E2E8F0] overflow-x-clip">
+      <body className="min-h-screen bg-[#121212] text-[#f4f4f5] font-sans antialiased">
+        <main className="min-h-screen bg-[#121212] text-[#f4f4f5] overflow-x-clip">
           {children}
         </main>
       </body>

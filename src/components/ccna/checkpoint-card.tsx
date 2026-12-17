@@ -12,28 +12,25 @@ export default function CheckpointCard({
   return (
     <section
       id="checkpoint"
-      className="scroll-mt-20 rounded-2xl border border-[#334155] border-t-2 border-t-[#38BDF8] bg-[#1E293B] p-6 shadow-sm"
+      className="scroll-mt-28 rounded-[2px] border border-[#27272a] border-t-2 border-t-[#f59e0b] bg-[#18181b] p-5"
     >
-      <div className="mb-5 flex items-center gap-2.5 border-b border-[#334155] pb-3.5">
-        <CheckCircle2 className="h-5 w-5 shrink-0 text-[#38BDF8]" />
+      <div className="mb-4 flex items-center gap-2.5 border-b border-[#27272a] pb-3">
+        <CheckCircle2 className="h-4 w-4 shrink-0 text-[#f59e0b]" />
         <div>
-          <h2 className="text-lg font-extrabold text-[#F8FAFC]">
+          <h2 className="text-base font-bold text-[#f4f4f5]">
             Checkpoint - prove that you got it
           </h2>
-          <p className="text-xs text-[#94A3B8]">
+          <p className="text-xs text-[#a1a1aa]">
             Scan each key term below and make sure you can explain it in your own words before moving on.
           </p>
         </div>
       </div>
 
-      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <dl className="divide-y divide-[#27272a]">
         {terms.map((item) => (
-          <div
-            key={item.term}
-            className="rounded-xl border border-[#334155] bg-[#0F172A]/70 p-3.5"
-          >
-            <dt className="text-sm font-bold text-[#F8FAFC]">{item.term}</dt>
-            <dd className="mt-1 text-xs leading-relaxed text-[#E2E8F0]">
+          <div key={item.term} className="py-2.5 first:pt-0 last:pb-0">
+            <dt className="text-xs font-bold text-[#f4f4f5]">{item.term}</dt>
+            <dd className="mt-0.5 text-xs leading-relaxed text-[#a1a1aa]">
               {item.explanation}
             </dd>
           </div>

@@ -39,21 +39,13 @@ const QUICK_NAV_ITEMS: {
 ];
 
 interface CourseExplorerSidebarProps {
-  /** Controls visibility of the toggleable drawer */
   isOpen: boolean;
-  /** Called when closing via close button, backdrop click, Escape key, or item click */
   onClose: () => void;
-  /** Active course filter on Home page (0 = All, 1 = CCNA 1, 2 = CCNA 2, 3 = CCNA 3) */
   selectedCourse?: number;
-  /** Optional handler when used on Home page to filter course content */
   onSelectCourse?: (courseNumber: number) => void;
-  /** Currently active main tab on Home page */
   activeTab?: ExplorerTabId;
-  /** Handler when clicking Protocols / CLI / Troubleshoot / Quiz / Lab on Home page */
   onSelectTab?: (tab: ExplorerTabId) => void;
-  /** Active courseId when used on a module page */
   activeCourseId?: string;
-  /** Active lesson slug when used on a module page */
   activeSlug?: string;
 }
 
@@ -72,7 +64,6 @@ export default function CourseExplorerSidebar({
     activeCourseId ? { [activeCourseId]: true } : {}
   );
 
-  // Close drawer on Escape key
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -96,59 +87,57 @@ export default function CourseExplorerSidebar({
 
   return (
     <>
-      {/* Click-outside backdrop */}
       <div
         aria-hidden="true"
         onClick={onClose}
-        className="fixed inset-0 z-40 bg-[#0F172A]/70 backdrop-blur-[2px] transition-opacity"
+        className="fixed inset-0 z-40 bg-black/70 backdrop-blur-[1px] transition-opacity"
       />
 
-      {/* Toggleable Left Sidebar Drawer */}
       <aside
         aria-label="Course explorer navigation"
-        className="fixed inset-y-0 left-0 z-50 flex w-80 max-w-[86vw] flex-col border-r border-[#334155] bg-[#1E293B] shadow-2xl"
+        className="fixed inset-y-0 left-0 z-50 flex w-80 max-w-[86vw] flex-col border-r border-[#27272a] bg-[#18181b] shadow-2xl"
       >
-        {/* Drawer Header */}
-        <div className="flex items-center justify-between border-b border-[#334155] px-4 py-3.5">
-          <h3 className="m-0 text-xs font-bold uppercase tracking-[0.14em] text-[#F8FAFC]">
-            Course explorer
+        <div className="flex h-14 items-center justify-between border-b border-[#27272a] px-4">
+          <h3 className="m-0 font-mono text-xs font-semibold uppercase tracking-wider text-[#f4f4f5]">
+            Course Explorer
           </h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close Course Explorer sidebar"
-            className="inline-flex items-center justify-center rounded-lg border border-[#334155] bg-[#0F172A] p-1.5 text-[#94A3B8] transition hover:border-[#38BDF8] hover:text-[#38BDF8]"
+            className="inline-flex items-center justify-center rounded-[2px] border border-[#27272a] bg-[#0d0d0f] p-1.5 text-[#a1a1aa] transition hover:border-[#f59e0b] hover:text-[#f59e0b]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto p-4">
-          {onSelectCourse ? (
-            <button
-              type="button"
-              onClick={() => onSelectCourse(0)}
-              className={`mb-2.5 block w-full rounded-lg border px-3 py-2 text-left text-sm font-semibold transition ${
-                selectedCourse === 0
-                  ? 'border-[#38BDF8] bg-[#38BDF8]/15 text-[#38BDF8]'
-                  : 'border-[#334155] bg-[#0F172A]/60 text-[#E2E8F0] hover:border-[#38BDF8] hover:text-[#38BDF8]'
-              }`}
-            >
-              All courses
-            </button>
-          ) : (
-            <Link
-              href="/"
-              onClick={onClose}
-              className="mb-2.5 block w-full rounded-lg border border-[#334155] bg-[#0F172A]/60 px-3 py-2 text-left text-sm font-semibold text-[#E2E8F0] transition hover:border-[#38BDF8] hover:text-[#38BDF8]"
-            >
-              All courses
-            </Link>
-          )}
+        <div className="flex-1 overflow-y-auto">
+          <div className="border-b border-[#27272a] p-3">
+            {onSelectCourse ? (
+              <button
+                type="button"
+                onClick={() => onSelectCourse(0)}
+                className={`block w-full rounded-[2px] border px-3 py-2 text-left text-xs font-semibold transition ${
+                  selectedCourse === 0
+                    ? 'border-[#f59e0b] bg-[#f59e0b]/10 text-[#f59e0b]'
+                    : 'border-[#27272a] bg-[#0d0d0f] text-[#f4f4f5] hover:border-[#f59e0b]'
+                }`}
+              >
+                All Courses
+              </button>
+            ) : (
+              <Link
+                href="/"
+                onClick={onClose}
+                className="block w-full rounded-[2px] border border-[#27272a] bg-[#0d0d0f] px-3 py-2 text-left text-xs font-semibold text-[#f4f4f5] transition hover:border-[#f59e0b] hover:text-[#f59e0b]"
+              >
+                All Courses
+              </Link>
+            )}
+          </div>
 
-          {/* CCNA 1, CCNA 2, CCNA 3 Collapsible Accordions */}
-          <div className="space-y-2">
+          {/* CCNA 1, CCNA 2, CCNA 3 Accordions separated by hairlines */}
+          <div className="divide-y divide-[#27272a] border-b border-[#27272a]">
             {CURRICULUM.map((mod, idx) => {
               const isCourseOpen = Boolean(openCourses[mod.id]);
               const isSelectedCourse =
@@ -163,64 +152,63 @@ export default function CourseExplorerSidebar({
                     type="button"
                     aria-expanded={isCourseOpen}
                     onClick={() => toggleCourse(mod.id, idx)}
-                    className={`flex w-full items-start justify-between gap-2 rounded-lg border px-3 py-2.5 text-left transition ${
+                    className={`flex w-full items-start justify-between gap-2 px-4 py-3 text-left transition ${
                       isSelectedCourse
-                        ? 'border-[#38BDF8] bg-[#0F172A]/85 text-[#F8FAFC]'
-                        : 'border-[#334155] bg-[#0F172A]/50 text-[#E2E8F0] hover:border-[#38BDF8]'
+                        ? 'bg-[#0d0d0f] text-[#f4f4f5]'
+                        : 'text-[#f4f4f5] hover:bg-[#0d0d0f]/60'
                     }`}
                   >
                     <span className="min-w-0 flex-1">
-                      <span className="flex items-center justify-between gap-2 text-sm font-bold text-[#F8FAFC]">
-                        <span>CCNA {idx + 1}</span>
-                        <span className="font-mono text-[11px] font-semibold text-[#38BDF8]">
-                          {modCompletedCount} / {mod.lessons.length}
+                      <span className="flex items-center justify-between gap-2 text-xs font-bold text-[#f4f4f5]">
+                        <span className={isSelectedCourse ? 'text-[#f59e0b]' : ''}>
+                          CCNA {idx + 1}
+                        </span>
+                        <span className="font-mono text-[11px] font-medium tabular-nums text-[#a1a1aa]">
+                          {modCompletedCount}/{mod.lessons.length}
                         </span>
                       </span>
-                      <span className="mt-0.5 block text-xs leading-snug text-[#94A3B8]">
+                      <span className="mt-0.5 block text-[11px] leading-snug text-[#71717a]">
                         {COURSE_SUBTITLES[mod.id] ?? mod.title}
                       </span>
                     </span>
                     {isCourseOpen ? (
-                      <ChevronDown className="mt-0.5 h-4 w-4 shrink-0 text-[#38BDF8]" />
+                      <ChevronDown className="mt-0.5 h-4 w-4 shrink-0 text-[#f59e0b]" />
                     ) : (
-                      <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-[#94A3B8]" />
+                      <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-[#71717a]" />
                     )}
                   </button>
 
                   {isCourseOpen && (
-                    <ul className="mt-1.5 ml-2.5 space-y-1 border-l-2 border-[#334155] pl-2.5">
+                    <ul className="border-t border-[#27272a] bg-[#0d0d0f] py-1.5 pl-4 pr-3">
                       {mod.lessons.map((lesson) => {
                         const href = `/courses/${mod.id}/${lesson.slug}`;
-                        const isDone = completed.includes(
-                          `${mod.id}/${lesson.slug}`
-                        );
+                        const isDone = completed.includes(`${mod.id}/${lesson.slug}`);
                         const isActiveLesson =
-                          activeCourseId === mod.id &&
-                          activeSlug === lesson.slug;
+                          activeCourseId === mod.id && activeSlug === lesson.slug;
 
                         return (
                           <li key={lesson.slug}>
                             <Link
                               href={href}
                               onClick={onClose}
-                              className={`flex items-center justify-between gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition ${
+                              className={`flex items-center justify-between gap-1.5 border-l-2 py-1.5 pl-2.5 pr-1.5 text-xs transition ${
                                 isActiveLesson
-                                  ? 'border-[#38BDF8] bg-[#38BDF8]/15 font-semibold text-[#F8FAFC]'
-                                  : 'border-transparent text-[#E2E8F0] hover:border-[#38BDF8]/50 hover:bg-[#0F172A]/70 hover:text-[#38BDF8]'
+                                  ? 'border-[#f59e0b] bg-[#18181b] font-semibold text-[#f4f4f5]'
+                                  : 'border-[#27272a] text-[#a1a1aa] hover:border-[#f59e0b]/60 hover:text-[#f4f4f5]'
                               }`}
                             >
                               <span className="flex min-w-0 items-center gap-2">
                                 {isDone ? (
-                                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#22c55e]" />
                                 ) : (
-                                  <Circle className="h-3.5 w-3.5 shrink-0 text-[#94A3B8]/70" />
+                                  <Circle className="h-3.5 w-3.5 shrink-0 text-[#52525b]" />
                                 )}
                                 <span className="truncate" title={lesson.title}>
                                   {lesson.title}
                                 </span>
                               </span>
                               {lesson.hasLab && (
-                                <span className="shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#F59E0B]">
+                                <span className="shrink-0 rounded-[2px] border border-[#f59e0b]/40 bg-[#f59e0b]/10 px-1 py-0.5 font-mono text-[9px] font-bold text-[#f59e0b]">
                                   LAB
                                 </span>
                               )}
@@ -235,19 +223,19 @@ export default function CourseExplorerSidebar({
             })}
           </div>
 
-          {/* 5 Interactive Tools Navigation List directly below CCNA 3 (replaces LEARNING PROGRESS) */}
-          <div className="mt-5 border-t border-[#334155] pt-4">
-            <p className="mb-2 px-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#94A3B8]">
-              Interactive Workspace
+          {/* 5 Workspace Tools directly below CCNA 3 */}
+          <div className="p-3">
+            <p className="mb-2 px-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#71717a]">
+              Workspace
             </p>
-            <nav aria-label="Workspace tools" className="space-y-1.5">
+            <nav aria-label="Workspace tools" className="divide-y divide-[#27272a] border border-[#27272a] bg-[#0d0d0f]">
               {QUICK_NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
                 const isActive = activeTab === item.id;
-                const sharedClass = `flex w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-sm font-semibold transition ${
+                const sharedClass = `flex w-full items-center gap-2.5 border-l-2 px-3 py-2 text-left text-xs font-semibold transition ${
                   isActive
-                    ? 'border-[#38BDF8] bg-[#38BDF8]/15 text-[#38BDF8]'
-                    : 'border-[#334155] bg-[#0F172A]/60 text-[#E2E8F0] hover:border-[#38BDF8] hover:text-[#38BDF8]'
+                    ? 'border-[#f59e0b] bg-[#18181b] text-[#f59e0b]'
+                    : 'border-transparent text-[#a1a1aa] hover:bg-[#18181b]/70 hover:text-[#f4f4f5]'
                 }`;
 
                 if (onSelectTab) {
@@ -262,7 +250,7 @@ export default function CourseExplorerSidebar({
                       }}
                       className={sharedClass}
                     >
-                      <Icon className="h-4 w-4 shrink-0" />
+                      <Icon className="h-3.5 w-3.5 shrink-0" />
                       <span>{item.label}</span>
                     </button>
                   );
@@ -275,7 +263,7 @@ export default function CourseExplorerSidebar({
                     onClick={onClose}
                     className={sharedClass}
                   >
-                    <Icon className="h-4 w-4 shrink-0" />
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
                     <span>{item.label}</span>
                   </Link>
                 );

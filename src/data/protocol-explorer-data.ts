@@ -55,27 +55,27 @@ export const BADGE_META: Record<
 > = {
   dns: {
     label: 'DNS / Discovery',
-    color: '#60A5FA',
-    bg: 'rgba(96, 165, 250, 0.16)',
-    border: 'rgba(96, 165, 250, 0.45)',
+    color: '#60a5fa',
+    bg: 'rgba(96, 165, 250, 0.14)',
+    border: 'rgba(96, 165, 250, 0.4)',
   },
   tcp: {
     label: 'TCP / L4',
-    color: '#34D399',
-    bg: 'rgba(52, 211, 153, 0.16)',
-    border: 'rgba(52, 211, 153, 0.45)',
+    color: '#22c55e',
+    bg: 'rgba(34, 197, 94, 0.14)',
+    border: 'rgba(34, 197, 94, 0.4)',
   },
   request: {
     label: 'Request / Query',
-    color: '#FBBF24',
-    bg: 'rgba(251, 191, 36, 0.16)',
-    border: 'rgba(251, 191, 36, 0.45)',
+    color: '#f59e0b',
+    bg: 'rgba(245, 158, 11, 0.14)',
+    border: 'rgba(245, 158, 11, 0.45)',
   },
   response: {
     label: 'Response / Reply',
-    color: '#A78BFA',
-    bg: 'rgba(167, 139, 250, 0.16)',
-    border: 'rgba(167, 139, 250, 0.45)',
+    color: '#c084fc',
+    bg: 'rgba(192, 132, 252, 0.14)',
+    border: 'rgba(192, 132, 252, 0.4)',
   },
 };
 
