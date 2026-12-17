@@ -24,13 +24,13 @@ export default function YouTubeCard({ video }: { video: ModuleVideoMeta }) {
             className="h-full w-full object-cover opacity-85 transition duration-200 group-hover:scale-105 group-hover:opacity-100"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#0F172A] via-[#1E293B] to-[#0F172A]">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#94A3B8]">
-              CCNA Lecture
+          <div className="flex h-full w-full items-end justify-center bg-gradient-to-br from-[#0F172A] via-[#1E293B] to-[#0F172A] pb-1.5">
+            <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-[#94A3B8]/80">
+              CCNA Video
             </span>
           </div>
         )}
-        <div className="absolute inset-0 flex items-center justify-center bg-[#0F172A]/35 transition group-hover:bg-[#0F172A]/20">
+        <div className="absolute inset-0 flex items-center justify-center bg-[#0F172A]/25 pb-2 transition group-hover:bg-[#0F172A]/10">
           <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0F172A]/85 border border-[#38BDF8]/70 text-[#38BDF8] shadow-md transition group-hover:scale-110 group-hover:bg-[#38BDF8] group-hover:text-[#0F172A]">
             <Play className="h-4 w-4 fill-current ml-0.5" />
           </span>
