@@ -228,7 +228,8 @@ function IsoNodeGraphic({
 }
 
 export default function ProtocolExplorer() {
-  const [cidrInput, setCidrInput] = useState('192.168.1.10/24');
+  const [ipInput, setIpInput] = useState('192.168.1.10');
+  const [cidrInput, setCidrInput] = useState('24');
   const [searchQuery, setSearchQuery] = useState('');
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string>('http');
@@ -240,7 +241,10 @@ export default function ProtocolExplorer() {
 
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  const subnet = useMemo(() => calculateIpv4Cidr(cidrInput), [cidrInput]);
+  const subnet = useMemo(
+    () => calculateIpv4Cidr(`${ipInput.trim()}/${cidrInput.trim()}`),
+    [ipInput, cidrInput]
+  );
 
   const filteredProtocols = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -418,7 +422,23 @@ export default function ProtocolExplorer() {
   const seqHeight = Math.max(230, seqTopPad + boundSteps.length * seqRowHeight + 22);
 
   const handlePrefixSlider = (nextPrefix: number) => {
-    setCidrInput(`${subnet.clientIp}/${nextPrefix}`);
+    setCidrInput(String(nextPrefix));
+  };
+
+  const handleIpChange = (val: string) => {
+    if (val.includes('/')) {
+      const [ipPart, prefixPart] = val.split('/');
+      setIpInput(ipPart);
+      const digits = (prefixPart ?? '').replace(/\D/g, '').slice(0, 2);
+      if (digits) setCidrInput(digits);
+      return;
+    }
+    setIpInput(val);
+  };
+
+  const handleCidrChange = (val: string) => {
+    const digits = val.replace(/\D/g, '').slice(0, 2);
+    setCidrInput(digits);
   };
 
   return (
@@ -432,7 +452,7 @@ export default function ProtocolExplorer() {
             <div className="p-3.5">
               <div className="mb-1.5 flex items-center justify-between gap-2">
                 <label
-                  htmlFor="protocol-cidr-input"
+                  htmlFor="protocol-ip-input"
                   className="text-[11px] font-semibold uppercase tracking-wider text-[#a1a1aa]"
                 >
                   Client IP / CIDR
@@ -452,18 +472,41 @@ export default function ProtocolExplorer() {
                   />
                 </label>
               </div>
-              <input
-                id="protocol-cidr-input"
-                type="text"
-                value={cidrInput}
-                onChange={(e) => setCidrInput(e.target.value)}
-                placeholder="192.168.1.10/24"
-                spellCheck={false}
-                className="w-full rounded-[2px] border border-[#27272a] bg-[#0d0d0f] px-2.5 py-1.5 font-mono text-sm font-semibold tabular-nums text-[#f4f4f5] outline-none transition focus:border-[#f59e0b]"
-              />
+              <div className="flex items-center gap-2">
+                <input
+                  id="protocol-ip-input"
+                  type="text"
+                  value={ipInput}
+                  onChange={(e) => handleIpChange(e.target.value)}
+                  placeholder="192.168.1.10"
+                  aria-label="Client IPv4 address"
+                  spellCheck={false}
+                  className="min-w-0 flex-1 rounded-[2px] border border-[#27272a] bg-[#0d0d0f] px-2.5 py-1.5 font-mono text-sm font-semibold tabular-nums text-[#f4f4f5] outline-none transition focus:border-[#f59e0b]"
+                />
+                <div className="flex w-[68px] shrink-0 items-center rounded-[2px] border border-[#27272a] bg-[#0d0d0f] px-2 py-1.5 font-mono text-sm font-semibold tabular-nums transition focus-within:border-[#f59e0b]">
+                  <span
+                    aria-hidden="true"
+                    className="select-none pr-1 text-[#f59e0b]"
+                  >
+                    /
+                  </span>
+                  <input
+                    id="protocol-cidr-input"
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={2}
+                    value={cidrInput}
+                    onChange={(e) => handleCidrChange(e.target.value)}
+                    placeholder="24"
+                    aria-label="CIDR prefix digits"
+                    spellCheck={false}
+                    className="w-full min-w-0 bg-transparent text-[#f4f4f5] outline-none placeholder:text-[#71717a]"
+                  />
+                </div>
+              </div>
               {!subnet.valid && (
                 <p className="mt-1 font-mono text-[10px] text-[#f59e0b]">
-                  {subnet.error}
+                  Enter a valid IPv4 address and CIDR (0–32)
                 </p>
               )}
             </div>
