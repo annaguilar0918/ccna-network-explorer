@@ -426,9 +426,9 @@ export default function ProtocolExplorer() {
     <div className="space-y-4 text-[#E2E8F0]">
       {/* COMPACT TWO-COLUMN TOP BOX */}
       <div className="rounded-xl border border-[#334155] bg-[#1E293B] p-3.5 sm:p-4 shadow-sm">
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
           {/* LEFT COLUMN: COMPACT IP / SUBNET FIELDS */}
-          <div className="lg:col-span-5 flex flex-col justify-between gap-2.5 lg:border-r lg:border-[#334155] lg:pr-4">
+          <div className="md:col-span-5 flex flex-col justify-between gap-2.5 md:border-r md:border-[#334155] md:pr-4">
             <div>
               <label
                 htmlFor="protocol-cidr-input"
@@ -507,7 +507,7 @@ export default function ProtocolExplorer() {
           </div>
 
           {/* RIGHT COLUMN: SEARCH, PROTOCOL DROPDOWN & PROTOCOL OVERVIEW */}
-          <div className="lg:col-span-7 flex flex-col gap-2.5">
+          <div className="md:col-span-7 flex flex-col gap-2.5">
             {/* Search Input + Protocol Dropdown Row */}
             <div ref={dropdownRef} className="relative flex flex-col gap-2 sm:flex-row sm:items-center">
               <div className="relative flex-1">
@@ -601,21 +601,25 @@ export default function ProtocolExplorer() {
 
             {/* Compact Protocol Overview Card directly under Dropdown */}
             <div className="rounded-lg border border-[#334155] bg-[#0F172A] p-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-base font-extrabold tracking-tight text-[#F8FAFC]">
-                    {selectedProtocol.name}
-                  </h3>
-                  <span className="rounded border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#38BDF8]">
-                    {selectedProtocol.layerGroup}
-                  </span>
-                  <span className="text-xs font-medium text-[#94A3B8]">
-                    {selectedProtocol.fullName}
-                  </span>
-                </div>
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 border-b border-[#334155]/70 pb-1.5">
+                <span className="text-[9px] font-bold uppercase tracking-[0.14em] text-[#94A3B8]">
+                  Protocol Overview
+                </span>
                 <span className="inline-flex items-center gap-1 rounded-full border border-[#34D399]/40 bg-[#34D399]/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.12em] text-[#34D399]">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#34D399]" />
                   ACTIVE
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="m-0 text-base font-extrabold tracking-tight text-[#F8FAFC]">
+                  {selectedProtocol.name}
+                </h3>
+                <span className="rounded border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#38BDF8]">
+                  {selectedProtocol.layerGroup}
+                </span>
+                <span className="text-xs font-medium text-[#94A3B8]">
+                  {selectedProtocol.fullName}
                 </span>
               </div>
 
@@ -624,7 +628,7 @@ export default function ProtocolExplorer() {
               </p>
 
               {/* Compact Spec Key-Value Grid */}
-              <dl className="mt-2.5 grid grid-cols-1 gap-x-4 divide-y divide-[#334155]/70 border-t border-[#334155] text-[11px] sm:grid-cols-2">
+              <dl className="mt-2.5 grid grid-cols-1 gap-x-4 divide-y divide-[#334155]/70 border-t border-[#334155] text-[11px] xl:grid-cols-2">
                 {[
                   { key: 'Layer', val: selectedProtocol.specs.layer },
                   { key: 'Default Port', val: selectedProtocol.specs.defaultPort },
@@ -638,12 +642,12 @@ export default function ProtocolExplorer() {
                 ].map((row) => (
                   <div
                     key={row.key}
-                    className="flex items-baseline justify-between gap-2 py-1.5"
+                    className="flex items-start justify-between gap-2 py-1.5"
                   >
                     <dt className="shrink-0 text-[9px] font-bold uppercase tracking-[0.12em] text-[#94A3B8]">
                       {row.key}
                     </dt>
-                    <dd className="truncate text-right font-mono text-[11px] font-medium tabular-nums text-[#F8FAFC]" title={row.val}>
+                    <dd className="text-right font-mono text-[11px] font-medium tabular-nums text-[#F8FAFC]">
                       {row.val}
                     </dd>
                   </div>
