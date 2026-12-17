@@ -193,7 +193,7 @@ export default function ModuleVisualizer({
               left: `${step.packetPosition.x}%`,
               top: `${step.packetPosition.y}%`,
             }}
-            className="-translate-x-1/2 -translate-y-1/2 absolute transition-all duration-700 ease-in-out z-10 pointer-events-none"
+            className="-translate-x-1/2 -translate-y-[2.75rem] absolute transition-all duration-700 ease-in-out z-10 pointer-events-none"
           >
             <div className="px-2.5 py-1 rounded-full bg-emerald-500 text-slate-950 font-mono text-[10px] font-bold shadow-[0_0_16px_rgba(16,185,129,0.9)] animate-pulse">
               PDU • {step.pduLayer.split(" ")[0]}

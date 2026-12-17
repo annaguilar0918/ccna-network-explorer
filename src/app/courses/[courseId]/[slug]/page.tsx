@@ -53,7 +53,11 @@ function readLessonMdx(courseId: string, slug: string): string | null {
   for (const filePath of candidates) {
     if (fs.existsSync(filePath)) {
       const raw = fs.readFileSync(filePath, 'utf8');
-      return raw.replace(/^---[\s\S]*?---/, '').trim();
+      return raw
+        .replace(/^---[\s\S]*?---/, '')
+        .trim()
+        .replace(/^#\s+.+\r?\n+/, '')
+        .trim();
     }
   }
   return null;
