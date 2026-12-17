@@ -154,7 +154,7 @@ export default function Ccna1Module1Page() {
             </div>
 
             <footer className="border-t border-[#334155] pt-4 text-xs text-[#94A3B8]">
-              Julie Ann Aguilar · Independent educational simulator · Not
+              CCNA Network Explorer · Independent educational simulator · Not
               affiliated with Cisco.
             </footer>
         </div>
