@@ -94,13 +94,25 @@ function CommandBlock({
           ) : (
             <div
               key={`${line.command}-${idx}`}
-              className="grid grid-cols-1 gap-1 px-3.5 py-2 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-baseline lg:gap-4"
+              className="grid grid-cols-1 gap-1.5 px-3.5 py-2.5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-4"
             >
-              <span
-                className={`break-words font-mono text-xs sm:text-[13px] font-semibold leading-snug ${cmdColor}`}
-              >
-                {line.command}
-              </span>
+              <div className="flex min-w-0 flex-col gap-1">
+                <span
+                  className={`break-words font-mono text-xs sm:text-[13px] font-semibold leading-snug ${cmdColor}`}
+                >
+                  {line.command}
+                </span>
+                {line.short && (
+                  <span className="inline-flex w-fit max-w-full flex-wrap items-center gap-1.5 rounded border border-[#334155] bg-[#0F172A] px-2 py-0.5 font-mono text-[11px] leading-tight">
+                    <span className="font-sans text-[10px] font-bold uppercase tracking-[0.08em] text-[#94A3B8]">
+                      Short:
+                    </span>
+                    <span className="break-words text-[#E2E8F0]">
+                      {line.short}
+                    </span>
+                  </span>
+                )}
+              </div>
               <span className="text-xs leading-relaxed text-[#94A3B8]">
                 {line.explanation}
               </span>
