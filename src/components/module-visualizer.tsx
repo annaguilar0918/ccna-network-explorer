@@ -68,45 +68,47 @@ export default function ModuleVisualizer({
   };
 
   return (
-    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-sm">
+    <div className="rounded-xl border border-[#334155] bg-[#1E293B] overflow-hidden shadow-sm">
       {/* Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-[#334155] bg-[#0F172A]/80">
         <div className="flex items-center gap-2">
-          <Layers className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-            {title}
-          </h3>
+          <Layers className="w-4 h-4 text-[#38BDF8]" />
+          <h3 className="text-sm font-semibold text-[#F8FAFC]">{title}</h3>
         </div>
 
         {/* Playback Controls */}
         <div className="flex items-center gap-1.5">
           <button
+            type="button"
             onClick={handleReset}
             title="Reset"
-            className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300"
+            className="p-1.5 rounded-lg border border-[#334155] bg-[#1E293B] hover:border-[#38BDF8] text-[#E2E8F0] transition"
           >
             <RotateCcw className="w-4 h-4" />
           </button>
           <button
+            type="button"
             onClick={() => setCurrentStepIdx((i) => Math.max(0, i - 1))}
             disabled={currentStepIdx === 0}
             title="Previous Step"
-            className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 text-slate-600 dark:text-slate-300"
+            className="p-1.5 rounded-lg border border-[#334155] bg-[#1E293B] hover:border-[#38BDF8] disabled:opacity-40 text-[#E2E8F0] transition"
           >
             <SkipBack className="w-4 h-4" />
           </button>
           <button
+            type="button"
             onClick={() => setIsPlaying((p) => !p)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium transition"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#38BDF8] hover:bg-[#38BDF8]/90 text-[#0F172A] text-xs font-bold transition"
           >
             {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
             {isPlaying ? "Pause" : "Animate"}
           </button>
           <button
+            type="button"
             onClick={() => setCurrentStepIdx((i) => Math.min(steps.length - 1, i + 1))}
             disabled={currentStepIdx === steps.length - 1}
             title="Next Step"
-            className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 text-slate-600 dark:text-slate-300"
+            className="p-1.5 rounded-lg border border-[#334155] bg-[#1E293B] hover:border-[#38BDF8] disabled:opacity-40 text-[#E2E8F0] transition"
           >
             <SkipForward className="w-4 h-4" />
           </button>
@@ -116,13 +118,12 @@ export default function ModuleVisualizer({
       {/* Main Grid: Interactive Topology + Protocol Inspector */}
       <div className="grid grid-cols-1 lg:grid-cols-3">
         {/* Topology Canvas */}
-        <div className="lg:col-span-2 relative h-72 sm:h-80 bg-slate-950 overflow-hidden select-none p-4">
+        <div className="lg:col-span-2 relative h-72 sm:h-80 bg-[#0F172A] overflow-hidden select-none p-4">
           {/* Subtle Grid Background */}
           <div
             className="absolute inset-0 opacity-20"
             style={{
-              backgroundImage:
-                "radial-gradient(#3b82f6 1px, transparent 1px)",
+              backgroundImage: "radial-gradient(#38BDF8 1px, transparent 1px)",
               backgroundSize: "20px 20px",
             }}
           />
@@ -148,7 +149,7 @@ export default function ModuleVisualizer({
                     <text
                       x={`${(fromNode.x + toNode.x) / 2}%`}
                       y={`${(fromNode.y + toNode.y) / 2 - 3}%`}
-                      fill="#94a3b8"
+                      fill="#94A3B8"
                       fontSize="10"
                       textAnchor="middle"
                     >
@@ -172,14 +173,14 @@ export default function ModuleVisualizer({
                 <div
                   className={`px-3 py-2 rounded-xl border text-xs font-bold tracking-wide transition-all ${
                     isActive
-                      ? "bg-blue-600/20 border-blue-400 text-blue-200 shadow-[0_0_20px_rgba(59,130,246,0.5)] scale-105"
-                      : "bg-slate-900 border-slate-700 text-slate-300"
+                      ? "bg-[#38BDF8]/15 border-[#38BDF8] text-[#F8FAFC] shadow-[0_0_20px_rgba(56,189,248,0.35)] scale-105"
+                      : "bg-[#1E293B] border-[#334155] text-[#E2E8F0]"
                   }`}
                 >
                   {node.label}
                 </div>
                 {node.ip && (
-                  <span className="mt-1 text-[10px] font-mono text-slate-400">
+                  <span className="mt-1 text-[10px] font-mono text-[#94A3B8]">
                     {node.ip}
                   </span>
                 )}
@@ -195,7 +196,7 @@ export default function ModuleVisualizer({
             }}
             className="-translate-x-1/2 -translate-y-[2.75rem] absolute transition-all duration-700 ease-in-out z-10 pointer-events-none"
           >
-            <div className="px-2.5 py-1 rounded-full bg-emerald-500 text-slate-950 font-mono text-[10px] font-bold shadow-[0_0_16px_rgba(16,185,129,0.9)] animate-pulse">
+            <div className="px-2.5 py-1 rounded-full bg-[#38BDF8] text-[#0F172A] font-mono text-[10px] font-bold shadow-[0_0_16px_rgba(56,189,248,0.65)] animate-pulse">
               PDU • {step.pduLayer.split(" ")[0]}
             </div>
           </div>
@@ -204,13 +205,14 @@ export default function ModuleVisualizer({
           <div className="absolute bottom-3 left-4 right-4 flex items-center gap-1.5">
             {steps.map((s, idx) => (
               <button
+                type="button"
                 key={s.stepNumber}
                 onClick={() => {
                   setIsPlaying(false);
                   setCurrentStepIdx(idx);
                 }}
                 className={`h-1.5 flex-1 rounded-full transition-all ${
-                  idx <= currentStepIdx ? "bg-blue-500" : "bg-slate-800"
+                  idx <= currentStepIdx ? "bg-[#38BDF8]" : "bg-[#334155]"
                 }`}
                 title={`Step ${s.stepNumber}: ${s.title}`}
               />
@@ -219,27 +221,27 @@ export default function ModuleVisualizer({
         </div>
 
         {/* Right Side: Live Header & State Inspector */}
-        <div className="p-4 border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-slate-800 flex flex-col justify-between bg-slate-50/50 dark:bg-slate-900/50">
+        <div className="p-4 border-t lg:border-t-0 lg:border-l border-[#334155] flex flex-col justify-between bg-[#1E293B]">
           <div>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#38BDF8]">
                 Step {step.stepNumber} of {steps.length}
               </span>
-              <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+              <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-[#0F172A] border border-[#334155] text-[#E2E8F0]">
                 {step.pduLayer}
               </span>
             </div>
 
-            <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-1">
+            <h4 className="text-sm font-bold text-[#F8FAFC] mb-1">
               {step.title}
             </h4>
-            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mb-4">
+            <p className="text-xs text-[#E2E8F0] leading-relaxed mb-4">
               {step.description}
             </p>
 
             {/* Encapsulated Header Fields */}
             <div className="space-y-1.5 mb-4">
-              <div className="text-[11px] font-semibold text-slate-500 uppercase">
+              <div className="text-[11px] font-semibold text-[#94A3B8] uppercase">
                 Packet / Frame Headers
               </div>
               {step.headers.map((h, i) => (
@@ -247,11 +249,11 @@ export default function ModuleVisualizer({
                   key={i}
                   className={`flex items-center justify-between px-2.5 py-1.5 rounded text-xs font-mono border ${
                     h.highlight
-                      ? "bg-amber-500/10 border-amber-500/40 text-amber-700 dark:text-amber-300"
-                      : "bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300"
+                      ? "bg-amber-500/10 border-[#F59E0B] text-[#FDE68A]"
+                      : "bg-[#0F172A] border-[#334155] text-[#E2E8F0]"
                   }`}
                 >
-                  <span className="text-slate-500">{h.label}</span>
+                  <span className="text-[#94A3B8]">{h.label}</span>
                   <span className="font-semibold">{h.value}</span>
                 </div>
               ))}
@@ -260,12 +262,12 @@ export default function ModuleVisualizer({
 
           {/* Optional Switch/Router Table State */}
           {step.tableUpdate && (
-            <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-xs font-mono">
-              <div className="text-[10px] text-emerald-400 uppercase mb-1">
+            <div className="p-2.5 rounded-lg bg-[#0F172A] border border-[#334155] text-xs font-mono">
+              <div className="text-[10px] text-[#38BDF8] uppercase mb-1 font-bold">
                 {step.tableUpdate.title}
               </div>
               {step.tableUpdate.entries.map((entry, idx) => (
-                <div key={idx} className="text-slate-300 text-[11px]">
+                <div key={idx} className="text-[#E2E8F0] text-[11px]">
                   {entry}
                 </div>
               ))}

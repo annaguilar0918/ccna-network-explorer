@@ -5,14 +5,16 @@ moduleNumber: 1
 videoUrl: "https://youtu.be/r1dheHIwYZ0?si=n0RSDao0cC7eYhVG"
 ---
 
-## 1.1 Networks Affect Our Lives <TimestampBadge time="00:02:13" />
+## 1.1 Networks Affect Our Lives
 
 Networks eliminate geographic boundaries and enable remote workers to connect securely to corporate headquarters via VPNs...
 
-### Lab 3: Troubleshoot a Broken Network
+<LabScenario id="lab" title="Lab 3: Troubleshoot a Broken Network">
 
 **Scenario:** `PC-1` (`10.1.1.10/24`) can ping `PC-2` (`10.1.1.11/24`) but cannot reach `Web-Server-1` (`10.1.2.50/24`)...
 
 <RevealSolution title="Click to Check Your Diagnosis">
   **Root Cause:** `PC-1` has an incorrect Default Gateway (`10.1.2.1` instead of `10.1.1.1`).
 </RevealSolution>
+
+</LabScenario>

@@ -24,16 +24,24 @@ export default function FlashcardDeck({ cards }: { cards: Flashcard[] }) {
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <div
+        role="button"
+        tabIndex={0}
         onClick={() => setFlipped(!flipped)}
-        className="flex min-h-[210px] cursor-pointer flex-col items-center justify-center rounded-2xl border border-slate-700 bg-slate-900 p-8 text-center shadow-lg transition hover:border-sky-500"
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setFlipped((f) => !f);
+          }
+        }}
+        className="flex min-h-[220px] cursor-pointer flex-col items-center justify-center rounded-2xl border border-[#334155] bg-[#1E293B] p-8 text-center shadow-lg transition hover:border-[#38BDF8]"
       >
-        <span className="mb-3 rounded-full bg-sky-500/15 px-3 py-1 text-xs font-semibold text-sky-400">
+        <span className="mb-3 rounded-full border border-[#38BDF8]/30 bg-[#38BDF8]/10 px-3 py-1 text-xs font-semibold text-[#38BDF8]">
           {card.category} • Card {index + 1} of {cards.length}
         </span>
-        <p className="text-lg font-semibold text-slate-100">
+        <p className="text-lg font-semibold leading-relaxed text-[#F8FAFC]">
           {flipped ? card.definition : card.term}
         </p>
-        <span className="mt-4 text-xs text-slate-400">
+        <span className="mt-4 text-xs text-[#94A3B8]">
           (Click card to {flipped ? 'show term' : 'reveal definition'})
         </span>
       </div>
@@ -42,14 +50,14 @@ export default function FlashcardDeck({ cards }: { cards: Flashcard[] }) {
         <button
           type="button"
           onClick={prev}
-          className="rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700"
+          className="rounded-lg border border-[#334155] bg-[#1E293B] px-4 py-2 text-xs font-semibold text-[#E2E8F0] transition hover:border-[#38BDF8] hover:text-[#F8FAFC]"
         >
           ← Previous
         </button>
         <button
           type="button"
           onClick={next}
-          className="rounded-lg bg-sky-600 px-4 py-2 text-xs font-semibold text-white hover:bg-sky-500"
+          className="rounded-lg bg-[#38BDF8] px-4 py-2 text-xs font-bold text-[#0F172A] transition hover:bg-[#38BDF8]/90"
         >
           Next Card →
         </button>

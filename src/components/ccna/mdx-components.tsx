@@ -12,46 +12,20 @@ export function RevealSolution({
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="my-5 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 print:border-slate-300 print:bg-white">
+    <div className="my-5 rounded-xl border border-[#F59E0B]/50 bg-amber-500/10 p-4">
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="flex items-center gap-2 font-semibold text-amber-400 hover:underline print:hidden"
+        className="flex items-center gap-2 text-sm font-bold text-[#F59E0B] hover:underline"
       >
         <span>{open ? '▼ Hide Solution' : `▶ ${title}`}</span>
       </button>
       {open && (
-        <div className="mt-3 border-t border-amber-500/20 pt-3 text-sm leading-relaxed text-slate-200">
+        <div className="mt-3 border-t border-[#F59E0B]/30 pt-3 text-sm leading-relaxed text-[#E2E8F0]">
           {children}
         </div>
       )}
     </div>
-  );
-}
-
-export function TimestampBadge({
-  time,
-  videoId = 'r1dheHIwYZ0',
-}: {
-  time: string;
-  videoId?: string;
-}) {
-  const parts = time.split(':').map(Number);
-  const totalSeconds =
-    parts.length === 3
-      ? parts[0] * 3600 + parts[1] * 60 + parts[2]
-      : parts[0] * 60 + parts[1];
-
-  return (
-    <a
-      href={`https://www.youtube.com/watch?v=${videoId}&t=${totalSeconds}s`}
-      target="_blank"
-      rel="noopener noreferrer"
-      title={`Jump to ${time} in YouTube lecture`}
-      className="ml-2 inline-flex items-center rounded-md border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 font-mono text-xs font-medium text-sky-400 transition hover:bg-sky-500/20 print:hidden"
-    >
-      ▶ {time}
-    </a>
   );
 }
 
@@ -63,11 +37,45 @@ export function ExamTip({
   children: React.ReactNode;
 }) {
   return (
-    <div className="my-4 rounded-xl border-l-4 border-emerald-500 bg-emerald-500/10 p-4">
-      <p className="mb-1 text-xs font-bold uppercase tracking-wider text-emerald-400">
+    <div className="my-5 rounded-xl border border-[#F59E0B]/40 border-l-4 border-l-[#F59E0B] bg-amber-500/10 p-4">
+      <p className="mb-1 text-xs font-bold uppercase tracking-wider text-[#F59E0B]">
         {label}
       </p>
-      <div className="text-sm leading-relaxed text-slate-200">{children}</div>
+      <div className="text-sm leading-relaxed text-[#FDE68A]">{children}</div>
     </div>
+  );
+}
+
+export function LabScenario({
+  id = 'lab',
+  title = 'Hands-On Troubleshooting Lab',
+  children,
+}: {
+  id?: string;
+  title?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section
+      id={id}
+      className="my-6 scroll-mt-20 overflow-hidden rounded-xl border border-[#334155] bg-[#0B1120] shadow-md"
+    >
+      <div className="flex items-center justify-between border-b border-[#334155] bg-[#1E293B] px-4 py-2.5">
+        <div className="flex items-center gap-2">
+          <span className="h-2.5 w-2.5 rounded-full bg-rose-400/80" />
+          <span className="h-2.5 w-2.5 rounded-full bg-[#F59E0B]/80" />
+          <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
+          <span className="ml-2 font-mono text-xs font-bold text-[#38BDF8]">
+            {title}
+          </span>
+        </div>
+        <span className="rounded bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#F59E0B]">
+          TERMINAL LAB
+        </span>
+      </div>
+      <div className="p-5 font-mono text-xs sm:text-sm leading-relaxed text-[#E2E8F0]">
+        {children}
+      </div>
+    </section>
   );
 }
