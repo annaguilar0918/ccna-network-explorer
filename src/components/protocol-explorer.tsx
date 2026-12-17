@@ -422,13 +422,17 @@ export default function ProtocolExplorer() {
   const seqTopPad = 20;
   const seqHeight = Math.max(230, seqTopPad + boundSteps.length * seqRowHeight + 22);
 
+  const handlePrefixSlider = (nextPrefix: number) => {
+    setCidrInput(`${subnet.clientIp}/${nextPrefix}`);
+  };
+
   return (
     <div className="space-y-4 text-[#E2E8F0]">
       {/* COMPACT TWO-COLUMN TOP BOX */}
       <div className="rounded-xl border border-[#334155] bg-[#1E293B] p-3.5 sm:p-4 shadow-sm">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
-          {/* LEFT COLUMN: COMPACT IP / SUBNET FIELDS */}
-          <div className="md:col-span-5 flex flex-col justify-between gap-2.5 md:border-r md:border-[#334155] md:pr-4">
+          {/* LEFT COLUMN: IP/CIDR INPUT + STEP-BY-STEP SUBNET CALCULATOR + 4 SUMMARY CARDS */}
+          <div className="md:col-span-5 flex flex-col gap-2.5 md:border-r md:border-[#334155] md:pr-4">
             <div>
               <label
                 htmlFor="protocol-cidr-input"
@@ -466,40 +470,134 @@ export default function ProtocolExplorer() {
               )}
             </div>
 
-            {/* Compact 2x2 Subnet Spec Grid */}
+            {/* Step-by-Step IPv4 Subnet Calculator */}
+            <div className="rounded-lg border border-[#334155] bg-[#0F172A] p-2.5 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#334155]/70 pb-1.5">
+                <span className="text-[9px] font-bold uppercase tracking-[0.14em] text-[#38BDF8]">
+                  IPv4 Subnet Steps
+                </span>
+                <label className="inline-flex items-center gap-1.5 font-mono text-[10px] text-[#94A3B8]">
+                  <span>/{subnet.prefix}</span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={32}
+                    value={subnet.prefix}
+                    aria-label="CIDR prefix length"
+                    onChange={(e) => handlePrefixSlider(Number(e.target.value))}
+                    className="h-1.5 w-20 cursor-pointer accent-[#38BDF8]"
+                  />
+                </label>
+              </div>
+
+              <ol className="space-y-1.5 font-mono text-[10.5px] leading-snug tabular-nums">
+                {/* Step 1: Subnet Mask & Color-Coded Binary */}
+                <li className="space-y-0.5">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-1.5">
+                    <span className="text-[#94A3B8]">
+                      <strong className="text-[#F8FAFC]">1. Mask:</strong> /{subnet.prefix} ={' '}
+                      <span className="text-[#38BDF8]">{subnet.networkBits} net</span>,{' '}
+                      <span className="text-[#FBBF24]">{subnet.hostBits} host</span>
+                    </span>
+                    <span className="font-semibold text-[#38BDF8]">
+                      → {subnet.subnetMask}
+                    </span>
+                  </div>
+                  <div
+                    className="overflow-x-auto whitespace-nowrap rounded bg-[#1E293B]/60 px-1.5 py-0.5 text-[9.5px] tracking-tight"
+                    aria-label="Binary subnet mask"
+                  >
+                    {[0, 1, 2, 3].map((octetIdx) => (
+                      <React.Fragment key={octetIdx}>
+                        {octetIdx > 0 && (
+                          <span className="text-[#64748B]">.</span>
+                        )}
+                        {subnet.maskBinaryBits
+                          .slice(octetIdx * 8, octetIdx * 8 + 8)
+                          .split('')
+                          .map((bit, bitIdx) => (
+                            <span
+                              key={bitIdx}
+                              className={
+                                bit === '1'
+                                  ? 'text-[#38BDF8]'
+                                  : 'text-[#FBBF24]'
+                              }
+                            >
+                              {bit}
+                            </span>
+                          ))}
+                      </React.Fragment>
+                    ))}
+                  </div>
+                </li>
+
+                {/* Step 2: Network ID */}
+                <li className="flex flex-wrap items-baseline justify-between gap-x-1.5 border-t border-[#334155]/50 pt-1">
+                  <span className="text-[#94A3B8]">
+                    <strong className="text-[#F8FAFC]">2. Net ID:</strong> IP AND Mask (host→0)
+                  </span>
+                  <span className="font-semibold text-[#F8FAFC]">
+                    → {subnet.networkAddress}
+                  </span>
+                </li>
+
+                {/* Step 3: Broadcast Address */}
+                <li className="flex flex-wrap items-baseline justify-between gap-x-1.5 border-t border-[#334155]/50 pt-1">
+                  <span className="text-[#94A3B8]">
+                    <strong className="text-[#F8FAFC]">3. Bcast:</strong> All {subnet.hostBits} host bits→1
+                  </span>
+                  <span className="font-semibold text-[#A78BFA]">
+                    → {subnet.broadcastAddress}
+                  </span>
+                </li>
+
+                {/* Step 4: Usable Hosts */}
+                <li className="border-t border-[#334155]/50 pt-1">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-1.5">
+                    <span className="text-[#94A3B8]">
+                      <strong className="text-[#F8FAFC]">4. Hosts:</strong>{' '}
+                      {subnet.usableFormula}
+                    </span>
+                    <span className="font-semibold text-[#34D399]">
+                      {subnet.usableRange}
+                    </span>
+                  </div>
+                </li>
+              </ol>
+            </div>
+
+            {/* Compact 2x2 Summary Cards (No Truncation) */}
             <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-lg border border-[#334155] bg-[#0F172A] px-2.5 py-1.5">
+              <div className="min-w-0 rounded-lg border border-[#334155] bg-[#0F172A] px-2.5 py-1.5">
                 <div className="text-[9px] font-bold uppercase tracking-[0.13em] text-[#94A3B8]">
                   Subnet Mask
                 </div>
-                <div className="mt-0.5 font-mono text-xs font-semibold tabular-nums text-[#38BDF8]">
+                <div className="mt-0.5 break-words font-mono text-[11px] sm:text-xs font-semibold leading-snug tabular-nums text-[#38BDF8]">
                   {subnet.subnetMask}
                 </div>
               </div>
-              <div className="rounded-lg border border-[#334155] bg-[#0F172A] px-2.5 py-1.5">
+              <div className="min-w-0 rounded-lg border border-[#334155] bg-[#0F172A] px-2.5 py-1.5">
                 <div className="text-[9px] font-bold uppercase tracking-[0.13em] text-[#94A3B8]">
                   Network ID
                 </div>
-                <div className="mt-0.5 font-mono text-xs font-semibold tabular-nums text-[#F8FAFC]">
+                <div className="mt-0.5 break-words font-mono text-[11px] sm:text-xs font-semibold leading-snug tabular-nums text-[#F8FAFC]">
                   {subnet.networkAddress}/{subnet.prefix}
                 </div>
               </div>
-              <div className="rounded-lg border border-[#334155] bg-[#0F172A] px-2.5 py-1.5">
+              <div className="min-w-0 rounded-lg border border-[#334155] bg-[#0F172A] px-2.5 py-1.5">
                 <div className="text-[9px] font-bold uppercase tracking-[0.13em] text-[#94A3B8]">
                   Broadcast
                 </div>
-                <div className="mt-0.5 font-mono text-xs font-semibold tabular-nums text-[#A78BFA]">
+                <div className="mt-0.5 break-words font-mono text-[11px] sm:text-xs font-semibold leading-snug tabular-nums text-[#A78BFA]">
                   {subnet.broadcastAddress}
                 </div>
               </div>
-              <div className="rounded-lg border border-[#334155] bg-[#0F172A] px-2.5 py-1.5">
+              <div className="min-w-0 rounded-lg border border-[#334155] bg-[#0F172A] px-2.5 py-1.5">
                 <div className="text-[9px] font-bold uppercase tracking-[0.13em] text-[#94A3B8]">
                   Usable Hosts ({subnet.usableHosts.toLocaleString()})
                 </div>
-                <div
-                  className="mt-0.5 truncate font-mono text-[11px] font-semibold tabular-nums text-[#34D399]"
-                  title={subnet.usableRange}
-                >
+                <div className="mt-0.5 break-words font-mono text-[11px] font-semibold leading-snug tabular-nums text-[#34D399]">
                   {subnet.usableRange}
                 </div>
               </div>

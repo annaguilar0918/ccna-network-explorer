@@ -184,9 +184,9 @@ export default async function CourseLessonPage({
                   </p>
                   <p className="text-xs leading-relaxed text-[#94A3B8]">
                     Watch the lecture card above, review the key terms in the
-                    Checkpoint below, and use the interactive protocol library,
-                    packet flow animator, CLI reference, and subnetting
-                    calculator on{' '}
+                    Checkpoint below, and use the interactive Protocols &amp;
+                    Subnet Lab, CLI reference, Troubleshoot scenarios, and Quiz
+                    on{' '}
                     <Link
                       href="/"
                       className="font-semibold text-[#38BDF8] underline"
