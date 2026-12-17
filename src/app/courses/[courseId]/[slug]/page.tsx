@@ -119,19 +119,13 @@ export default async function CourseLessonPage({
   const lessonKey = `${courseId}/${slug}`;
 
   return (
-    <div className="min-h-screen bg-[#0F172A] text-[#E2E8F0]">
-      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:py-8">
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
-          {/* Left Course Explorer Accordion Sidebar */}
-          <div className="lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
-            <CourseExplorerSidebar
-              activeCourseId={courseId}
-              activeSlug={slug}
-            />
-          </div>
+    <div className="flex min-h-screen flex-col bg-[#0F172A] text-[#E2E8F0] md:flex-row">
+      {/* Sticky Left Course Explorer Sidebar */}
+      <CourseExplorerSidebar activeCourseId={courseId} activeSlug={slug} />
 
-          {/* Right Module Content Column */}
-          <div className="min-w-0 space-y-6">
+      {/* Right Main Module Content */}
+      <div className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+        <div className="mx-auto max-w-5xl space-y-6">
             <div>
               <Link
                 href="/"
@@ -349,7 +343,6 @@ export default async function CourseLessonPage({
               Julie Ann Aguilar · Independent educational simulator · Not
               affiliated with Cisco.
             </footer>
-          </div>
         </div>
       </div>
     </div>

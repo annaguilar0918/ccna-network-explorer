@@ -20,7 +20,7 @@ export default function ModuleSubNav({ items }: { items: SubNavItem[] }) {
   return (
     <nav
       aria-label="Module sections"
-      className="sticky top-0 z-20 -mx-6 border-y border-[#334155] bg-[#0F172A]/95 px-6 py-2.5 backdrop-blur"
+      className="sticky top-0 z-20 rounded-xl border border-[#334155] bg-[#0F172A]/95 px-3 py-2.5 shadow-sm backdrop-blur"
     >
       <div className="flex items-center gap-2 overflow-x-auto">
         {items.map((item) => (
