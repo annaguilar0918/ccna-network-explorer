@@ -810,14 +810,16 @@ export default function ProtocolExplorer() {
           </div>
         </div>
 
-        {viewMode === 'network' ? (
-          <div className="relative bg-[#0F172A] p-3">
-            <svg
-              viewBox="0 0 780 390"
-              className="mx-auto h-auto max-h-[370px] w-full select-none"
-              role="img"
-              aria-label={`${selectedProtocol.name} isometric network topology`}
-            >
+        {/* Animation Box: relative positioning reference with controls pinned bottom-right */}
+        <div className="animation-box relative bg-[#0F172A] pb-16">
+          {viewMode === 'network' ? (
+            <div className="p-3 pb-0">
+              <svg
+                viewBox="0 0 780 390"
+                className="mx-auto h-auto max-h-[370px] w-full select-none"
+                role="img"
+                aria-label={`${selectedProtocol.name} isometric network topology`}
+              >
               <defs>
                 <pattern
                   id="iso-blueprint-grid"
@@ -1157,10 +1159,72 @@ export default function ProtocolExplorer() {
               </svg>
             </div>
           </div>
-        )}
+          )}
+
+          {/* Pinned Playback Controls: bottom-right inside animation box */}
+          <div className="animation-controls absolute bottom-3 right-3 z-10 flex max-w-[calc(100%-24px)] flex-wrap items-center justify-end gap-2 rounded-xl border border-[#334155] bg-[#0F172A]/90 p-1.5 shadow-lg backdrop-blur-md">
+            <button
+              type="button"
+              onClick={() => setSpeed((s) => (s === 1 ? 2 : 1))}
+              title="Toggle playback speed"
+              className="rounded-lg border border-[#334155] bg-[#1E293B] px-2.5 py-1.5 font-mono text-xs font-bold text-[#E2E8F0] transition hover:border-[#38BDF8] hover:text-white"
+            >
+              {speed}x
+            </button>
+
+            <button
+              type="button"
+              onClick={handlePrev}
+              disabled={safeStepIdx === 0}
+              aria-label="Previous step"
+              title="Previous step"
+              className="inline-flex items-center justify-center rounded-lg border border-[#334155] bg-[#1E293B] px-2.5 py-1.5 text-[#E2E8F0] transition hover:border-[#38BDF8] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={handleTogglePlay}
+              className="inline-flex min-w-[92px] items-center justify-center gap-1.5 rounded-lg bg-[#1D4ED8] px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.14em] text-white shadow-sm transition hover:bg-[#3B82F6]"
+            >
+              {isPlaying ? (
+                <>
+                  <Pause className="h-3.5 w-3.5" />
+                  PAUSE
+                </>
+              ) : (
+                <>
+                  <Play className="h-3.5 w-3.5 fill-current" />
+                  PLAY
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleStep}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#334155] bg-[#1E293B] px-3 py-1.5 text-xs font-bold uppercase tracking-[0.12em] text-[#E2E8F0] transition hover:border-[#38BDF8] hover:text-white"
+            >
+              <SkipForward className="h-3.5 w-3.5" />
+              STEP
+            </button>
+
+            <button
+              type="button"
+              onClick={handleReset}
+              aria-label="Reset to step 1"
+              title="Reset to step 1"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#334155] bg-[#1E293B] px-2.5 py-1.5 text-xs font-bold uppercase tracking-[0.12em] text-[#94A3B8] transition hover:border-[#38BDF8] hover:text-white"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              RESET
+            </button>
+          </div>
+        </div>
       </div>
 
-      {/* PACKET FLOW TABLE & PLAYBACK CONTROLS */}
+      {/* PACKET FLOW TABLE */}
       <div className="overflow-hidden rounded-xl border border-[#334155] bg-[#1E293B] shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#334155] px-4 py-2.5">
           <div className="flex flex-wrap items-center gap-4">
@@ -1258,77 +1322,6 @@ export default function ProtocolExplorer() {
               })}
             </tbody>
           </table>
-        </div>
-
-        {/* PLAYBACK CONTROL BAR */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#334155] bg-[#0F172A] px-4 py-2.5">
-          <div className="font-mono text-xs text-[#94A3B8]">
-            Step{' '}
-            <span className="font-bold text-[#F8FAFC]">{safeStepIdx + 1}</span>{' '}
-            of{' '}
-            <span className="font-bold text-[#F8FAFC]">{boundSteps.length}</span>{' '}
-            · <span className="text-[#38BDF8]">{currentStep.protocol}</span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setSpeed((s) => (s === 1 ? 2 : 1))}
-              title="Toggle playback speed"
-              className="rounded-lg border border-[#334155] bg-[#1E293B] px-3 py-1.5 font-mono text-xs font-bold text-[#E2E8F0] transition hover:border-[#38BDF8] hover:text-white"
-            >
-              {speed}x
-            </button>
-
-            <button
-              type="button"
-              onClick={handlePrev}
-              disabled={safeStepIdx === 0}
-              aria-label="Previous step"
-              title="Previous step"
-              className="inline-flex items-center justify-center rounded-lg border border-[#334155] bg-[#1E293B] px-2.5 py-1.5 text-[#E2E8F0] transition hover:border-[#38BDF8] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={handleTogglePlay}
-              className="inline-flex min-w-[96px] items-center justify-center gap-1.5 rounded-lg bg-[#1D4ED8] px-4 py-1.5 text-xs font-bold uppercase tracking-[0.14em] text-white shadow-sm transition hover:bg-[#3B82F6]"
-            >
-              {isPlaying ? (
-                <>
-                  <Pause className="h-3.5 w-3.5" />
-                  PAUSE
-                </>
-              ) : (
-                <>
-                  <Play className="h-3.5 w-3.5 fill-current" />
-                  PLAY
-                </>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={handleStep}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#334155] bg-[#1E293B] px-3 py-1.5 text-xs font-bold uppercase tracking-[0.12em] text-[#E2E8F0] transition hover:border-[#38BDF8] hover:text-white"
-            >
-              <SkipForward className="h-3.5 w-3.5" />
-              STEP
-            </button>
-
-            <button
-              type="button"
-              onClick={handleReset}
-              aria-label="Reset to step 1"
-              title="Reset to step 1"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#334155] bg-[#1E293B] px-3 py-1.5 text-xs font-bold uppercase tracking-[0.12em] text-[#94A3B8] transition hover:border-[#38BDF8] hover:text-white"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              RESET
-            </button>
-          </div>
         </div>
       </div>
     </div>
