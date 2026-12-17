@@ -1,11 +1,13 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Flashcard } from '@/data/ccna-1/module-1-quiz';
+import { Flashcard } from '@/content/ccna-1/mod-01-quiz';
 
 export default function FlashcardDeck({ cards }: { cards: Flashcard[] }) {
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
+
+  if (!cards.length) return null;
 
   const card = cards[index];
 

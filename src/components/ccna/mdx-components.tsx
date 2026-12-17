@@ -16,12 +16,12 @@ export function RevealSolution({
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="flex items-center gap-2 font-semibold text-amber-500 hover:underline print:hidden"
+        className="flex items-center gap-2 font-semibold text-amber-400 hover:underline print:hidden"
       >
         <span>{open ? '▼ Hide Solution' : `▶ ${title}`}</span>
       </button>
       {open && (
-        <div className="mt-3 border-t border-amber-500/20 pt-3 text-sm leading-relaxed">
+        <div className="mt-3 border-t border-amber-500/20 pt-3 text-sm leading-relaxed text-slate-200">
           {children}
         </div>
       )}
@@ -31,7 +31,7 @@ export function RevealSolution({
 
 export function TimestampBadge({
   time,
-  videoId = 'vOEJqFWLT70',
+  videoId = 'r1dheHIwYZ0',
 }: {
   time: string;
   videoId?: string;
@@ -67,7 +67,7 @@ export function ExamTip({
       <p className="mb-1 text-xs font-bold uppercase tracking-wider text-emerald-400">
         {label}
       </p>
-      <div className="text-sm leading-relaxed">{children}</div>
+      <div className="text-sm leading-relaxed text-slate-200">{children}</div>
     </div>
   );
 }

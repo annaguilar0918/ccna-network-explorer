@@ -2,17 +2,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { MDXRemote } from 'next-mdx-remote/rsc';
 import remarkGfm from 'remark-gfm';
-import {
-  RevealSolution,
-  TimestampBadge,
-  ExamTip,
-} from '@/components/ccna/mdx-components';
-import InteractiveQuiz from '@/components/ccna/InteractiveQuiz';
-import FlashcardDeck from '@/components/ccna/FlashcardDeck';
+import { mdxComponents } from '@/components/ccna/mdx-map';
+import LessonCompleteButton from '@/components/ccna/lesson-complete-button';
+import InteractiveQuiz from '@/components/ccna/interactive-quiz';
+import FlashcardDeck from '@/components/ccna/flashcard-deck';
 import {
   module1Questions,
   module1Flashcards,
-} from '@/data/ccna-1/module-1-quiz';
+} from '@/content/ccna-1/mod-01-quiz';
 
 export const metadata = {
   title: 'CCNA 1 Module 1: Networking Today | Study Hub',
@@ -23,14 +20,14 @@ export const metadata = {
 export default function Ccna1Module1Page() {
   const filePath = path.join(
     process.cwd(),
-    'content/ccna-1/module-1/lesson.mdx'
+    'src/content/ccna-1/module-01/lesson.mdx'
   );
   const rawMdx = fs.readFileSync(filePath, 'utf8');
   // Strip YAML frontmatter block if not using gray-matter
-  const content = rawMdx.replace(/^---[\s\S]*?---/, '');
+  const content = rawMdx.replace(/^---[\s\S]*?---/, '').trim();
 
   return (
-    <main className="mx-auto max-w-5xl space-y-12 px-6 py-10">
+    <div className="mx-auto max-w-5xl space-y-12 px-6 py-10">
       <header className="border-b border-slate-800 pb-6">
         <p className="text-xs font-bold uppercase tracking-widest text-sky-400">
           CCNA 1 — Introduction to Networks (ITN)
@@ -42,14 +39,17 @@ export default function Ccna1Module1Page() {
           Complete curriculum notes, clickable video timestamps, Packet Tracer
           troubleshooting, flashcards, and 30 graded exam questions.
         </p>
+        <div className="mt-4">
+          <LessonCompleteButton lessonKey="ccna-1/mod-01-networking-today" />
+        </div>
       </header>
 
       {/* Section 1: MDX Lesson & Labs */}
-      <article className="prose prose-invert prose-slate max-w-none prose-table:border-collapse prose-th:border prose-th:border-slate-700 prose-th:bg-slate-800/70 prose-th:p-3 prose-td:border prose-td:border-slate-800 prose-td:p-3">
+      <article className="max-w-none">
         <MDXRemote
           source={content}
           options={{ mdxOptions: { remarkPlugins: [remarkGfm] } }}
-          components={{ RevealSolution, TimestampBadge, ExamTip }}
+          components={mdxComponents}
         />
       </article>
 
@@ -72,6 +72,6 @@ export default function Ccna1Module1Page() {
         </p>
         <InteractiveQuiz questions={module1Questions} />
       </section>
-    </main>
+    </div>
   );
 }

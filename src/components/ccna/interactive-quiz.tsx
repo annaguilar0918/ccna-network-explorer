@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { QuizQuestion } from '@/data/ccna-1/module-1-quiz';
+import { QuizQuestion } from '@/content/ccna-1/mod-01-quiz';
 
 export default function InteractiveQuiz({
   questions,
@@ -57,10 +57,22 @@ export default function InteractiveQuiz({
         <div className="flex flex-wrap gap-2">
           {[
             { id: 'all', label: `All (${questions.length})` },
-            { id: 'single', label: 'Multiple Choice (15)' },
-            { id: 'multiple', label: 'Multi-Select (5)' },
-            { id: 'scenario', label: 'Troubleshooting (5)' },
-            { id: 'boolean', label: 'True / False (5)' },
+            {
+              id: 'single',
+              label: `Multiple Choice (${questions.filter((q) => q.type === 'single').length})`,
+            },
+            {
+              id: 'multiple',
+              label: `Multi-Select (${questions.filter((q) => q.type === 'multiple').length})`,
+            },
+            {
+              id: 'scenario',
+              label: `Troubleshooting (${questions.filter((q) => q.type === 'scenario').length})`,
+            },
+            {
+              id: 'boolean',
+              label: `True / False (${questions.filter((q) => q.type === 'boolean').length})`,
+            },
           ].map((tab) => (
             <button
               key={tab.id}

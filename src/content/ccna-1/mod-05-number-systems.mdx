@@ -3,16 +3,16 @@
 Understanding binary and hexadecimal conversions is mandatory for calculating IPv4 subnets, interpreting IPv6 addresses, and reading Ethernet MAC addresses.
 
 ## 5.1 Binary Number System (Base-2)
-Every IPv4 octet consists of **8 bits**. Each bit position represents a power of 2 from right ($2^0 = 1$) to left ($2^7 = 128$):
+Every IPv4 octet consists of **8 bits**. Each bit position represents a power of 2 from right (2⁰ = 1) to left (2⁷ = 128):
 
-| Bit Position | $2^7$ | $2^6$ | $2^5$ | $2^4$ | $2^3$ | $2^2$ | $2^1$ | $2^0$ |
+| Bit Position | 2⁷ | 2⁶ | 2⁵ | 2⁴ | 2³ | 2² | 2¹ | 2⁰ |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Decimal Value** | **128** | **64** | **32** | **16** | **8** | **4** | **2** | **1** |
 | **Example (`192`)** | `1` | `1` | `0` | `0` | `0` | `0` | `0` | `0` |
 | **Example (`168`)** | `1` | `0` | `1` | `0` | `1` | `0` | `0` | `0` |
 
-* **Binary to Decimal:** Add the positional values wherever a `1` appears (`11000000` = $128 + 64 = 192$).
-* **Decimal to Binary:** Subtract the largest positional value that fits, moving left to right (`168` = $128 + 32 + 8$ = `10101000`).
+* **Binary to Decimal:** Add the positional values wherever a `1` appears (`11000000` = 128 + 64 = 192).
+* **Decimal to Binary:** Subtract the largest positional value that fits, moving left to right (`168` = 128 + 32 + 8 = `10101000`).
 
 ## 5.2 Hexadecimal Number System (Base-16)
 Hexadecimal uses digits `0–9` and letters `A–F` (`A=10`, `B=11`, `C=12`, `D=13`, `E=14`, `F=15`). **One hex character equals exactly 4 binary bits (a nibble)**, so two hex characters equal 1 byte (8 bits).

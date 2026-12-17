@@ -1,33 +1,62 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CURRICULUM } from "@/lib/curriculum";
-import { CheckCircle2, Circle, Terminal, BookOpen, Menu, X } from "lucide-react";
+import { CheckCircle2, Circle, Terminal, Menu, X } from "lucide-react";
+
+const STORAGE_KEY = "ccna_completed_lessons";
+const EMPTY_SNAPSHOT = "[]";
+
+function subscribeProgress(callback: () => void) {
+  window.addEventListener("ccna-progress-updated", callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    window.removeEventListener("ccna-progress-updated", callback);
+    window.removeEventListener("storage", callback);
+  };
+}
+
+function getProgressSnapshot(): string {
+  try {
+    return localStorage.getItem(STORAGE_KEY) ?? EMPTY_SNAPSHOT;
+  } catch {
+    return EMPTY_SNAPSHOT;
+  }
+}
+
+function getServerProgressSnapshot(): string {
+  return EMPTY_SNAPSHOT;
+}
 
 export function useProgress() {
-  const [completed, setCompleted] = useState<string[]>([]);
+  const raw = useSyncExternalStore(
+    subscribeProgress,
+    getProgressSnapshot,
+    getServerProgressSnapshot
+  );
 
-  useEffect(() => {
-    const saved = localStorage.getItem("ccna_completed_lessons");
-    if (saved) setCompleted(JSON.parse(saved));
-
-    const handleStorage = () => {
-      const updated = localStorage.getItem("ccna_completed_lessons");
-      setCompleted(updated ? JSON.parse(updated) : []);
-    };
-    window.addEventListener("ccna-progress-updated", handleStorage);
-    return () => window.removeEventListener("ccna-progress-updated", handleStorage);
-  }, []);
+  let completed: string[] = [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      completed = parsed.filter((x): x is string => typeof x === "string");
+    }
+  } catch {
+    completed = [];
+  }
 
   const toggleLesson = (key: string) => {
-    setCompleted((prev) => {
-      const next = prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key];
-      localStorage.setItem("ccna_completed_lessons", JSON.stringify(next));
-      window.dispatchEvent(new Event("ccna-progress-updated"));
-      return next;
-    });
+    const next = completed.includes(key)
+      ? completed.filter((k) => k !== key)
+      : [...completed, key];
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage quota / privacy mode errors
+    }
+    window.dispatchEvent(new Event("ccna-progress-updated"));
   };
 
   return { completed, toggleLesson };
@@ -47,6 +76,8 @@ export default function Sidebar() {
           CCNA Explorer
         </Link>
         <button
+          type="button"
+          aria-label="Toggle navigation menu"
           onClick={() => setMobileOpen(!mobileOpen)}
           className="rounded p-1.5 text-slate-300 hover:bg-slate-800"
         >
@@ -88,7 +119,11 @@ export default function Sidebar() {
                 <ul className="space-y-1">
                   {mod.lessons.map((lesson) => {
                     const href = `/courses/${mod.id}/${lesson.slug}`;
-                    const isActive = pathname === href;
+                    const isActive =
+                      pathname === href ||
+                      (mod.id === "ccna-1" &&
+                        lesson.slug === "mod-01-networking-today" &&
+                        pathname === "/ccna-1/module-01");
                     const isDone = completed.includes(`${mod.id}/${lesson.slug}`);
 
                     return (
