@@ -756,62 +756,64 @@ export default function ProtocolExplorer() {
         </div>
       </div>
 
-      {/* INTERACTIVE NETWORK / SEQUENCE ANIMATION PANEL */}
-      <div className="overflow-hidden rounded-xl border border-[#334155] bg-[#1E293B] shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#334155] px-4 py-2.5">
-          <div
-            role="tablist"
-            aria-label="Visualizer mode"
-            className="inline-flex rounded-lg border border-[#334155] bg-[#0F172A] p-0.5"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={viewMode === 'network'}
-              onClick={() => setViewMode('network')}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] transition ${
-                viewMode === 'network'
-                  ? 'bg-[#1D4ED8] text-white shadow-sm'
-                  : 'text-[#94A3B8] hover:text-[#F8FAFC]'
-              }`}
+      {/* TWO-COLUMN WORKSPACE: ANIMATION (LEFT ~60%) + PACKET FLOW (RIGHT ~40%) */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-stretch">
+        {/* LEFT COLUMN (~60%): INTERACTIVE NETWORK / SEQUENCE ANIMATION PANEL */}
+        <div className="lg:col-span-7 flex flex-col overflow-hidden rounded-xl border border-[#334155] bg-[#1E293B] shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#334155] px-4 py-2.5">
+            <div
+              role="tablist"
+              aria-label="Visualizer mode"
+              className="inline-flex rounded-lg border border-[#334155] bg-[#0F172A] p-0.5"
             >
-              <Network className="h-3.5 w-3.5" />
-              NETWORK
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={viewMode === 'sequence'}
-              onClick={() => setViewMode('sequence')}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] transition ${
-                viewMode === 'sequence'
-                  ? 'bg-[#1D4ED8] text-white shadow-sm'
-                  : 'text-[#94A3B8] hover:text-[#F8FAFC]'
-              }`}
-            >
-              <GitBranch className="h-3.5 w-3.5" />
-              SEQUENCE
-            </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewMode === 'network'}
+                onClick={() => setViewMode('network')}
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] transition ${
+                  viewMode === 'network'
+                    ? 'bg-[#1D4ED8] text-white shadow-sm'
+                    : 'text-[#94A3B8] hover:text-[#F8FAFC]'
+                }`}
+              >
+                <Network className="h-3.5 w-3.5" />
+                NETWORK
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewMode === 'sequence'}
+                onClick={() => setViewMode('sequence')}
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] transition ${
+                  viewMode === 'sequence'
+                    ? 'bg-[#1D4ED8] text-white shadow-sm'
+                    : 'text-[#94A3B8] hover:text-[#F8FAFC]'
+                }`}
+              >
+                <GitBranch className="h-3.5 w-3.5" />
+                SEQUENCE
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
+              <span
+                className="inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold text-[#0F172A]"
+                style={{ backgroundColor: currentBadge.color }}
+              >
+                {currentStep.no}
+              </span>
+              <span className="font-semibold text-[#F8FAFC]">
+                {currentStep.tagTitle}
+              </span>
+              <span className="hidden sm:inline text-[#94A3B8]">
+                ({safeStepIdx + 1}/{boundSteps.length})
+              </span>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
-            <span
-              className="inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold text-[#0F172A]"
-              style={{ backgroundColor: currentBadge.color }}
-            >
-              {currentStep.no}
-            </span>
-            <span className="font-semibold text-[#F8FAFC]">
-              {currentStep.tagTitle}
-            </span>
-            <span className="hidden sm:inline text-[#94A3B8]">
-              ({safeStepIdx + 1}/{boundSteps.length})
-            </span>
-          </div>
-        </div>
-
-        {/* Animation Box: relative positioning reference with controls pinned bottom-right */}
-        <div className="animation-box relative bg-[#0F172A] pb-16">
+          {/* Animation Box: relative positioning reference with controls pinned bottom-right */}
+          <div className="animation-box relative flex-1 bg-[#0F172A] pb-16">
           {viewMode === 'network' ? (
             <div className="p-3 pb-0">
               <svg
@@ -1224,18 +1226,22 @@ export default function ProtocolExplorer() {
         </div>
       </div>
 
-      {/* PACKET FLOW TABLE */}
-      <div className="overflow-hidden rounded-xl border border-[#334155] bg-[#1E293B] shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#334155] px-4 py-2.5">
-          <div className="flex flex-wrap items-center gap-4">
-            <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#F8FAFC]">
-              Packet Flow
-            </h3>
-            <div className="flex flex-wrap items-center gap-3 text-[11px] font-medium text-[#94A3B8]">
+        {/* RIGHT COLUMN (~40%): VERTICALLY SCROLLABLE PACKET FLOW STEPS */}
+        <div className="lg:col-span-5 flex flex-col overflow-hidden rounded-xl border border-[#334155] bg-[#1E293B] shadow-sm lg:max-h-[520px]">
+          <div className="shrink-0 space-y-2 border-b border-[#334155] px-4 py-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="m-0 text-[11px] font-bold uppercase tracking-[0.14em] text-[#F8FAFC]">
+                Packet Flow
+              </h3>
+              <span className="font-mono text-[10px] text-[#94A3B8]">
+                Click any packet row to jump
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-medium text-[#94A3B8]">
               {(Object.keys(BADGE_META) as StepBadgeType[]).map((key) => (
-                <span key={key} className="inline-flex items-center gap-1.5">
+                <span key={key} className="inline-flex items-center gap-1">
                   <span
-                    className="h-2.5 w-2.5 rounded-full"
+                    className="h-2 w-2 rounded-full"
                     style={{ backgroundColor: BADGE_META[key].color }}
                   />
                   <span>{BADGE_META[key].label}</span>
@@ -1244,66 +1250,41 @@ export default function ProtocolExplorer() {
             </div>
           </div>
 
-          <span className="font-mono text-[11px] text-[#94A3B8]">
-            Click any packet row to jump
-          </span>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] border-collapse text-left font-mono text-xs tabular-nums">
-            <thead>
-              <tr className="border-b border-[#334155] bg-[#0F172A] text-[10px] font-bold uppercase tracking-[0.14em] text-[#94A3B8]">
-                <th className="w-16 px-4 py-2 font-sans">NO.</th>
-                <th className="w-24 px-3 py-2 font-sans">TIME</th>
-                <th className="w-40 px-3 py-2 font-sans">SOURCE</th>
-                <th className="w-40 px-3 py-2 font-sans">DESTINATION</th>
-                <th className="w-28 px-3 py-2 font-sans">PROTOCOL</th>
-                <th className="px-3 py-2 font-sans">INFO</th>
-                <th className="w-20 px-4 py-2 text-right font-sans">SIZE</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#334155]">
-              {boundSteps.map((step, idx) => {
-                const badge = BADGE_META[step.badge];
-                const isActive = idx === safeStepIdx;
-                return (
-                  <tr
-                    key={step.no}
-                    onClick={() => {
-                      setIsPlaying(false);
-                      setActiveStepIdx(idx);
-                    }}
-                    className={`cursor-pointer transition ${
-                      isActive
-                        ? 'bg-[#38BDF8]/12 text-[#F8FAFC]'
-                        : 'text-[#E2E8F0] hover:bg-[#0F172A]/60'
-                    }`}
-                  >
-                    <td
-                      className="px-4 py-2"
-                      style={{
-                        borderLeft: isActive
-                          ? `3px solid ${badge.color}`
-                          : '3px solid transparent',
-                      }}
-                    >
+          {/* Scrollable Clickable Packet Cards */}
+          <div className="flex-1 divide-y divide-[#334155] overflow-y-auto max-h-[420px] lg:max-h-none bg-[#0F172A]/40">
+            {boundSteps.map((step, idx) => {
+              const badge = BADGE_META[step.badge];
+              const isActive = idx === safeStepIdx;
+              return (
+                <button
+                  key={step.no}
+                  type="button"
+                  onClick={() => {
+                    setIsPlaying(false);
+                    setActiveStepIdx(idx);
+                  }}
+                  style={{
+                    borderLeft: isActive
+                      ? `3px solid ${badge.color}`
+                      : '3px solid transparent',
+                  }}
+                  className={`block w-full px-3.5 py-2.5 text-left transition ${
+                    isActive
+                      ? 'bg-[#38BDF8]/12 text-[#F8FAFC]'
+                      : 'text-[#E2E8F0] hover:bg-[#0F172A]/75'
+                  }`}
+                >
+                  {/* Top meta line: step badge + protocol pill + time & size */}
+                  <div className="flex items-center justify-between gap-2 font-mono tabular-nums">
+                    <div className="flex items-center gap-2">
                       <span
-                        className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold text-[#0F172A]"
+                        className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-[#0F172A]"
                         style={{ backgroundColor: badge.color }}
                       >
                         {step.no}
                       </span>
-                    </td>
-                    <td className="px-3 py-2 text-[#94A3B8]">{step.time}</td>
-                    <td className="px-3 py-2 font-medium text-[#E2E8F0]">
-                      {step.sourceIp}
-                    </td>
-                    <td className="px-3 py-2 font-medium text-[#E2E8F0]">
-                      {step.destIp}
-                    </td>
-                    <td className="px-3 py-2">
                       <span
-                        className="inline-block rounded px-2 py-0.5 text-[11px] font-bold"
+                        className="rounded px-1.5 py-0.5 text-[10px] font-bold"
                         style={{
                           color: badge.color,
                           backgroundColor: badge.bg,
@@ -1312,16 +1293,33 @@ export default function ProtocolExplorer() {
                       >
                         {step.protocol}
                       </span>
-                    </td>
-                    <td className="px-3 py-2 text-[#E2E8F0]">{step.info}</td>
-                    <td className="px-4 py-2 text-right text-[#94A3B8]">
-                      {step.size}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                    </div>
+                    <div className="flex items-center gap-2 text-[10px] text-[#94A3B8]">
+                      <span>{step.time}</span>
+                      <span className="text-[#64748B]">·</span>
+                      <span>{step.size}</span>
+                    </div>
+                  </div>
+
+                  {/* Source -> Destination */}
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5 font-mono text-[11px] font-semibold tabular-nums text-[#E2E8F0]">
+                    <span className="break-all">{step.sourceIp}</span>
+                    <span style={{ color: badge.color }}>→</span>
+                    <span className="break-all">{step.destIp}</span>
+                  </div>
+
+                  {/* Packet Info */}
+                  <p
+                    className={`mt-1 break-words font-mono text-[11px] leading-snug ${
+                      isActive ? 'text-[#E2E8F0]' : 'text-[#94A3B8]'
+                    }`}
+                  >
+                    {step.info}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
     </div>
