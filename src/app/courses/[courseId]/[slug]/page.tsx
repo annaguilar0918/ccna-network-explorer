@@ -97,6 +97,15 @@ export default async function CourseLessonPage({
 
   return (
     <div className="mx-auto max-w-5xl space-y-10 px-6 py-10">
+      <div>
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-400 transition hover:text-sky-300"
+        >
+          ← Back to CCNA Network Explorer
+        </Link>
+      </div>
+
       <header className="border-b border-slate-800 pb-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>

@@ -1,7 +1,6 @@
 // src/app/layout.tsx
 import type { Metadata } from "next";
 import "./globals.css";
-import Sidebar from "@/components/sidebar";
 
 export const metadata: Metadata = {
   title: "CCNA Network Explorer | CCNA 1, 2 & 3 Interactive Study Lab",
@@ -16,10 +15,7 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark">
       <body className="min-h-screen bg-slate-950 text-slate-100 antialiased">
-        <div className="flex flex-col lg:flex-row">
-          <Sidebar />
-          <main className="flex-1 overflow-x-hidden">{children}</main>
-        </div>
+        <main className="min-h-screen overflow-x-hidden">{children}</main>
       </body>
     </html>
   );

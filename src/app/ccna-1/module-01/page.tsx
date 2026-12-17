@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import Link from 'next/link';
 import { MDXRemote } from 'next-mdx-remote/rsc';
 import remarkGfm from 'remark-gfm';
 import { mdxComponents } from '@/components/ccna/mdx-map';
@@ -28,6 +29,15 @@ export default function Ccna1Module1Page() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-12 px-6 py-10">
+      <div>
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-400 transition hover:text-sky-300"
+        >
+          ← Back to CCNA Network Explorer
+        </Link>
+      </div>
+
       <header className="border-b border-slate-800 pb-6">
         <p className="text-xs font-bold uppercase tracking-widest text-sky-400">
           CCNA 1 — Introduction to Networks (ITN)
