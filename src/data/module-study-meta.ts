@@ -102,7 +102,8 @@ const CCNA_MODULE_META: Record<string, ModuleStudyMeta> = {
   'ccna-1/mod-03-protocols-and-models': {
     video: {
       title: 'CCNA 1 Module 3: Protocols and Models (OSI & TCP/IP)',
-      url: 'https://www.youtube.com/results?search_query=CCNA+1+ITN+Module+3+Protocols+and+Models',
+      url: 'https://youtu.be/PqCa7Rntpd0',
+      videoId: 'PqCa7Rntpd0',
     },
     checkpointTerms: [
       {
