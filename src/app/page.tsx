@@ -7,51 +7,10 @@ import CourseExplorerSidebar, {
 } from '@/components/course-explorer-sidebar';
 import ProtocolExplorer from '@/components/protocol-explorer';
 import CliReference from '@/components/cli-reference';
+import TroubleshootWorkbench from '@/components/troubleshoot-workbench';
 import ModuleVisualizer from '@/components/module-visualizer';
 import { arpVisualizerData } from '@/data/ccna-data';
 import { CURRICULUM } from '@/lib/curriculum';
-
-const labs = [
-  {
-    title: 'DHCP relay failure',
-    symptom: 'PC in a remote subnet cannot obtain an IPv4 lease.',
-    checks:
-      'Check VLAN, interface status, relay address, routing and DHCP pool.',
-    fix: 'On the client-facing Layer 3 interface configure ip helper-address with the actual DHCP server address.',
-    verify:
-      'show running-config interface g0/0; show ip dhcp binding on server; renew client lease.',
-  },
-  {
-    title: 'VLAN trunk mismatch',
-    symptom: 'Same-VLAN hosts on different switches cannot communicate.',
-    checks: 'Check access VLAN, allowed VLANs, trunk status and STP.',
-    fix: 'Correct access VLAN and trunk allowed list on the affected links.',
-    verify: 'show vlan brief; show interfaces trunk; ping peer.',
-  },
-  {
-    title: 'OSPF adjacency failure',
-    symptom: 'Two directly connected routers do not become neighbors.',
-    checks:
-      'Check IP subnet, area, timers, authentication, passive interface and MTU.',
-    fix: 'Correct the specific mismatch; do not reset the entire routing process unnecessarily.',
-    verify: 'show ip ospf neighbor; show ip route ospf.',
-  },
-  {
-    title: 'Static route failure',
-    symptom: 'Local gateway responds but remote network is unreachable.',
-    checks: 'Inspect routing table, next hop, interface and return path.',
-    fix: 'Correct destination prefix or reachable next hop; ensure return routing.',
-    verify: 'show ip route; ping; traceroute.',
-  },
-  {
-    title: 'NAT failure',
-    symptom: 'Inside host reaches router but not external server.',
-    checks:
-      'Check routing, inside/outside roles, NAT ACL and translation table.',
-    fix: 'Correct the identified NAT or routing configuration.',
-    verify: 'show ip nat translations; show ip nat statistics.',
-  },
-];
 
 const quiz = [
   [
@@ -124,7 +83,6 @@ export default function Page() {
   const [tab, setTab] = useState<ExplorerTabId>('Protocols');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [answers, setAnswers] = useState<Record<number, number>>({});
-  const [openLab, setOpenLab] = useState(-1);
 
   useEffect(() => {
     const syncFromHash = () => {
@@ -224,66 +182,7 @@ export default function Page() {
           <section className="rounded-[2px] border border-[#27272a] bg-[#18181b] p-4 sm:p-5">
             {tab === 'CLI' && <CliReference course={course} />}
 
-            {tab === 'Troubleshoot' && (
-              <div>
-                <div className="border-b border-[#27272a] pb-3">
-                  <h2 className="m-0 text-base font-bold text-[#f4f4f5]">
-                    Broken network scenarios
-                  </h2>
-                  <p className="mt-1 text-xs text-[#a1a1aa]">
-                    Diagnose common CCNA Layer 2/3 misconfigurations and verify
-                    with Cisco IOS show commands.
-                  </p>
-                </div>
-
-                <div className="divide-y divide-[#27272a]">
-                  {labs.map((l, i) => (
-                    <article key={l.title} className="py-4 first:pt-4 last:pb-1">
-                      <h3 className="m-0 text-sm font-bold text-[#f4f4f5]">
-                        {l.title}
-                      </h3>
-                      <p className="mt-1.5 text-xs leading-relaxed text-[#a1a1aa]">
-                        <strong className="text-[#f4f4f5]">Problem:</strong>{' '}
-                        {l.symptom}
-                      </p>
-                      <p className="mt-1 text-xs leading-relaxed text-[#a1a1aa]">
-                        <strong className="text-[#f4f4f5]">Investigate:</strong>{' '}
-                        {l.checks}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => setOpenLab(openLab === i ? -1 : i)}
-                        className={`mt-2.5 rounded-[2px] border px-3 py-1.5 text-xs font-semibold transition ${
-                          openLab === i
-                            ? 'border-[#f59e0b] bg-[#f59e0b] text-[#0d0d0f]'
-                            : 'border-[#27272a] bg-[#0d0d0f] text-[#f4f4f5] hover:border-[#f59e0b] hover:text-[#f59e0b]'
-                        }`}
-                      >
-                        {openLab === i
-                          ? 'Hide solution'
-                          : 'Reveal diagnosis and fix'}
-                      </button>
-                      {openLab === i && (
-                        <div className="mt-3 border-l-2 border-[#f59e0b] bg-[#0d0d0f] px-3.5 py-2.5 text-xs">
-                          <p className="text-[#f4f4f5]">
-                            <strong className="text-[#f59e0b]">
-                              Correction:
-                            </strong>{' '}
-                            {l.fix}
-                          </p>
-                          <p className="mt-2 font-mono text-[11px] text-[#22c55e]">
-                            <strong className="font-sans text-[#a1a1aa]">
-                              Verify:{' '}
-                            </strong>
-                            {l.verify}
-                          </p>
-                        </div>
-                      )}
-                    </article>
-                  ))}
-                </div>
-              </div>
-            )}
+            {tab === 'Troubleshoot' && <TroubleshootWorkbench />}
 
             {tab === 'Quiz' && (
               <div>
