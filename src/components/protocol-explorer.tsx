@@ -829,7 +829,7 @@ export default function ProtocolExplorer() {
                 <div
                   role="listbox"
                   aria-label="Select CCNA protocol"
-                  className="absolute right-3.5 top-full z-30 mt-1 max-h-64 w-[calc(100%-1.75rem)] sm:w-72 overflow-y-auto rounded-[2px] border border-[#27272a] bg-[#0d0d0f] p-1 shadow-2xl"
+                  className="absolute right-3.5 top-full z-30 mt-1 max-h-80 w-[calc(100%-1.75rem)] sm:w-80 overflow-y-auto rounded-[2px] border border-[#27272a] bg-[#0d0d0f] p-1 shadow-2xl"
                 >
                   {filteredProtocols.length > 0 ? (
                     filteredProtocols.map((p) => {
