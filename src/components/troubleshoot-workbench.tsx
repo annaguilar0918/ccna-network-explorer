@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ChevronLeft,
   Copy,
+  GitBranch,
   Network,
   Pause,
   Play,
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react';
 import { BADGE_META, IsoNodeKind } from '@/data/protocol-explorer-data';
 import {
+  SequenceFlowNode,
   TROUBLESHOOT_SCENARIOS,
   TroubleshootNodeDef,
   TroubleshootScenario,
@@ -162,12 +164,192 @@ function DeviceNodeGraphic({
   );
 }
 
+function StaticFlowchartNode({
+  node,
+  activeStepNo,
+  onSelectStep,
+}: {
+  node: SequenceFlowNode;
+  activeStepNo: number;
+  onSelectStep: (stepNo: number) => void;
+}) {
+  const isActive = node.stepNo === activeStepNo;
+
+  const isSideSpurSplit = Boolean(
+    node.branches &&
+      !node.branches.no.node.branches &&
+      !node.branches.no.node.next &&
+      node.branches.yes.node.branches
+  );
+
+  return (
+    <div className="flex flex-col items-center">
+      {/* Flowchart Node Card */}
+      <button
+        type="button"
+        onClick={() => onSelectStep(node.stepNo)}
+        className={`w-full rounded-[2px] border p-2.5 text-left transition ${
+          isActive
+            ? 'border-[#f59e0b] bg-[#f59e0b]/10 shadow-[0_0_0_1px_rgba(245,158,11,0.28)]'
+            : 'border-[#27272a] bg-[#18181b] hover:border-[#3f3f46]'
+        }`}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span
+            className={`font-mono text-[9.5px] font-bold uppercase tracking-wider ${
+              isActive ? 'text-[#f59e0b]' : 'text-[#71717a]'
+            }`}
+          >
+            Step {node.stepNo}
+          </span>
+          {node.branches && (
+            <span className="rounded-[2px] border border-[#27272a] bg-[#0d0d0f] px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-[#a1a1aa]">
+              Decision
+            </span>
+          )}
+        </div>
+
+        <div className="mt-1 text-xs font-bold leading-snug text-[#f4f4f5]">
+          {node.prompt}
+        </div>
+
+        {node.detail && (
+          <p className="mt-1 text-[11px] leading-snug text-[#a1a1aa]">
+            {node.detail}
+          </p>
+        )}
+
+        {node.commands && node.commands.length > 0 && (
+          <pre className="mt-1.5 mb-0 overflow-x-auto rounded-[2px] border border-[#27272a] bg-[#0d0d0f] px-2 py-1 font-mono text-[10.5px] leading-snug text-[#f59e0b]">
+            {node.commands.join('\n')}
+          </pre>
+        )}
+
+        {node.bullets && node.bullets.length > 0 && (
+          <ul className="mt-1.5 mb-0 space-y-1 border-t border-[#27272a] pt-1.5 pl-3.5 text-[10.5px] leading-snug text-[#d4d4d8]">
+            {node.bullets.map((b) => (
+              <li key={b}>{b}</li>
+            ))}
+          </ul>
+        )}
+      </button>
+
+      {/* Linear Downward Arrow to Next Step */}
+      {node.next && (
+        <div className="flex w-full flex-col items-center">
+          <div className="flex flex-col items-center py-0.5">
+            <span className="h-3.5 w-px bg-[#52525b]" />
+            <span className="text-[9px] leading-none text-[#71717a]">▼</span>
+          </div>
+          <div className="w-full">
+            <StaticFlowchartNode
+              node={node.next}
+              activeStepNo={activeStepNo}
+              onSelectStep={onSelectStep}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Side-Spur Split (Quick NO Fix Spur + Full-Width YES Spine Downward) */}
+      {node.branches && isSideSpurSplit && (
+        <div className="flex w-full flex-col">
+          {/* Quick NO side branch */}
+          <div className="relative flex items-center gap-2 py-2 pl-6">
+            <span
+              aria-hidden="true"
+              className="absolute bottom-0 left-3 top-0 w-px bg-[#3f3f46]"
+            />
+            <span
+              aria-hidden="true"
+              className="absolute left-3 top-1/2 h-px w-3 bg-[#f59e0b]/70"
+            />
+            <span className="shrink-0 rounded-[2px] border border-[#f59e0b]/40 bg-[#f59e0b]/15 px-1.5 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-wider text-[#f59e0b]">
+              {node.branches.no.label ?? 'NO'} →
+            </span>
+            <div className="min-w-0 flex-1">
+              <StaticFlowchartNode
+                node={node.branches.no.node}
+                activeStepNo={activeStepNo}
+                onSelectStep={onSelectStep}
+              />
+            </div>
+          </div>
+
+          {/* Main YES downward spine */}
+          <div className="flex flex-col items-start pl-1">
+            <div className="flex items-center gap-1.5 pb-1">
+              <span className="rounded-[2px] border border-[#22c55e]/40 bg-[#22c55e]/15 px-2 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-wider text-[#22c55e]">
+                {node.branches.yes.label ?? 'YES'} ▼
+              </span>
+            </div>
+          </div>
+          <div className="w-full">
+            <StaticFlowchartNode
+              node={node.branches.yes.node}
+              activeStepNo={activeStepNo}
+              onSelectStep={onSelectStep}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Balanced 2-Column Yes / No Branching Split */}
+      {node.branches && !isSideSpurSplit && (
+        <div className="flex w-full flex-col items-center">
+          <span className="h-3 w-px bg-[#52525b]" />
+          <div className="relative w-full">
+            <div
+              aria-hidden="true"
+              className="mx-auto hidden h-px w-1/2 bg-[#3f3f46] sm:block"
+            />
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {/* YES Branch */}
+              <div className="flex flex-col items-center">
+                <span className="h-2.5 w-px bg-[#22c55e]/70" />
+                <span className="rounded-[2px] border border-[#22c55e]/40 bg-[#22c55e]/15 px-2 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-wider text-[#22c55e]">
+                  {node.branches.yes.label ?? 'YES'}
+                </span>
+                <span className="text-[8px] leading-none text-[#22c55e]">▼</span>
+                <div className="mt-1 w-full">
+                  <StaticFlowchartNode
+                    node={node.branches.yes.node}
+                    activeStepNo={activeStepNo}
+                    onSelectStep={onSelectStep}
+                  />
+                </div>
+              </div>
+
+              {/* NO Branch */}
+              <div className="flex flex-col items-center">
+                <span className="h-2.5 w-px bg-[#f59e0b]/70" />
+                <span className="rounded-[2px] border border-[#f59e0b]/40 bg-[#f59e0b]/15 px-2 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-wider text-[#f59e0b]">
+                  {node.branches.no.label ?? 'NO'}
+                </span>
+                <span className="text-[8px] leading-none text-[#f59e0b]">▼</span>
+                <div className="mt-1 w-full">
+                  <StaticFlowchartNode
+                    node={node.branches.no.node}
+                    activeStepNo={activeStepNo}
+                    onSelectStep={onSelectStep}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function TroubleshootScenarioCard({
   scenario,
 }: {
   scenario: TroubleshootScenario;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const [viewMode, setViewMode] = useState<'network' | 'sequence'>('network');
   const [activeStepIdx, setActiveStepIdx] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [speed, setSpeed] = useState<PlaybackSpeed>(1);
@@ -183,9 +365,9 @@ function TroubleshootScenarioCard({
   const currentStep = scenario.steps[safeStepIdx];
   const currentBadge = BADGE_META[currentStep.badge];
 
-  // Continuous traveling packet animation (runs only while scenario is expanded)
+  // Continuous traveling packet animation (runs only while scenario is expanded in NETWORK view)
   useEffect(() => {
-    if (!expanded) return;
+    if (!expanded || viewMode !== 'network') return;
     let rafId = 0;
     let startTime: number | null = null;
     const durationMs = Math.round(2200 / speed);
@@ -202,11 +384,11 @@ function TroubleshootScenarioCard({
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [expanded, scenario.id, safeStepIdx, speed]);
+  }, [expanded, viewMode, scenario.id, safeStepIdx, speed]);
 
-  // Auto-advance timer when PLAY is active
+  // Auto-advance timer when PLAY is active in NETWORK view
   useEffect(() => {
-    if (!expanded || !isPlaying) return;
+    if (!expanded || viewMode !== 'network' || !isPlaying) return;
     const stepMs = Math.round(2600 / speed);
     const id = setInterval(() => {
       setActiveStepIdx((prev) => {
@@ -218,7 +400,7 @@ function TroubleshootScenarioCard({
       });
     }, stepMs);
     return () => clearInterval(id);
-  }, [expanded, isPlaying, speed, scenario.steps.length]);
+  }, [expanded, viewMode, isPlaying, speed, scenario.steps.length]);
 
   const activePathPoints = useMemo(() => {
     const ids =
@@ -355,12 +537,45 @@ function TroubleshootScenarioCard({
           id={`troubleshoot-body-${scenario.id}`}
           className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-stretch"
         >
-          {/* LEFT COLUMN (50%): ANIMATED HARDWARE DIAGRAM + PLAYBACK CONTROLS */}
-          <div className="lg:col-span-6 flex flex-col overflow-hidden rounded-[2px] border border-[#27272a] bg-[#18181b]">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#27272a] px-3.5 py-2">
-              <div className="inline-flex items-center gap-1.5 rounded-[2px] bg-[#f59e0b] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[#0d0d0f]">
-                <Network className="h-3.5 w-3.5" />
-                NETWORK
+          {/* LEFT COLUMN (50%): NETWORK ANIMATED DIAGRAM | SEQUENCE STATIC FLOWCHART */}
+          <div className="lg:col-span-6 flex flex-col overflow-hidden rounded-[2px] border border-[#27272a] bg-[#18181b] lg:max-h-[560px]">
+            <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 border-b border-[#27272a] px-3.5 py-2">
+              <div
+                role="tablist"
+                aria-label={`Scenario ${scenario.number} view mode`}
+                className="inline-flex rounded-[2px] border border-[#27272a] bg-[#0d0d0f]"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={viewMode === 'network'}
+                  onClick={() => setViewMode('network')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider transition ${
+                    viewMode === 'network'
+                      ? 'bg-[#f59e0b] text-[#0d0d0f]'
+                      : 'text-[#a1a1aa] hover:text-[#f4f4f5]'
+                  }`}
+                >
+                  <Network className="h-3.5 w-3.5" />
+                  NETWORK
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={viewMode === 'sequence'}
+                  onClick={() => {
+                    setIsPlaying(false);
+                    setViewMode('sequence');
+                  }}
+                  className={`inline-flex items-center gap-1.5 border-l border-[#27272a] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider transition ${
+                    viewMode === 'sequence'
+                      ? 'bg-[#f59e0b] text-[#0d0d0f]'
+                      : 'text-[#a1a1aa] hover:text-[#f4f4f5]'
+                  }`}
+                >
+                  <GitBranch className="h-3.5 w-3.5" />
+                  SEQUENCE
+                </button>
               </div>
 
               <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
@@ -379,8 +594,9 @@ function TroubleshootScenarioCard({
               </div>
             </div>
 
-            {/* Animation Canvas with Top-Left Live Overlay & Bottom-Right Controls */}
-            <div className="animation-box relative flex-1 bg-[#0d0d0f] pb-16">
+            {viewMode === 'network' ? (
+              /* NETWORK VIEW: Animated Hardware Canvas + Pinned Playback Controls */
+              <div className="animation-box relative flex-1 bg-[#0d0d0f] pb-16">
               {/* Top-Left Live Plain-English Overlay */}
               <div
                 aria-live="polite"
@@ -725,6 +941,31 @@ function TroubleshootScenarioCard({
                 </button>
               </div>
             </div>
+            ) : (
+              /* SEQUENCE VIEW: Clean Static Top-to-Bottom Troubleshooting Flowchart */
+              <div
+                data-testid={`troubleshoot-sequence-${scenario.id}`}
+                className="flex-1 overflow-y-auto bg-[#0d0d0f] p-3.5 max-h-[505px] lg:max-h-none"
+              >
+                <div className="mb-3 flex items-center justify-between gap-2 border-b border-[#27272a] pb-2 font-mono text-[10px] text-[#71717a]">
+                  <span className="uppercase tracking-wider text-[#a1a1aa]">
+                    Troubleshooting Flowchart
+                  </span>
+                  <span>Click any box to highlight step</span>
+                </div>
+                <StaticFlowchartNode
+                  node={scenario.sequenceFlow}
+                  activeStepNo={currentStep.no}
+                  onSelectStep={(stepNo) => {
+                    const idx = scenario.steps.findIndex((s) => s.no === stepNo);
+                    if (idx !== -1) {
+                      setIsPlaying(false);
+                      setActiveStepIdx(idx);
+                    }
+                  }}
+                />
+              </div>
+            )}
           </div>
 
           {/* RIGHT COLUMN (50%): TITLELESS NUMBERED STEPS (EACH WITH ▾ DROPDOWN) + BOTTOM COLLAPSIBLE DIAGNOSIS */}

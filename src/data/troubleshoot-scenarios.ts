@@ -43,6 +43,27 @@ export interface TroubleshootStepDef {
   pathNodeIds?: string[];
 }
 
+export interface SequenceFlowNode {
+  id: string;
+  /** Linked right-column step number (1-based) for click/highlight sync */
+  stepNo: number;
+  prompt: string;
+  detail?: string;
+  commands?: string[];
+  bullets?: string[];
+  next?: SequenceFlowNode;
+  branches?: {
+    no: {
+      label?: string;
+      node: SequenceFlowNode;
+    };
+    yes: {
+      label?: string;
+      node: SequenceFlowNode;
+    };
+  };
+}
+
 export interface TroubleshootScenario {
   id: string;
   number: number;
@@ -55,6 +76,7 @@ export interface TroubleshootScenario {
   nodes: TroubleshootNodeDef[];
   links: [string, string][];
   steps: TroubleshootStepDef[];
+  sequenceFlow: SequenceFlowNode;
 }
 
 export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
@@ -225,6 +247,90 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
         pathNodeIds: ['dhcp', 'r1', 'sw', 'pc'],
       },
     ],
+    sequenceFlow: {
+      id: 's1-f1',
+      stepNo: 1,
+      prompt: 'DHCP Enabled?',
+      detail: 'Open Command Prompt and check the active adapter.',
+      commands: ['ipconfig /all'],
+      branches: {
+        no: {
+          label: 'NO',
+          node: {
+            id: 's1-f2-no',
+            stepNo: 1,
+            prompt: 'Static IP Configured',
+            detail: 'Set adapter to obtain an IP address automatically.',
+            commands: ['netsh interface ip set address "Ethernet" dhcp'],
+          },
+        },
+        yes: {
+          label: 'YES',
+          node: {
+            id: 's1-f2-yes',
+            stepNo: 1,
+            prompt: 'IPv4 starts with 169.254.x.x (APIPA)?',
+            detail: 'Check whether Windows self-assigned an APIPA address.',
+            branches: {
+              yes: {
+                label: 'YES (APIPA)',
+                node: {
+                  id: 's1-f3-apipa',
+                  stepNo: 2,
+                  prompt: 'Release & Renew Lease',
+                  detail: 'Force a fresh DORA broadcast. Still fails?',
+                  commands: ['ipconfig /release', 'ipconfig /renew'],
+                  next: {
+                    id: 's1-f4-sw',
+                    stepNo: 3,
+                    prompt: 'Check Switch Port VLAN & Status',
+                    detail: 'Confirm port is up, not err-disabled, and in VLAN 10.',
+                    commands: ['show interfaces status', 'show vlan brief'],
+                    next: {
+                      id: 's1-f5-rtr',
+                      stepNo: 4,
+                      prompt: 'Check Router Relay Address',
+                      detail: 'Verify ip helper-address on client-facing L3 interface.',
+                      commands: [
+                        'show running-config interface g0/0',
+                        'ip helper-address 10.0.50.10',
+                      ],
+                      next: {
+                        id: 's1-f6-pool',
+                        stepNo: 5,
+                        prompt: 'Verify Routing & DHCP Pool',
+                        detail: 'Confirm reachability, free leases & binding.',
+                        commands: [
+                          'show ip route 10.0.50.10',
+                          'show ip dhcp pool',
+                          'show ip dhcp binding',
+                        ],
+                      },
+                    },
+                  },
+                },
+              },
+              no: {
+                label: 'NO (Valid Lease)',
+                node: {
+                  id: 's1-f3-nonapipa',
+                  stepNo: 1,
+                  prompt: 'Valid Lease Received (Not Missing Relay)',
+                  detail:
+                    'PC got an IP — isolate subnet/gateway, routing, DNS, or rogue server:',
+                  bullets: [
+                    'Subnet & Gateway: ping <default-gateway>',
+                    'External / Remote IP: ping 8.8.8.8 & show ip route',
+                    'DNS Resolution: nslookup google.com',
+                    'Rogue DHCP Check: compare server IP (10.0.50.10) & enable ip dhcp snooping',
+                  ],
+                },
+              },
+            },
+          },
+        },
+      },
+    },
   },
 
   // =========================================================================
@@ -317,6 +423,72 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
         pathNodeIds: ['pc1', 'sw1', 'sw2', 'pc2'],
       },
     ],
+    sequenceFlow: {
+      id: 's2-f1',
+      stepNo: 1,
+      prompt: 'Both Host Ports in Same Active Access VLAN?',
+      detail: 'Inspect VLAN database and port assignment on both switches.',
+      commands: ['show vlan brief', 'show interfaces status'],
+      branches: {
+        no: {
+          label: 'NO',
+          node: {
+            id: 's2-f2-no',
+            stepNo: 1,
+            prompt: 'Fix Access Port VLAN',
+            detail: 'Create VLAN and assign host port to matching access VLAN.',
+            commands: [
+              'vlan 10',
+              'switchport mode access',
+              'switchport access vlan 10',
+            ],
+          },
+        },
+        yes: {
+          label: 'YES',
+          node: {
+            id: 's2-f2-yes',
+            stepNo: 2,
+            prompt: 'Inter-Switch Uplink Active 802.1Q Trunk?',
+            detail: 'Confirm uplink G0/1 is trunking on both ends.',
+            commands: ['show interfaces trunk'],
+            branches: {
+              no: {
+                label: 'NO',
+                node: {
+                  id: 's2-f3-no',
+                  stepNo: 2,
+                  prompt: 'Force Static 802.1Q Trunk',
+                  detail: 'Enable unconditional trunking and disable DTP.',
+                  commands: [
+                    'interface g0/1',
+                    'switchport mode trunk',
+                    'switchport nonegotiate',
+                  ],
+                },
+              },
+              yes: {
+                label: 'YES',
+                node: {
+                  id: 's2-f3-yes',
+                  stepNo: 3,
+                  prompt: 'Check Allowed VLAN List & Native VLAN',
+                  detail: 'Ensure VLAN 10 is permitted and Native VLAN matches.',
+                  commands: ['switchport trunk allowed vlan add 10'],
+                  next: {
+                    id: 's2-f4-stp',
+                    stepNo: 4,
+                    prompt: 'Verify STP Forwarding & Retest Ping',
+                    detail: 'Confirm uplink is FWD on VLAN 10 and peer pings.',
+                    commands: ['show spanning-tree vlan 10', 'ping 192.168.10.12'],
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
   },
 
   // =========================================================================
@@ -414,6 +586,71 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
         pathNodeIds: ['r2', 'sw', 'r1'],
       },
     ],
+    sequenceFlow: {
+      id: 's3-f1',
+      stepNo: 1,
+      prompt: 'Interfaces UP/UP in Same IPv4 Subnet & Pinging?',
+      detail: 'Verify Layer 1–3 connectivity across the router link.',
+      commands: ['show ip interface brief', 'ping 10.0.12.2'],
+      branches: {
+        no: {
+          label: 'NO',
+          node: {
+            id: 's3-f2-no',
+            stepNo: 1,
+            prompt: 'Fix Interface State or Subnet Mask',
+            detail: 'Bring interface up and align IPv4 subnet mask.',
+            commands: ['ip address 10.0.12.1 255.255.255.252', 'no shutdown'],
+          },
+        },
+        yes: {
+          label: 'YES',
+          node: {
+            id: 's3-f2-yes',
+            stepNo: 2,
+            prompt: 'Same Area & Interface NOT Passive?',
+            detail: 'Check active routing interfaces and passive-interface list.',
+            commands: ['show ip ospf interface brief', 'show ip protocols'],
+            branches: {
+              no: {
+                label: 'NO',
+                node: {
+                  id: 's3-f3-no',
+                  stepNo: 2,
+                  prompt: 'Align Area & Remove Passive',
+                  detail: 'Allow Hello multicasts (224.0.0.5) on the link.',
+                  commands: ['no passive-interface g0/0', 'ip ospf 1 area 0'],
+                },
+              },
+              yes: {
+                label: 'YES',
+                node: {
+                  id: 's3-f3-yes',
+                  stepNo: 3,
+                  prompt: 'Match Timers, Auth & Network Type',
+                  detail: 'Align Hello/Dead intervals and authentication keys.',
+                  commands: [
+                    'show ip ospf interface g0/0',
+                    'ip ospf hello-interval 10 / dead-interval 40',
+                  ],
+                  next: {
+                    id: 's3-f4-mtu',
+                    stepNo: 4,
+                    prompt: 'Check MTU Parity & Unique Router ID',
+                    detail: 'Resolve EXSTART/EXCHANGE stalls and verify FULL.',
+                    commands: [
+                      'show ip ospf neighbor',
+                      'show interfaces g0/0 | include MTU',
+                      'show ip route ospf',
+                    ],
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
   },
 
   // =========================================================================
@@ -511,6 +748,71 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
         pathNodeIds: ['srv', 'r2', 'r1', 'pc'],
       },
     ],
+    sequenceFlow: {
+      id: 's4-f1',
+      stepNo: 1,
+      prompt: 'Route Exists for Remote Subnet (10.20.0.50)?',
+      detail: 'Inspect the local gateway router RIB.',
+      commands: ['show ip route', 'show ip route 10.20.0.50'],
+      branches: {
+        no: {
+          label: 'NO',
+          node: {
+            id: 's4-f2-no',
+            stepNo: 1,
+            prompt: 'Add Missing Route',
+            detail: 'Install static or default route to next-hop router.',
+            commands: ['ip route 10.20.0.0 255.255.255.0 10.0.12.2'],
+          },
+        },
+        yes: {
+          label: 'YES',
+          node: {
+            id: 's4-f2-yes',
+            stepNo: 2,
+            prompt: 'Next-Hop Reachable & Exit Interface UP/UP?',
+            detail: 'Verify next-hop IP responds and exit link is up.',
+            commands: ['show ip route static', 'ping 10.0.12.2'],
+            branches: {
+              no: {
+                label: 'NO',
+                node: {
+                  id: 's4-f3-no',
+                  stepNo: 2,
+                  prompt: 'Correct Next-Hop / Interface',
+                  detail: 'Replace mistyped next-hop IP or bring interface up.',
+                  commands: [
+                    'no ip route <net> <mask> <wrong-hop>',
+                    'ip route 10.20.0.0 255.255.255.0 10.0.12.2',
+                  ],
+                },
+              },
+              yes: {
+                label: 'YES',
+                node: {
+                  id: 's4-f3-yes',
+                  stepNo: 3,
+                  prompt: 'Trace Forward Path to Remote Hop',
+                  detail: 'Pinpoint whether forward or return traffic drops.',
+                  commands: ['traceroute 10.20.0.50'],
+                  next: {
+                    id: 's4-f4-ret',
+                    stepNo: 4,
+                    prompt: 'Verify Return Route on Remote Router',
+                    detail: 'Ensure remote router has route back to 192.168.1.0/24.',
+                    commands: [
+                      'show ip route 192.168.1.0',
+                      'ip route 192.168.1.0 255.255.255.0 10.0.12.1',
+                      'ping 10.20.0.50',
+                    ],
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
   },
 
   // =========================================================================
@@ -610,5 +912,75 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
         pathNodeIds: ['srv', 'isp', 'r1', 'pc'],
       },
     ],
+    sequenceFlow: {
+      id: 's5-f1',
+      stepNo: 1,
+      prompt: 'Inside (LAN) & Outside (WAN) Roles Assigned?',
+      detail: 'Confirm inside and outside roles are not missing or swapped.',
+      commands: ['show ip nat statistics'],
+      branches: {
+        no: {
+          label: 'NO',
+          node: {
+            id: 's5-f2-no',
+            stepNo: 1,
+            prompt: 'Fix Interface Roles',
+            detail: 'Mark LAN interface inside and WAN interface outside.',
+            commands: [
+              'int g0/0 → ip nat inside',
+              'int g0/1 → ip nat outside',
+            ],
+          },
+        },
+        yes: {
+          label: 'YES',
+          node: {
+            id: 's5-f2-yes',
+            stepNo: 2,
+            prompt: 'ACL Permits Inside Subnet with Overload?',
+            detail: 'Check matching ACL wildcard mask and PAT binding.',
+            commands: [
+              'show access-lists',
+              'show running-config | include ip nat',
+            ],
+            branches: {
+              no: {
+                label: 'NO',
+                node: {
+                  id: 's5-f3-no',
+                  stepNo: 2,
+                  prompt: 'Fix ACL & Overload Rule',
+                  detail: 'Permit inside subnet and bind overload to WAN.',
+                  commands: [
+                    'access-list 1 permit 192.168.1.0 0.0.0.255',
+                    'ip nat inside source list 1 interface g0/1 overload',
+                  ],
+                },
+              },
+              yes: {
+                label: 'YES',
+                node: {
+                  id: 's5-f3-yes',
+                  stepNo: 3,
+                  prompt: 'Inspect Live Translation Table',
+                  detail: 'Confirm Inside-Local → Inside-Global entries increment.',
+                  commands: ['show ip nat translations', 'show ip nat statistics'],
+                  next: {
+                    id: 's5-f4-wan',
+                    stepNo: 4,
+                    prompt: 'Verify WAN Default Route & External Ping',
+                    detail: 'Confirm 0.0.0.0/0 routes out WAN G0/1 to ISP.',
+                    commands: [
+                      'show ip route 0.0.0.0',
+                      'ping 203.0.113.10 source g0/1',
+                    ],
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
   },
 ];
