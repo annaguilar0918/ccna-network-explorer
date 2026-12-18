@@ -63,8 +63,8 @@ const CCNA_MODULE_META: Record<string, ModuleStudyMeta> = {
   'ccna-1/mod-02-basic-switch-end-device-config': {
     video: {
       title: 'CCNA 1 Module 2: Basic Switch and End Device Configuration',
-      url: 'https://youtu.be/PqCa7Rntpd0',
-      videoId: 'PqCa7Rntpd0',
+      url: 'https://youtu.be/M6JmGGZIHQE',
+      videoId: 'M6JmGGZIHQE',
     },
     checkpointTerms: [
       {
