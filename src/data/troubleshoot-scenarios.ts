@@ -1,49 +1,49 @@
-export type FlowchartNodeKind = 'decision' | 'action' | 'solved';
+import type { IsoNodeKind, StepBadgeType } from '@/data/protocol-explorer-data';
 
-export interface FlowchartNode {
+export interface TroubleshootNodeDef {
   id: string;
-  stepTag: string; // e.g., "STEP 1 · NODE A"
-  shortTitle: string; // Compact 2-line label for SVG node box
-  shortSub: string; // Compact sub-label inside SVG node box
-  title: string; // Full title in step inspector
-  kind: FlowchartNodeKind;
-  x: number; // Center X in 680x390 SVG viewBox
-  y: number; // Center Y in 680x390 SVG viewBox
-  explanation: string;
-  commands?: string[];
-  question?: string;
-  yesLabel?: string;
-  noLabel?: string;
-  yesNextId?: string;
-  noNextId?: string;
+  label: string;
+  ip: string;
+  kind: IsoNodeKind;
+  x: number; // SVG x in 780x405 canvas
+  y: number; // SVG y in 780x405 canvas
 }
 
-export interface FlowchartEdge {
-  from: string;
-  to: string;
-  branch: 'yes' | 'no';
-  label: string;
-  /** Optional intermediate elbow point for clean routing */
-  via?: { x: number; y: number };
+export interface TroubleshootStepDef {
+  no: number;
+  /** Short plain-English check/instruction shown on the row (NO spoiler title) */
+  instruction: string;
+  /** Plain-English live explanation shown in the top-left overlay on the diagram */
+  overlayText: string;
+  /** Commands revealed when the step's dropdown arrow is expanded */
+  commands: string[];
+  /** Detailed solution / Yes-No branching guidance revealed inside the step dropdown */
+  guidance: string;
+  badge: StepBadgeType;
+  tagTitle: string;
+  tagDetail: string;
+  fromNodeId: string;
+  toNodeId: string;
+  pathNodeIds?: string[];
 }
 
 export interface TroubleshootScenario {
   id: string;
   number: number;
-  /** Hidden until the learner clicks "Reveal diagnosis and fix" */
+  /** Hidden until the user expands the bottom Diagnosis & Fix dropdown */
   hiddenTitle: string;
   symptom: string;
   diagnosis: string;
   fix: string;
   verify: string;
-  startNodeId: string;
-  nodes: FlowchartNode[];
-  edges: FlowchartEdge[];
+  nodes: TroubleshootNodeDef[];
+  links: [string, string][];
+  steps: TroubleshootStepDef[];
 }
 
 export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
   // =========================================================================
-  // SCENARIO 1: DHCP RELAY FAILURE (Reference Standard Flow)
+  // SCENARIO 1 (Hidden title: DHCP relay failure)
   // =========================================================================
   {
     id: 'scenario-1',
@@ -51,193 +51,112 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     hiddenTitle: 'DHCP relay failure',
     symptom: 'PC in a remote subnet cannot obtain an IPv4 lease.',
     diagnosis:
-      'DHCP Discover packets are Layer 2 broadcasts (255.255.255.255) that routers drop by default. Because the client is on a remote subnet without a local DHCP server, the client-facing Layer 3 gateway interface is missing a valid DHCP relay (ip helper-address).',
-    fix: 'On the client-facing Layer 3 interface, configure ip helper-address with the actual DHCP server IP address, verify routing to the server, and ensure the matching DHCP pool has free leases.',
+      'DHCP Discover messages are Layer 2 broadcasts (255.255.255.255) that routers drop by default. Because the DHCP server sits on a remote subnet, the client-facing Layer 3 gateway interface is missing a valid ip helper-address.',
+    fix: 'On the client-facing Layer 3 interface (G0/0), configure ip helper-address <dhcp-server-ip>, verify routing to the server, and ensure the matching DHCP pool has free leases.',
     verify:
       'show running-config interface g0/0; show ip dhcp binding (on server); ipconfig /release && ipconfig /renew (on PC).',
-    startNodeId: 's1_dhcp',
     nodes: [
-      {
-        id: 's1_dhcp',
-        stepTag: 'STEP 1 · NODE A',
-        shortTitle: 'Is DHCP Enabled?',
-        shortSub: 'ipconfig /all',
-        title: 'Check if DHCP is Enabled on the Client',
-        kind: 'decision',
-        x: 110,
-        y: 72,
-        explanation:
-          'Open Command Prompt on the affected PC and run ipconfig /all. Inspect the active network adapter to confirm whether it is set to request an IPv4 lease automatically.',
-        commands: ['ipconfig /all'],
-        question: 'In the adapter output, is "DHCP Enabled" set to Yes?',
-        yesLabel: 'Yes — DHCP is Enabled',
-        noLabel: 'No — DHCP is Disabled',
-        yesNextId: 's1_apipa',
-        noNextId: 's1_enable_dhcp',
-      },
-      {
-        id: 's1_enable_dhcp',
-        stepTag: 'STEP 1 · FIX CLIENT',
-        shortTitle: 'Enable DHCP Client',
-        shortSub: 'Obtain IP auto',
-        title: 'Switch Adapter from Static IP to DHCP',
-        kind: 'action',
-        x: 345,
-        y: 72,
-        explanation:
-          'The adapter is using a static IP or misconfigured DHCP client, so it never broadcasts a DHCP Discover. Switch IPv4 settings to "Obtain an IP address automatically" (or run netsh) and re-check ipconfig /all.',
-        commands: [
-          'netsh interface ip set address "Ethernet" dhcp',
-          'ipconfig /all',
-        ],
-        question: 'Did enabling DHCP solve the problem and assign a valid IP?',
-        yesLabel: 'Yes — Case Solved',
-        noLabel: 'No — Still No Valid IP',
-        yesNextId: 's1_solved',
-        noNextId: 's1_apipa',
-      },
-      {
-        id: 's1_apipa',
-        stepTag: 'STEP 1 · NODE B',
-        shortTitle: '169.254.x.x IPv4?',
-        shortSub: 'Check for APIPA',
-        title: 'Check for an APIPA Address (169.254.x.x)',
-        kind: 'decision',
-        x: 110,
-        y: 196,
-        explanation:
-          'Inspect the IPv4 Address line from ipconfig /all. An address in 169.254.0.0/16 is an Automatic Private IP Address (APIPA) self-assigned by Windows when no DHCP server responded.',
-        commands: ['ipconfig /all | findstr /i "IPv4 DHCP"'],
-        question: 'Does the IPv4 address start with 169.254.x.x?',
-        yesLabel: 'Yes — 169.254.x.x (APIPA)',
-        noLabel: 'No — Different IPv4',
-        yesNextId: 's1_apipa_renew',
-        noNextId: 's1_non_apipa',
-      },
-      {
-        id: 's1_apipa_renew',
-        stepTag: 'STEP 1 · APIPA RENEW',
-        shortTitle: 'Release & Renew',
-        shortSub: 'Force fresh DORA',
-        title: 'APIPA Detected — Release & Renew the Lease',
-        kind: 'action',
-        x: 345,
-        y: 196,
-        explanation:
-          '169.254.x.x is an APIPA address, meaning the PC could not reach a DHCP server. Force a fresh DHCP Discover/Offer/Request/ACK exchange by releasing and renewing the lease.',
-        commands: ['ipconfig /release', 'ipconfig /renew'],
-        question: 'Did releasing and renewing the lease solve the problem?',
-        yesLabel: 'Yes — Case Solved',
-        noLabel: 'No — Advance to Step 2',
-        yesNextId: 's1_solved',
-        noNextId: 's1_step2_relay',
-      },
-      {
-        id: 's1_non_apipa',
-        stepTag: 'STEP 2 · SUBNET CHECK',
-        shortTitle: 'Subnet & Gateway?',
-        shortSub: 'ping / dhcp binding',
-        title: 'Verify Subnet, Default Gateway & DHCP Binding',
-        kind: 'decision',
-        x: 110,
-        y: 322,
-        explanation:
-          'Because the IP is not APIPA, verify whether it belongs to the expected VLAN subnet, confirm the Default Gateway matches the router interface, and test reachability with ping and show ip dhcp binding.',
-        commands: [
-          'ping <default-gateway-ip>',
-          'show ip dhcp binding',
-        ],
-        question:
-          'Is the IP in the right subnet AND can the PC ping its Default Gateway?',
-        yesLabel: 'Yes — Lease & GW Work',
-        noLabel: 'No — Wrong Subnet / Fail',
-        yesNextId: 's1_solved',
-        noNextId: 's1_step2_relay',
-      },
-      {
-        id: 's1_step2_relay',
-        stepTag: 'STEP 2 · NETWORK CHECK',
-        shortTitle: 'VLAN & Helper IP?',
-        shortSub: 'Switch + Router IOS',
-        title: 'Inspect Switch Port VLAN, Router Relay & DHCP Pool',
-        kind: 'decision',
-        x: 345,
-        y: 322,
-        explanation:
-          'Since the client still has no valid lease, move to the network infrastructure: confirm the switch port is in the right VLAN, verify ip helper-address on the client-facing router interface, and check routing + DHCP pool availability.',
-        commands: [
-          'show interfaces status',
-          'show running-config interface g0/0',
-          'show ip route',
-          'show ip dhcp pool',
-        ],
-        question:
-          'Is ip helper-address already set with the correct DHCP server IP on the client-facing L3 interface?',
-        yesLabel: 'Yes — Check Pool/Route',
-        noLabel: 'No — Missing Helper IP',
-        yesNextId: 's1_step2_fix',
-        noNextId: 's1_step2_fix',
-      },
-      {
-        id: 's1_step2_fix',
-        stepTag: 'STEP 2 · APPLY FIX',
-        shortTitle: 'Set Helper / Pool',
-        shortSub: 'ip helper-address',
-        title: 'Configure DHCP Relay & Verify Server Scope',
-        kind: 'action',
-        x: 575,
-        y: 322,
-        explanation:
-          'Configure ip helper-address <dhcp-server-ip> on the client-facing Layer 3 interface so the router forwards UDP 67/68 broadcasts as unicast to the DHCP server. Also ensure the server has a matching subnet pool and return route.',
-        commands: [
-          'interface g0/0',
-          ' ip helper-address <dhcp-server-ip>',
-          'show ip dhcp binding',
-        ],
-        question: 'After applying the fix and running ipconfig /renew, did the PC get a valid lease?',
-        yesLabel: 'Yes — Case Solved',
-        noLabel: 'No — Recheck from Step 1',
-        yesNextId: 's1_solved',
-        noNextId: 's1_dhcp',
-      },
-      {
-        id: 's1_solved',
-        stepTag: 'RESOLVED',
-        shortTitle: 'Case Solved',
-        shortSub: 'Lease Verified',
-        title: 'Client Obtained a Valid IPv4 Lease',
-        kind: 'solved',
-        x: 575,
-        y: 134,
-        explanation:
-          'Connectivity restored! The PC now holds a valid IPv4 lease in the correct subnet. Confirm the lease on the server with show ip dhcp binding and test gateway reachability.',
-        commands: ['ipconfig /all', 'ping <default-gateway-ip>'],
-      },
+      { id: 'pc', label: 'Remote PC', ip: '169.254.x.x', kind: 'client', x: 105, y: 275 },
+      { id: 'sw', label: 'Access Switch', ip: 'VLAN 10 · Fa0/1', kind: 'switch', x: 295, y: 230 },
+      { id: 'r1', label: 'Gateway R1', ip: 'G0/0 · 192.168.10.1', kind: 'router', x: 485, y: 225 },
+      { id: 'dhcp', label: 'DHCP Server', ip: '10.0.50.10', kind: 'server', x: 670, y: 265 },
     ],
-    edges: [
-      { from: 's1_dhcp', to: 's1_enable_dhcp', branch: 'no', label: 'NO' },
-      { from: 's1_dhcp', to: 's1_apipa', branch: 'yes', label: 'YES' },
-      { from: 's1_enable_dhcp', to: 's1_solved', branch: 'yes', label: 'YES' },
-      { from: 's1_enable_dhcp', to: 's1_apipa', branch: 'no', label: 'NO' },
-      { from: 's1_apipa', to: 's1_apipa_renew', branch: 'yes', label: 'YES' },
-      { from: 's1_apipa', to: 's1_non_apipa', branch: 'no', label: 'NO' },
-      { from: 's1_apipa_renew', to: 's1_solved', branch: 'yes', label: 'YES' },
-      { from: 's1_apipa_renew', to: 's1_step2_relay', branch: 'no', label: 'NO' },
+    links: [
+      ['pc', 'sw'],
+      ['sw', 'r1'],
+      ['r1', 'dhcp'],
+    ],
+    steps: [
       {
-        from: 's1_non_apipa',
-        to: 's1_solved',
-        branch: 'yes',
-        label: 'YES',
-        via: { x: 230, y: 262 },
+        no: 1,
+        instruction:
+          'Run ipconfig /all — check if DHCP is enabled and whether the IPv4 address starts with 169.254.x.x.',
+        overlayText:
+          'Checking the PC adapter with ipconfig /all to verify DHCP client status and look for a 169.254.x.x APIPA address.',
+        commands: ['ipconfig /all'],
+        guidance:
+          'If DHCP Enabled is No: switch the adapter to obtain an IP automatically (netsh interface ip set address "Ethernet" dhcp). If DHCP is Yes and IPv4 starts with 169.254.x.x, it is an APIPA address (no server reached) — move to Step 2. If it is NOT APIPA, verify the subnet mask and test ping to the default gateway.',
+        badge: 'dns',
+        tagTitle: 'CLIENT CHECK',
+        tagDetail: 'ipconfig /all',
+        fromNodeId: 'pc',
+        toNodeId: 'sw',
       },
-      { from: 's1_non_apipa', to: 's1_step2_relay', branch: 'no', label: 'NO' },
-      { from: 's1_step2_relay', to: 's1_step2_fix', branch: 'no', label: 'FIX' },
-      { from: 's1_step2_fix', to: 's1_solved', branch: 'yes', label: 'YES' },
+      {
+        no: 2,
+        instruction:
+          'If a 169.254.x.x (APIPA) address appears, release and renew the lease to force a fresh DORA broadcast.',
+        overlayText:
+          'The PC broadcasts a fresh DHCP Discover across the LAN, which reaches Gateway R1 and stops if relay is missing.',
+        commands: ['ipconfig /release', 'ipconfig /renew'],
+        guidance:
+          'APIPA (169.254.0.0/16) means the host never received a DHCP Offer. Releasing and renewing forces a new DHCP Discover broadcast. If this assigns a valid IP, the issue is solved; if it times out again, continue to Step 3 to inspect the switch and router.',
+        badge: 'request',
+        tagTitle: 'DHCP DISCOVER',
+        tagDetail: 'Broadcast 255.255.255.255',
+        fromNodeId: 'pc',
+        toNodeId: 'r1',
+        pathNodeIds: ['pc', 'sw', 'r1'],
+      },
+      {
+        no: 3,
+        instruction:
+          'Verify the switch access port is up, not err-disabled, and assigned to the intended client VLAN.',
+        overlayText:
+          'Inspecting the access switch port status and VLAN membership to confirm client frames reach the gateway.',
+        commands: ['show interfaces status', 'show vlan brief'],
+        guidance:
+          'If the port is shut, err-disabled, or in the wrong VLAN, the host cannot reach the Layer 3 gateway interface. Confirm Fa0/1 is connected in VLAN 10 (and that PortFast is enabled so DHCP does not time out during STP listening/learning).',
+        badge: 'tcp',
+        tagTitle: 'SWITCH PORT',
+        tagDetail: 'VLAN 10 · Connected',
+        fromNodeId: 'sw',
+        toNodeId: 'r1',
+      },
+      {
+        no: 4,
+        instruction:
+          'Inspect the client-facing Layer 3 router interface for a relay command forwarding broadcasts to the remote server.',
+        overlayText:
+          'Checking Gateway R1 G0/0 to see whether ip helper-address relays UDP 67/68 broadcasts as unicast to 10.0.50.10.',
+        commands: [
+          'show running-config interface g0/0',
+          'interface g0/0',
+          ' ip helper-address 10.0.50.10',
+        ],
+        guidance:
+          'Routers block Layer 2 broadcasts by default. If ip helper-address is missing or points to the wrong IP on G0/0, configure ip helper-address 10.0.50.10 so R1 converts the client broadcast into a unicast packet toward the DHCP server.',
+        badge: 'request',
+        tagTitle: 'UNICAST RELAY',
+        tagDetail: 'Helper → 10.0.50.10',
+        fromNodeId: 'r1',
+        toNodeId: 'dhcp',
+      },
+      {
+        no: 5,
+        instruction:
+          'Confirm routing to the server and verify an active matching address pool with available leases, then re-test.',
+        overlayText:
+          'Server 10.0.50.10 checks its matching pool and returns the DHCP Offer/ACK back through R1 to the remote PC.',
+        commands: [
+          'show ip route 10.0.50.10',
+          'show ip dhcp pool',
+          'show ip dhcp binding',
+        ],
+        guidance:
+          'Ensure R1 can reach 10.0.50.10, the server has a route back to 192.168.10.0/24, and the pool is not exhausted. Run ipconfig /renew on the PC and confirm the new lease appears in show ip dhcp binding.',
+        badge: 'response',
+        tagTitle: 'LEASE COMMITTED',
+        tagDetail: 'Offer / ACK Returned',
+        fromNodeId: 'dhcp',
+        toNodeId: 'pc',
+        pathNodeIds: ['dhcp', 'r1', 'sw', 'pc'],
+      },
     ],
   },
 
   // =========================================================================
-  // SCENARIO 2: VLAN TRUNK MISMATCH
+  // SCENARIO 2 (Hidden title: VLAN trunk mismatch)
   // =========================================================================
   {
     id: 'scenario-2',
@@ -245,189 +164,91 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     hiddenTitle: 'VLAN trunk mismatch',
     symptom: 'Same-VLAN hosts on different switches cannot communicate.',
     diagnosis:
-      'Frames tagged for the hosts\' VLAN are being dropped between switches because either the access port VLAN assignment is wrong, the inter-switch link is not trunking, or the VLAN is missing from the trunk\'s allowed VLAN list.',
-    fix: 'Assign both host ports to the correct access VLAN, ensure the inter-switch uplink is an operational 802.1Q trunk, and add the missing VLAN to switchport trunk allowed vlan on both switches.',
+      'Frames for the hosts\' VLAN are being dropped between switches because an access port is assigned to the wrong VLAN, the inter-switch link is not trunking, or the VLAN is omitted from the trunk\'s allowed VLAN list.',
+    fix: 'Assign both host ports to the correct access VLAN, ensure the uplink is an operational 802.1Q trunk, and permit the VLAN using switchport trunk allowed vlan add <id> on both switches.',
     verify: 'show vlan brief; show interfaces trunk; show spanning-tree vlan <id>; ping <peer-ip>.',
-    startNodeId: 's2_access',
     nodes: [
+      { id: 'pc1', label: 'Host A', ip: '192.168.10.11', kind: 'client', x: 105, y: 275 },
+      { id: 'sw1', label: 'Switch A', ip: 'Fa0/1 · G0/1', kind: 'switch', x: 295, y: 230 },
+      { id: 'sw2', label: 'Switch B', ip: 'G0/1 · Fa0/2', kind: 'switch', x: 490, y: 230 },
+      { id: 'pc2', label: 'Host B', ip: '192.168.10.12', kind: 'client', x: 670, y: 270 },
+    ],
+    links: [
+      ['pc1', 'sw1'],
+      ['sw1', 'sw2'],
+      ['sw2', 'pc2'],
+    ],
+    steps: [
       {
-        id: 's2_access',
-        stepTag: 'STEP 1 · NODE A',
-        shortTitle: 'Same Access VLAN?',
-        shortSub: 'show vlan brief',
-        title: 'Verify Access Port VLAN Assignment on Both Switches',
-        kind: 'decision',
-        x: 110,
-        y: 72,
-        explanation:
-          'Check both switches to ensure the VLAN exists in the local VLAN database and each host port is assigned to the exact same access VLAN.',
+        no: 1,
+        instruction:
+          'Verify both host ports are UP and assigned to the exact same active VLAN in each switch\'s local VLAN database.',
+        overlayText:
+          'Checking Switch A and Switch B access ports to confirm both hosts sit in the same active VLAN.',
         commands: ['show vlan brief', 'show interfaces status'],
-        question: 'Are both host ports UP and assigned to the same active VLAN?',
-        yesLabel: 'Yes — Ports Match',
-        noLabel: 'No — Wrong/Missing VLAN',
-        yesNextId: 's2_trunk',
-        noNextId: 's2_fix_access',
+        guidance:
+          'If the VLAN does not exist locally or a host port is still in default VLAN 1, create the VLAN and run switchport mode access + switchport access vlan 10. If both access ports match, proceed to Step 2.',
+        badge: 'dns',
+        tagTitle: 'ACCESS PORTS',
+        tagDetail: 'Verify VLAN 10',
+        fromNodeId: 'pc1',
+        toNodeId: 'sw1',
       },
       {
-        id: 's2_fix_access',
-        stepTag: 'STEP 1 · FIX ACCESS',
-        shortTitle: 'Assign Access VLAN',
-        shortSub: 'switchport access',
-        title: 'Create VLAN & Fix Access Port Membership',
-        kind: 'action',
-        x: 345,
-        y: 72,
-        explanation:
-          'Create the VLAN if missing and assign the host-facing port explicitly as an access port in that VLAN, then re-test ping.',
-        commands: [
-          'vlan 10',
-          'interface fa0/1',
-          ' switchport mode access',
-          ' switchport access vlan 10',
-        ],
-        question: 'Did fixing the access port VLAN restore host-to-host ping?',
-        yesLabel: 'Yes — Case Solved',
-        noLabel: 'No — Check Trunk Link',
-        yesNextId: 's2_solved',
-        noNextId: 's2_trunk',
-      },
-      {
-        id: 's2_trunk',
-        stepTag: 'STEP 1 · NODE B',
-        shortTitle: 'Active 802.1Q Trunk?',
-        shortSub: 'show int trunk',
-        title: 'Verify Inter-Switch Link Is Trunking',
-        kind: 'decision',
-        x: 110,
-        y: 196,
-        explanation:
-          'Run show interfaces trunk on both switches. If one side is stuck in Dynamic Auto or Access mode, the inter-switch link will not carry tagged VLAN traffic.',
+        no: 2,
+        instruction:
+          'Check whether the inter-switch uplink appears as an active 802.1Q trunk on both switches.',
+        overlayText:
+          'Inspecting the inter-switch uplink G0/1 between Switch A and Switch B for operational 802.1Q trunking.',
         commands: ['show interfaces trunk', 'show interfaces g0/1 switchport'],
-        question: 'Does the inter-switch uplink appear as an active 802.1Q trunk on BOTH switches?',
-        yesLabel: 'Yes — Trunk Active',
-        noLabel: 'No — Not Trunking',
-        yesNextId: 's2_allowed',
-        noNextId: 's2_fix_trunk',
+        guidance:
+          'If both sides are set to Dynamic Auto (or one side is forced to Access), no trunk forms. Configure switchport mode trunk and switchport nonegotiate on both uplink ports.',
+        badge: 'request',
+        tagTitle: '802.1Q TRUNK',
+        tagDetail: 'Check Link Mode',
+        fromNodeId: 'sw1',
+        toNodeId: 'sw2',
       },
       {
-        id: 's2_fix_trunk',
-        stepTag: 'STEP 1 · FIX TRUNK',
-        shortTitle: 'Enable 802.1Q Trunk',
-        shortSub: 'mode trunk',
-        title: 'Force Static 802.1Q Trunking on Uplink',
-        kind: 'action',
-        x: 345,
-        y: 196,
-        explanation:
-          'Configure both ends of the inter-switch uplink as unconditional 802.1Q trunks and match the Native VLAN.',
+        no: 3,
+        instruction:
+          'Inspect the Allowed VLAN list and Native VLAN on both ends of the inter-switch link.',
+        overlayText:
+          'Verifying VLAN 10 is permitted in the allowed VLAN list and that both switches share the same Native VLAN.',
         commands: [
-          'interface g0/1',
-          ' switchport mode trunk',
-          ' switchport nonegotiate',
-        ],
-        question: 'Did enabling the trunk solve the problem?',
-        yesLabel: 'Yes — Case Solved',
-        noLabel: 'No — Advance to Step 2',
-        yesNextId: 's2_solved',
-        noNextId: 's2_allowed',
-      },
-      {
-        id: 's2_allowed',
-        stepTag: 'STEP 2 · ALLOWED LIST',
-        shortTitle: 'VLAN Allowed?',
-        shortSub: 'Allowed & active',
-        title: 'Check Allowed VLAN List on Trunk Ports',
-        kind: 'decision',
-        x: 110,
-        y: 322,
-        explanation:
-          'In show interfaces trunk, inspect the "Vlans allowed on trunk" and "Vlans in spanning tree forwarding state" tables on both switches.',
-        commands: ['show interfaces trunk'],
-        question: 'Is the hosts\' VLAN listed as Allowed AND Active on both ends of the trunk?',
-        yesLabel: 'Yes — Check STP State',
-        noLabel: 'No — Pruned / Missing',
-        yesNextId: 's2_stp',
-        noNextId: 's2_fix_allowed',
-      },
-      {
-        id: 's2_stp',
-        stepTag: 'STEP 2 · STP CHECK',
-        shortTitle: 'STP Forwarding?',
-        shortSub: 'show spanning-tree',
-        title: 'Inspect Spanning Tree & Native VLAN Status',
-        kind: 'decision',
-        x: 345,
-        y: 322,
-        explanation:
-          'Confirm STP has not placed the trunk in Blocking/Broken state (for example due to a Native VLAN mismatch or BPDU Guard err-disable).',
-        commands: ['show spanning-tree vlan 10', 'show interfaces status err-disabled'],
-        question: 'Is the trunk port in STP FWD state with matching Native VLAN on both sides?',
-        yesLabel: 'Yes — L2 Path Verified',
-        noLabel: 'No — STP / Native Fix',
-        yesNextId: 's2_solved',
-        noNextId: 's2_fix_allowed',
-      },
-      {
-        id: 's2_fix_allowed',
-        stepTag: 'STEP 2 · APPLY FIX',
-        shortTitle: 'Fix Trunk VLANs',
-        shortSub: 'allowed vlan add',
-        title: 'Permit VLAN on Trunk & Align Native VLAN',
-        kind: 'action',
-        x: 575,
-        y: 322,
-        explanation:
-          'Use the "add" keyword (never omit it, or you will overwrite existing VLANs!) to permit the missing VLAN across the trunk and align the Native VLAN.',
-        commands: [
+          'show interfaces trunk',
           'interface g0/1',
           ' switchport trunk allowed vlan add 10',
-          ' switchport trunk native vlan 99',
         ],
-        question: 'Did the hosts successfully ping each other across switches?',
-        yesLabel: 'Yes — Case Solved',
-        noLabel: 'No — Recheck from Step 1',
-        yesNextId: 's2_solved',
-        noNextId: 's2_access',
+        guidance:
+          'If VLAN 10 is missing from "Vlans allowed on trunk", tagged frames are dropped at the uplink. Always use the "add" keyword (switchport trunk allowed vlan add 10) so you do not overwrite existing VLANs.',
+        badge: 'tcp',
+        tagTitle: 'ALLOWED VLANS',
+        tagDetail: 'VID 10 + Native Match',
+        fromNodeId: 'sw2',
+        toNodeId: 'sw1',
       },
       {
-        id: 's2_solved',
-        stepTag: 'RESOLVED',
-        shortTitle: 'Case Solved',
-        shortSub: 'L2 Trunk Verified',
-        title: 'Inter-Switch Same-VLAN Connectivity Restored',
-        kind: 'solved',
-        x: 575,
-        y: 134,
-        explanation:
-          'Both access ports and the 802.1Q trunk now forward the VLAN end-to-end. Verify with show interfaces trunk and a clean peer ping.',
-        commands: ['show interfaces trunk', 'ping <peer-ip>'],
+        no: 4,
+        instruction:
+          'Confirm Spanning Tree is forwarding on the uplink for this VLAN and verify host-to-host ping.',
+        overlayText:
+          'Frames now cross Switch A, traverse the 802.1Q trunk in STP Forwarding state, and reach Host B.',
+        commands: ['show spanning-tree vlan 10', 'ping 192.168.10.12'],
+        guidance:
+          'Check that the trunk port is in FWD (not BLK/BKN) state for VLAN 10. Once verified, ping between Host A and Host B to confirm end-to-end Layer 2 connectivity.',
+        badge: 'response',
+        tagTitle: 'L2 FORWARDING',
+        tagDetail: 'Ping 192.168.10.12 OK',
+        fromNodeId: 'pc1',
+        toNodeId: 'pc2',
+        pathNodeIds: ['pc1', 'sw1', 'sw2', 'pc2'],
       },
-    ],
-    edges: [
-      { from: 's2_access', to: 's2_fix_access', branch: 'no', label: 'NO' },
-      { from: 's2_access', to: 's2_trunk', branch: 'yes', label: 'YES' },
-      { from: 's2_fix_access', to: 's2_solved', branch: 'yes', label: 'YES' },
-      { from: 's2_fix_access', to: 's2_trunk', branch: 'no', label: 'NO' },
-      { from: 's2_trunk', to: 's2_fix_trunk', branch: 'no', label: 'NO' },
-      { from: 's2_trunk', to: 's2_allowed', branch: 'yes', label: 'YES' },
-      { from: 's2_fix_trunk', to: 's2_solved', branch: 'yes', label: 'YES' },
-      { from: 's2_fix_trunk', to: 's2_allowed', branch: 'no', label: 'NO' },
-      { from: 's2_allowed', to: 's2_stp', branch: 'yes', label: 'YES' },
-      {
-        from: 's2_allowed',
-        to: 's2_fix_allowed',
-        branch: 'no',
-        label: 'NO',
-        via: { x: 345, y: 374 },
-      },
-      { from: 's2_stp', to: 's2_solved', branch: 'yes', label: 'YES' },
-      { from: 's2_stp', to: 's2_fix_allowed', branch: 'no', label: 'NO' },
-      { from: 's2_fix_allowed', to: 's2_solved', branch: 'yes', label: 'YES' },
     ],
   },
 
   // =========================================================================
-  // SCENARIO 3: OSPF ADJACENCY FAILURE
+  // SCENARIO 3 (Hidden title: OSPF adjacency failure)
   // =========================================================================
   {
     id: 'scenario-3',
@@ -435,193 +256,96 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     hiddenTitle: 'OSPF adjacency failure',
     symptom: 'Two directly connected routers do not become neighbors.',
     diagnosis:
-      'OSPF routers only form FULL adjacency when Layer 3 subnet/mask, Area ID, Hello/Dead timers, Authentication, Network Type, and MTU match, the interface is not passive, and Router IDs are unique.',
-    fix: 'Correct the specific mismatched OSPF parameter on the affected interface or router process; avoid resetting the entire OSPF process unnecessarily.',
+      'OSPF routers require matching IPv4 subnet/mask, Area ID, Hello/Dead timers, Authentication, Network Type, and MTU, non-passive interfaces, and unique Router IDs before forming FULL adjacency.',
+    fix: 'Correct the specific mismatched OSPF parameter on the affected interface or process; do not reset the entire routing process unnecessarily.',
     verify: 'show ip ospf neighbor; show ip ospf interface brief; show ip route ospf.',
-    startNodeId: 's3_l3',
     nodes: [
+      { id: 'r1', label: 'Router R1', ip: 'G0/0 · 10.0.12.1/30', kind: 'router', x: 145, y: 265 },
+      { id: 'sw', label: 'Interconnect', ip: '224.0.0.5 Multicast', kind: 'switch', x: 385, y: 225 },
+      { id: 'r2', label: 'Router R2', ip: 'G0/0 · 10.0.12.2/30', kind: 'router', x: 630, y: 250 },
+    ],
+    links: [
+      ['r1', 'sw'],
+      ['sw', 'r2'],
+    ],
+    steps: [
       {
-        id: 's3_l3',
-        stepTag: 'STEP 1 · NODE A',
-        shortTitle: 'Same IP Subnet?',
-        shortSub: 'show ip int br',
-        title: 'Verify Layer 1–3 Interface & Subnet Match',
-        kind: 'decision',
-        x: 110,
-        y: 72,
-        explanation:
-          'Check both routers to verify the interconnecting link is UP/UP, uses the exact same IPv4 subnet and subnet mask, and passes direct ping.',
-        commands: ['show ip interface brief', 'ping <neighbor-ip>'],
-        question: 'Are both interfaces UP/UP in the exact same subnet and able to ping?',
-        yesLabel: 'Yes — L3 Reachable',
-        noLabel: 'No — Subnet / Link Down',
-        yesNextId: 's3_ospf_if',
-        noNextId: 's3_fix_l3',
+        no: 1,
+        instruction:
+          'Confirm both router interfaces are UP/UP, share the exact same IPv4 subnet mask, and pass direct ping.',
+        overlayText:
+          'Testing Layer 1–3 connectivity between Router R1 (10.0.12.1) and Router R2 (10.0.12.2).',
+        commands: ['show ip interface brief', 'ping 10.0.12.2'],
+        guidance:
+          'If either interface is administratively down or configured with a mismatched subnet mask (e.g. /30 vs /24), OSPF Hellos will be ignored. Fix the interface state or mask first before checking routing settings.',
+        badge: 'tcp',
+        tagTitle: 'L3 REACHABILITY',
+        tagDetail: '10.0.12.1 ↔ .2 /30',
+        fromNodeId: 'r1',
+        toNodeId: 'r2',
+        pathNodeIds: ['r1', 'sw', 'r2'],
       },
       {
-        id: 's3_fix_l3',
-        stepTag: 'STEP 1 · FIX L3',
-        shortTitle: 'Fix IP / Interface',
-        shortSub: 'no shut / mask',
-        title: 'Correct Interface State or IPv4 Mask',
-        kind: 'action',
-        x: 345,
-        y: 72,
-        explanation:
-          'Bring the interface up with no shutdown and align the IPv4 subnet mask on both routers, then check show ip ospf neighbor.',
-        commands: [
-          'interface g0/0',
-          ' ip address 10.0.12.1 255.255.255.252',
-          ' no shutdown',
-        ],
-        question: 'Did the routers form a FULL OSPF neighbor adjacency?',
-        yesLabel: 'Yes — Case Solved',
-        noLabel: 'No — Check OSPF Config',
-        yesNextId: 's3_solved',
-        noNextId: 's3_ospf_if',
-      },
-      {
-        id: 's3_ospf_if',
-        stepTag: 'STEP 1 · NODE B',
-        shortTitle: 'Area & Passive OK?',
-        shortSub: 'show ip ospf int',
-        title: 'Verify Area ID & Passive Interface Settings',
-        kind: 'decision',
-        x: 110,
-        y: 196,
-        explanation:
-          'Confirm OSPF is active on the link, both routers assign the link to the exact same Area (e.g. Area 0), and neither side has passive-interface blocking Hellos.',
+        no: 2,
+        instruction:
+          'Verify the routing process is active on both interfaces in the same Area and neither link is set to passive.',
+        overlayText:
+          'Checking whether R1 and R2 both send Hello packets on G0/0 inside the same Area without passive-interface blocking them.',
         commands: ['show ip ospf interface brief', 'show ip protocols'],
-        question: 'Is OSPF active on both ends in the SAME Area and NOT passive?',
-        yesLabel: 'Yes — Area Active',
-        noLabel: 'No — Area / Passive Issue',
-        yesNextId: 's3_timers',
-        noNextId: 's3_fix_area',
+        guidance:
+          'If an interface is missing from show ip ospf interface brief, fix its network/area statement. If passive-interface is enabled on G0/0, remove it with no passive-interface g0/0 so Hello multicasts (224.0.0.5) are transmitted.',
+        badge: 'dns',
+        tagTitle: 'AREA & PASSIVE',
+        tagDetail: 'Area 0 · 224.0.0.5',
+        fromNodeId: 'r1',
+        toNodeId: 'sw',
       },
       {
-        id: 's3_fix_area',
-        stepTag: 'STEP 1 · FIX AREA',
-        shortTitle: 'Align Area / Passive',
-        shortSub: 'no passive-interface',
-        title: 'Match OSPF Area & Enable Hellos on Link',
-        kind: 'action',
-        x: 345,
-        y: 196,
-        explanation:
-          'Remove passive-interface from the neighbor link and ensure both routers place the interface into the same OSPF Area.',
+        no: 3,
+        instruction:
+          'Compare Hello/Dead intervals, Network Type, and Authentication parameters side-by-side on both peers.',
+        overlayText:
+          'Comparing interface timers, authentication keys, and network types between R1 and R2.',
         commands: [
-          'router ospf 1',
-          ' no passive-interface g0/0',
-          'interface g0/0',
-          ' ip ospf 1 area 0',
-        ],
-        question: 'Did fixing the Area / passive interface establish FULL adjacency?',
-        yesLabel: 'Yes — Case Solved',
-        noLabel: 'No — Advance to Step 2',
-        yesNextId: 's3_solved',
-        noNextId: 's3_timers',
-      },
-      {
-        id: 's3_timers',
-        stepTag: 'STEP 2 · TIMERS & AUTH',
-        shortTitle: 'Timers & Auth Match?',
-        shortSub: 'Hello / Dead / Key',
-        title: 'Inspect Hello/Dead Timers, Auth & Network Type',
-        kind: 'decision',
-        x: 110,
-        y: 322,
-        explanation:
-          'Compare show ip ospf interface g0/0 on both routers. Mismatched Hello/Dead intervals, authentication keys, or stub flags prevent neighbors from passing Init/2-Way.',
-        commands: ['show ip ospf interface g0/0'],
-        question: 'Do Hello/Dead timers, Authentication, and Network Type match on both peers?',
-        yesLabel: 'Yes — Check MTU / RID',
-        noLabel: 'No — Parameter Mismatch',
-        yesNextId: 's3_mtu',
-        noNextId: 's3_fix_mismatch',
-      },
-      {
-        id: 's3_mtu',
-        stepTag: 'STEP 2 · MTU / RID',
-        shortTitle: 'Stuck in EXSTART?',
-        shortSub: 'MTU or Dup RID',
-        title: 'Check for MTU Mismatch or Duplicate Router ID',
-        kind: 'decision',
-        x: 345,
-        y: 322,
-        explanation:
-          'Neighbors stuck in EXSTART/EXCHANGE usually indicate mismatched interface MTU values. Also verify each router has a unique OSPF Router ID.',
-        commands: [
-          'show ip ospf neighbor',
-          'show interfaces g0/0 | include MTU',
-        ],
-        question: 'Is there an MTU mismatch or duplicate OSPF Router ID?',
-        yesLabel: 'Yes — Fix Mismatch',
-        noLabel: 'No — Adjacency Healthy',
-        yesNextId: 's3_fix_mismatch',
-        noNextId: 's3_solved',
-      },
-      {
-        id: 's3_fix_mismatch',
-        stepTag: 'STEP 2 · APPLY FIX',
-        shortTitle: 'Correct Mismatch',
-        shortSub: 'Timers / MTU / Auth',
-        title: 'Correct the Specific OSPF Mismatch',
-        kind: 'action',
-        x: 575,
-        y: 322,
-        explanation:
-          'Match the Hello/Dead timers, authentication key, or MTU on the affected interface so both routers converge to FULL without disrupting unrelated adjacencies.',
-        commands: [
+          'show ip ospf interface g0/0',
           'interface g0/0',
           ' ip ospf hello-interval 10',
           ' ip ospf dead-interval 40',
-          'show ip ospf neighbor',
         ],
-        question: 'Does show ip ospf neighbor now show FULL state?',
-        yesLabel: 'Yes — Case Solved',
-        noLabel: 'No — Recheck from Step 1',
-        yesNextId: 's3_solved',
-        noNextId: 's3_l3',
+        guidance:
+          'Even a single mismatch in Hello/Dead timers or authentication keys drops incoming Hellos silently. Align the mismatched parameter directly on the interface without clearing unrelated OSPF neighbors.',
+        badge: 'request',
+        tagTitle: 'TIMERS & AUTH',
+        tagDetail: 'Hello 10s / Dead 40s',
+        fromNodeId: 'r1',
+        toNodeId: 'r2',
+        pathNodeIds: ['r1', 'sw', 'r2'],
       },
       {
-        id: 's3_solved',
-        stepTag: 'RESOLVED',
-        shortTitle: 'Case Solved',
-        shortSub: 'OSPF FULL State',
-        title: 'OSPF Adjacency Converged to FULL',
-        kind: 'solved',
-        x: 575,
-        y: 134,
-        explanation:
-          'Both routers have formed a FULL OSPF adjacency and synchronized their LSDBs. Verify learned routes with show ip route ospf.',
-        commands: ['show ip ospf neighbor', 'show ip route ospf'],
+        no: 4,
+        instruction:
+          'Check for EXSTART/EXCHANGE MTU mismatches or duplicate Router IDs, then verify FULL adjacency and routes.',
+        overlayText:
+          'Verifying MTU parity and unique Router IDs so R1 and R2 reach FULL adjacency and install OSPF routes.',
+        commands: [
+          'show ip ospf neighbor',
+          'show interfaces g0/0 | include MTU',
+          'show ip route ospf',
+        ],
+        guidance:
+          'Peers stuck in EXSTART/EXCHANGE usually have mismatched interface MTUs. Confirm both interfaces match (1500 bytes), ensure Router IDs are unique, and verify FULL state in show ip ospf neighbor.',
+        badge: 'response',
+        tagTitle: 'FULL ADJACENCY',
+        tagDetail: 'LSDB Synced · Routes OK',
+        fromNodeId: 'r2',
+        toNodeId: 'r1',
+        pathNodeIds: ['r2', 'sw', 'r1'],
       },
-    ],
-    edges: [
-      { from: 's3_l3', to: 's3_fix_l3', branch: 'no', label: 'NO' },
-      { from: 's3_l3', to: 's3_ospf_if', branch: 'yes', label: 'YES' },
-      { from: 's3_fix_l3', to: 's3_solved', branch: 'yes', label: 'YES' },
-      { from: 's3_fix_l3', to: 's3_ospf_if', branch: 'no', label: 'NO' },
-      { from: 's3_ospf_if', to: 's3_fix_area', branch: 'no', label: 'NO' },
-      { from: 's3_ospf_if', to: 's3_timers', branch: 'yes', label: 'YES' },
-      { from: 's3_fix_area', to: 's3_solved', branch: 'yes', label: 'YES' },
-      { from: 's3_fix_area', to: 's3_timers', branch: 'no', label: 'NO' },
-      { from: 's3_timers', to: 's3_mtu', branch: 'yes', label: 'YES' },
-      {
-        from: 's3_timers',
-        to: 's3_fix_mismatch',
-        branch: 'no',
-        label: 'NO',
-        via: { x: 345, y: 374 },
-      },
-      { from: 's3_mtu', to: 's3_fix_mismatch', branch: 'yes', label: 'YES' },
-      { from: 's3_mtu', to: 's3_solved', branch: 'no', label: 'NO' },
-      { from: 's3_fix_mismatch', to: 's3_solved', branch: 'yes', label: 'YES' },
     ],
   },
 
   // =========================================================================
-  // SCENARIO 4: STATIC ROUTE FAILURE
+  // SCENARIO 4 (Hidden title: Static route failure)
   // =========================================================================
   {
     id: 'scenario-4',
@@ -629,190 +353,96 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     hiddenTitle: 'Static route failure',
     symptom: 'Local gateway responds but remote network is unreachable.',
     diagnosis:
-      'The local router either lacks a valid static/default route for the destination prefix, points to an unreachable or mistyped next-hop IP, or the remote router lacks a return route back to the source subnet.',
-    fix: 'Correct the destination prefix/mask or reachable next-hop IP on the local router, and ensure every router along the path has a matching return route.',
+      'Either the local router lacks a matching static/default route, points to an unreachable or mistyped next-hop IP, or the remote router lacks a return route back to the source subnet.',
+    fix: 'Correct the destination prefix/mask or reachable next-hop IP on the local router, and verify every router along the path has a matching return route.',
     verify: 'show ip route; show ip route static; ping <remote-ip>; traceroute <remote-ip>.',
-    startNodeId: 's4_route',
     nodes: [
+      { id: 'pc', label: 'Local Host', ip: '192.168.1.10', kind: 'client', x: 105, y: 275 },
+      { id: 'r1', label: 'Local R1', ip: '192.168.1.1', kind: 'router', x: 300, y: 230 },
+      { id: 'r2', label: 'Remote R2', ip: '10.0.12.2', kind: 'router', x: 495, y: 230 },
+      { id: 'srv', label: 'Remote Server', ip: '10.20.0.50', kind: 'server', x: 670, y: 270 },
+    ],
+    links: [
+      ['pc', 'r1'],
+      ['r1', 'r2'],
+      ['r2', 'srv'],
+    ],
+    steps: [
       {
-        id: 's4_route',
-        stepTag: 'STEP 1 · NODE A',
-        shortTitle: 'Route Exists?',
-        shortSub: 'show ip route',
-        title: 'Inspect the Local Router Routing Table',
-        kind: 'decision',
-        x: 110,
-        y: 72,
-        explanation:
-          'Run show ip route on the local gateway router and verify whether an entry exists matching the remote destination network (or a default 0.0.0.0/0 route).',
-        commands: ['show ip route', 'show ip route <remote-ip>'],
-        question: 'Does the routing table contain a matching route for the remote network?',
-        yesLabel: 'Yes — Route Present',
-        noLabel: 'No — Missing Route',
-        yesNextId: 's4_nexthop',
-        noNextId: 's4_fix_route',
+        no: 1,
+        instruction:
+          'Inspect the local router\'s routing table to confirm a matching route exists for the remote destination subnet.',
+        overlayText:
+          'Checking Local R1\'s routing table to see whether it knows how to forward packets toward 10.20.0.50.',
+        commands: ['show ip route', 'show ip route 10.20.0.50'],
+        guidance:
+          'If no route (and no 0.0.0.0/0 default route) matches 10.20.0.50, R1 drops the packet and returns ICMP Destination Unreachable. Add ip route 10.20.0.0 255.255.255.0 10.0.12.2.',
+        badge: 'dns',
+        tagTitle: 'RIB LOOKUP',
+        tagDetail: 'show ip route',
+        fromNodeId: 'pc',
+        toNodeId: 'r1',
       },
       {
-        id: 's4_fix_route',
-        stepTag: 'STEP 1 · ADD ROUTE',
-        shortTitle: 'Add Static Route',
-        shortSub: 'ip route <net>',
-        title: 'Configure the Missing Static or Default Route',
-        kind: 'action',
-        x: 345,
-        y: 72,
-        explanation:
-          'Add the missing static route (or default route 0.0.0.0 0.0.0.0) pointing to the next-hop router IP, then re-test connectivity.',
-        commands: [
-          'ip route <dest-network> <subnet-mask> <next-hop-ip>',
-          'ping <remote-ip>',
-        ],
-        question: 'Did adding the static route resolve the connectivity issue?',
-        yesLabel: 'Yes — Case Solved',
-        noLabel: 'No — Verify Next-Hop',
-        yesNextId: 's4_solved',
-        noNextId: 's4_nexthop',
-      },
-      {
-        id: 's4_nexthop',
-        stepTag: 'STEP 1 · NODE B',
-        shortTitle: 'Next-Hop Reachable?',
-        shortSub: 'ping <next-hop>',
-        title: 'Verify Next-Hop IP & Exit Interface State',
-        kind: 'decision',
-        x: 110,
-        y: 196,
-        explanation:
-          'A static route disappears from the RIB (or blackholes packets) if the next-hop IP is wrong or the exit interface is down. Verify with show ip route static and ping the next-hop.',
+        no: 2,
+        instruction:
+          'Verify the configured next-hop IP is reachable and the exit interface toward the next router is UP/UP.',
+        overlayText:
+          'Testing next-hop reachability from Local R1 to Remote R2 (10.0.12.2) across the transit link.',
         commands: [
           'show ip route static',
           'show ip interface brief',
-          'ping <next-hop-ip>',
+          'ping 10.0.12.2',
         ],
-        question: 'Is the exit interface UP/UP AND does the next-hop IP respond to ping?',
-        yesLabel: 'Yes — Next-Hop Up',
-        noLabel: 'No — Unreachable Hop',
-        yesNextId: 's4_trace',
-        noNextId: 's4_fix_nexthop',
+        guidance:
+          'A static route disappears from the RIB if its exit interface is down or next-hop is unreachable. Correct any mistyped next-hop IP (no ip route ... then add the valid route) and verify ping to 10.0.12.2.',
+        badge: 'request',
+        tagTitle: 'NEXT-HOP TEST',
+        tagDetail: 'Ping 10.0.12.2',
+        fromNodeId: 'r1',
+        toNodeId: 'r2',
       },
       {
-        id: 's4_fix_nexthop',
-        stepTag: 'STEP 1 · FIX HOP',
-        shortTitle: 'Correct Next-Hop',
-        shortSub: 'no ip route / fix',
-        title: 'Fix Mistyped Next-Hop or Down Interface',
-        kind: 'action',
-        x: 345,
-        y: 196,
-        explanation:
-          'Remove the invalid static route (no ip route ...), replace it with the reachable next-hop IP, and ensure the exit interface is up.',
+        no: 3,
+        instruction:
+          'Run traceroute toward the remote server to determine whether packets fail on the forward path or return path.',
+        overlayText:
+          'Tracing hop-by-hop from Local Host through R1 and R2 toward 10.20.0.50 to isolate the drop point.',
+        commands: ['traceroute 10.20.0.50'],
+        guidance:
+          'If traceroute stops at R1, the forward route is wrong or missing. If traceroute reaches R2 (10.0.12.2) and then times out, forward routing works — check return routing on R2 in Step 4.',
+        badge: 'tcp',
+        tagTitle: 'TRACEROUTE',
+        tagDetail: 'Hop-by-Hop Path',
+        fromNodeId: 'pc',
+        toNodeId: 'srv',
+        pathNodeIds: ['pc', 'r1', 'r2', 'srv'],
+      },
+      {
+        no: 4,
+        instruction:
+          'Check the remote router for a return route back to the source subnet, then re-test end-to-end ping.',
+        overlayText:
+          'Confirming Remote R2 has a return route for 192.168.1.0/24 so replies travel back to Local Host.',
         commands: [
-          'no ip route <dest-net> <mask> <wrong-hop>',
-          'ip route <dest-net> <mask> <valid-next-hop>',
+          'show ip route 192.168.1.0',
+          'ip route 192.168.1.0 255.255.255.0 10.0.12.1',
+          'ping 10.20.0.50',
         ],
-        question: 'Did correcting the next-hop solve end-to-end reachability?',
-        yesLabel: 'Yes — Case Solved',
-        noLabel: 'No — Advance to Step 2',
-        yesNextId: 's4_solved',
-        noNextId: 's4_trace',
+        guidance:
+          'Routing must be bidirectional. If Remote R2 lacks a route back to 192.168.1.0/24, it drops reply packets silently. Add the return static route and confirm end-to-end ping succeeds.',
+        badge: 'response',
+        tagTitle: 'RETURN PATH OK',
+        tagDetail: 'Bidirectional Ping',
+        fromNodeId: 'srv',
+        toNodeId: 'pc',
+        pathNodeIds: ['srv', 'r2', 'r1', 'pc'],
       },
-      {
-        id: 's4_trace',
-        stepTag: 'STEP 2 · PATH TRACE',
-        shortTitle: 'Reaches Remote Rtr?',
-        shortSub: 'traceroute',
-        title: 'Run Traceroute to Pinpoint the Drop Hop',
-        kind: 'decision',
-        x: 110,
-        y: 322,
-        explanation:
-          'Use traceroute from the source host or router to see whether packets drop at an intermediate hop (forward-path error) or reach the far router and time out (return-path error).',
-        commands: ['traceroute <remote-ip>'],
-        question: 'Does traffic reach the remote router before timing out?',
-        yesLabel: 'Yes — Check Return Path',
-        noLabel: 'No — Forward Hop Error',
-        yesNextId: 's4_return',
-        noNextId: 's4_fix_return',
-      },
-      {
-        id: 's4_return',
-        stepTag: 'STEP 2 · RETURN PATH',
-        shortTitle: 'Return Route OK?',
-        shortSub: 'Remote show ip route',
-        title: 'Check Return Routing on the Remote Router',
-        kind: 'decision',
-        x: 345,
-        y: 322,
-        explanation:
-          'Routing must work in both directions! Inspect show ip route on the remote router to ensure it has a route back to the original source subnet.',
-        commands: ['show ip route <source-subnet>'],
-        question: 'Does the remote router have a valid return route back to the source subnet?',
-        yesLabel: 'Yes — Bidirectional OK',
-        noLabel: 'No — Missing Return',
-        yesNextId: 's4_solved',
-        noNextId: 's4_fix_return',
-      },
-      {
-        id: 's4_fix_return',
-        stepTag: 'STEP 2 · APPLY FIX',
-        shortTitle: 'Fix Forward/Return',
-        shortSub: 'Complete both paths',
-        title: 'Add Missing Forward or Return Static Route',
-        kind: 'action',
-        x: 575,
-        y: 322,
-        explanation:
-          'Add the missing static route on the intermediate or remote router so echo requests and echo replies both have valid paths.',
-        commands: [
-          'ip route <source-network> <mask> <return-next-hop>',
-          'show ip route',
-          'ping <remote-ip>',
-        ],
-        question: 'Did end-to-end ping succeed after fixing the route path?',
-        yesLabel: 'Yes — Case Solved',
-        noLabel: 'No — Recheck from Step 1',
-        yesNextId: 's4_solved',
-        noNextId: 's4_route',
-      },
-      {
-        id: 's4_solved',
-        stepTag: 'RESOLVED',
-        shortTitle: 'Case Solved',
-        shortSub: 'End-to-End Ping OK',
-        title: 'Bidirectional Routing Verified',
-        kind: 'solved',
-        x: 575,
-        y: 134,
-        explanation:
-          'Both forward and return paths are now installed in the routing tables. Verify with show ip route and traceroute.',
-        commands: ['show ip route', 'traceroute <remote-ip>'],
-      },
-    ],
-    edges: [
-      { from: 's4_route', to: 's4_fix_route', branch: 'no', label: 'NO' },
-      { from: 's4_route', to: 's4_nexthop', branch: 'yes', label: 'YES' },
-      { from: 's4_fix_route', to: 's4_solved', branch: 'yes', label: 'YES' },
-      { from: 's4_fix_route', to: 's4_nexthop', branch: 'no', label: 'NO' },
-      { from: 's4_nexthop', to: 's4_fix_nexthop', branch: 'no', label: 'NO' },
-      { from: 's4_nexthop', to: 's4_trace', branch: 'yes', label: 'YES' },
-      { from: 's4_fix_nexthop', to: 's4_solved', branch: 'yes', label: 'YES' },
-      { from: 's4_fix_nexthop', to: 's4_trace', branch: 'no', label: 'NO' },
-      { from: 's4_trace', to: 's4_return', branch: 'yes', label: 'YES' },
-      {
-        from: 's4_trace',
-        to: 's4_fix_return',
-        branch: 'no',
-        label: 'NO',
-        via: { x: 345, y: 374 },
-      },
-      { from: 's4_return', to: 's4_solved', branch: 'yes', label: 'YES' },
-      { from: 's4_return', to: 's4_fix_return', branch: 'no', label: 'NO' },
-      { from: 's4_fix_return', to: 's4_solved', branch: 'yes', label: 'YES' },
     ],
   },
 
   // =========================================================================
-  // SCENARIO 5: NAT FAILURE
+  // SCENARIO 5 (Hidden title: NAT failure)
   // =========================================================================
   {
     id: 'scenario-5',
@@ -820,185 +450,93 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     hiddenTitle: 'NAT failure',
     symptom: 'Inside host reaches router but not external server.',
     diagnosis:
-      'Private RFC 1918 inside traffic is not being translated to a routable outside public IP because ip nat inside/outside roles are missing or swapped, the NAT ACL fails to match the inside subnet, or WAN default routing is missing.',
-    fix: 'Correct ip nat inside/outside interface assignments, ensure the NAT ACL permits the inside subnet with overload bound to the outside interface/pool, and verify a default route exists out the WAN.',
+      'Private RFC 1918 inside traffic is not being translated to a routable public IP because ip nat inside/outside roles are missing or swapped, the matching ACL omits the inside subnet, or the WAN default route is missing.',
+    fix: 'Correct ip nat inside/outside interface roles, permit the inside subnet in the NAT ACL bound with overload to the outside interface/pool, and verify a default route exists out the WAN.',
     verify: 'show ip nat translations; show ip nat statistics; ping <external-server-ip>.',
-    startNodeId: 's5_roles',
     nodes: [
+      { id: 'pc', label: 'Inside Host', ip: '192.168.1.10', kind: 'client', x: 105, y: 275 },
+      { id: 'r1', label: 'Edge Router', ip: 'G0/0 In · G0/1 Out', kind: 'router', x: 305, y: 230 },
+      { id: 'isp', label: 'ISP WAN', ip: 'Public Internet', kind: 'cloud', x: 495, y: 215 },
+      { id: 'srv', label: 'External Server', ip: '203.0.113.10', kind: 'server', x: 670, y: 265 },
+    ],
+    links: [
+      ['pc', 'r1'],
+      ['r1', 'isp'],
+      ['isp', 'srv'],
+    ],
+    steps: [
       {
-        id: 's5_roles',
-        stepTag: 'STEP 1 · NODE A',
-        shortTitle: 'Inside/Outside Set?',
-        shortSub: 'show ip nat stats',
-        title: 'Verify NAT Inside and Outside Interface Roles',
-        kind: 'decision',
-        x: 110,
-        y: 72,
-        explanation:
-          'Run show ip nat statistics to confirm the LAN interface is marked "ip nat inside" and the WAN/ISP interface is marked "ip nat outside" (and not swapped).',
-        commands: ['show ip nat statistics', 'show running-config | section interface'],
-        question: 'Are ip nat inside (LAN) and ip nat outside (WAN) applied to the right interfaces?',
-        yesLabel: 'Yes — Roles Correct',
-        noLabel: 'No — Missing / Swapped',
-        yesNextId: 's5_acl',
-        noNextId: 's5_fix_roles',
-      },
-      {
-        id: 's5_fix_roles',
-        stepTag: 'STEP 1 · FIX ROLES',
-        shortTitle: 'Assign NAT Roles',
-        shortSub: 'inside / outside',
-        title: 'Apply Correct ip nat inside & outside Commands',
-        kind: 'action',
-        x: 345,
-        y: 72,
-        explanation:
-          'Apply ip nat inside on the client-facing LAN interface and ip nat outside on the ISP-facing WAN interface, then re-test external ping.',
+        no: 1,
+        instruction:
+          'Verify inside and outside interface roles are configured on the correct LAN and WAN interfaces (not missing or swapped).',
+        overlayText:
+          'Inspecting Edge Router interfaces to confirm G0/0 is marked inside (LAN) and G0/1 is marked outside (WAN).',
         commands: [
-          'interface g0/0',
-          ' ip nat inside',
-          'interface g0/1',
-          ' ip nat outside',
+          'show ip nat statistics',
+          'show running-config | section interface',
         ],
-        question: 'Can the inside host reach the external server now?',
-        yesLabel: 'Yes — Case Solved',
-        noLabel: 'No — Inspect NAT ACL',
-        yesNextId: 's5_solved',
-        noNextId: 's5_acl',
+        guidance:
+          'If ip nat inside and ip nat outside are missing or reversed, no translations occur. Apply ip nat inside on G0/0 (LAN) and ip nat outside on G0/1 (WAN).',
+        badge: 'dns',
+        tagTitle: 'INTERFACE ROLES',
+        tagDetail: 'G0/0 In · G0/1 Out',
+        fromNodeId: 'pc',
+        toNodeId: 'r1',
       },
       {
-        id: 's5_acl',
-        stepTag: 'STEP 1 · NODE B',
-        shortTitle: 'NAT ACL Matches?',
-        shortSub: 'show access-lists',
-        title: 'Check the NAT Matching Access List',
-        kind: 'decision',
-        x: 110,
-        y: 196,
-        explanation:
-          'Inspect show access-lists and your ip nat inside source command. If the ACL wildcard mask or subnet does not match the inside host IP, NAT ignores the packet.',
+        no: 2,
+        instruction:
+          'Check the matching access list and translation rule to ensure the inside host\'s subnet is permitted.',
+        overlayText:
+          'Checking Edge Router ACL entries and overload binding to confirm 192.168.1.0/24 is matched for translation.',
         commands: [
           'show access-lists',
           'show running-config | include ip nat',
-        ],
-        question: 'Does the NAT ACL permit the inside host subnet AND reference the right overload rule?',
-        yesLabel: 'Yes — ACL Matches',
-        noLabel: 'No — ACL Mismatch',
-        yesNextId: 's5_trans',
-        noNextId: 's5_fix_acl',
-      },
-      {
-        id: 's5_fix_acl',
-        stepTag: 'STEP 1 · FIX ACL',
-        shortTitle: 'Update NAT ACL',
-        shortSub: 'permit + overload',
-        title: 'Permit Inside Subnet & Bind PAT Overload',
-        kind: 'action',
-        x: 345,
-        y: 196,
-        explanation:
-          'Permit the inside RFC 1918 subnet with the correct wildcard mask and bind it to the outside interface with overload (PAT).',
-        commands: [
           'access-list 1 permit 192.168.1.0 0.0.0.255',
-          'ip nat inside source list 1 interface g0/1 overload',
         ],
-        question: 'Did updating the NAT ACL and overload rule restore external access?',
-        yesLabel: 'Yes — Case Solved',
-        noLabel: 'No — Advance to Step 2',
-        yesNextId: 's5_solved',
-        noNextId: 's5_trans',
+        guidance:
+          'A wrong subnet or wildcard mask in the ACL means packets are skipped by translation and sent onto the WAN with an unroutable private IP. Ensure the ACL permits 192.168.1.0 0.0.0.255 and is bound with overload.',
+        badge: 'request',
+        tagTitle: 'ACL & OVERLOAD',
+        tagDetail: 'Match 192.168.1.0/24',
+        fromNodeId: 'r1',
+        toNodeId: 'isp',
       },
       {
-        id: 's5_trans',
-        stepTag: 'STEP 2 · TRANSLATIONS',
-        shortTitle: 'Translations Active?',
-        shortSub: 'show ip nat trans',
-        title: 'Inspect Live NAT Translation Table',
-        kind: 'decision',
-        x: 110,
-        y: 322,
-        explanation:
-          'Generate traffic from the inside host and inspect show ip nat translations. Check that Inside Local (private) maps to Inside Global (public) with incrementing Hits.',
+        no: 3,
+        instruction:
+          'Generate outbound traffic and inspect the translation table to verify private-to-public mappings are created.',
+        overlayText:
+          'Sending traffic from 192.168.1.10 through Edge Router to confirm Inside-Local to Inside-Global translation.',
         commands: ['show ip nat translations', 'show ip nat statistics'],
-        question: 'Are new Inside-Local → Inside-Global translations being created?',
-        yesLabel: 'Yes — Check WAN Route',
-        noLabel: 'No — Pool / Binding Fix',
-        yesNextId: 's5_wan',
-        noNextId: 's5_fix_wan',
+        guidance:
+          'Look for active Inside Local → Inside Global entries and incrementing Hits in show ip nat statistics. If hits stay at 0, verify the ip nat inside source list ... overload statement and check for pool exhaustion.',
+        badge: 'tcp',
+        tagTitle: 'TRANSLATION',
+        tagDetail: 'Inside Local → Global',
+        fromNodeId: 'pc',
+        toNodeId: 'isp',
+        pathNodeIds: ['pc', 'r1', 'isp'],
       },
       {
-        id: 's5_wan',
-        stepTag: 'STEP 2 · WAN ROUTE',
-        shortTitle: 'Default Route OK?',
-        shortSub: 'show ip route',
-        title: 'Verify Default Route Out the WAN Interface',
-        kind: 'decision',
-        x: 345,
-        y: 322,
-        explanation:
-          'NAT only translates packets that are routed out the outside interface! Verify the router has a working default route (0.0.0.0/0) and can ping externally from its WAN interface.',
-        commands: ['show ip route 0.0.0.0', 'ping <external-ip> source g0/1'],
-        question: 'Does the router have a valid default route and reach the external server from WAN?',
-        yesLabel: 'Yes — NAT & WAN OK',
-        noLabel: 'No — Missing Default Rt',
-        yesNextId: 's5_solved',
-        noNextId: 's5_fix_wan',
-      },
-      {
-        id: 's5_fix_wan',
-        stepTag: 'STEP 2 · APPLY FIX',
-        shortTitle: 'Fix Route / Pool',
-        shortSub: '0.0.0.0/0 + overload',
-        title: 'Add Default Route or Fix NAT Pool Exhaustion',
-        kind: 'action',
-        x: 575,
-        y: 322,
-        explanation:
-          'Configure a default route toward the ISP next-hop (and add overload if using a small NAT pool), then verify live translations.',
+        no: 4,
+        instruction:
+          'Verify the edge router has a working default route out its WAN interface and test external reachability.',
+        overlayText:
+          'Translated packets route out WAN G0/1 through ISP to 203.0.113.10 and replies translate back to 192.168.1.10.',
         commands: [
-          'ip route 0.0.0.0 0.0.0.0 <isp-next-hop>',
-          'show ip nat translations',
+          'show ip route 0.0.0.0',
+          'ping 203.0.113.10 source g0/1',
         ],
-        question: 'Can the inside host now reach the external server?',
-        yesLabel: 'Yes — Case Solved',
-        noLabel: 'No — Recheck from Step 1',
-        yesNextId: 's5_solved',
-        noNextId: 's5_roles',
+        guidance:
+          'Translation only triggers when packets route out the outside interface. If 0.0.0.0/0 is missing, add ip route 0.0.0.0 0.0.0.0 <isp-next-hop>, then verify ping from the inside host.',
+        badge: 'response',
+        tagTitle: 'EXTERNAL REACH',
+        tagDetail: 'WAN Route + PAT OK',
+        fromNodeId: 'srv',
+        toNodeId: 'pc',
+        pathNodeIds: ['srv', 'isp', 'r1', 'pc'],
       },
-      {
-        id: 's5_solved',
-        stepTag: 'RESOLVED',
-        shortTitle: 'Case Solved',
-        shortSub: 'NAT Verified',
-        title: 'External Access & NAT Translation Verified',
-        kind: 'solved',
-        x: 575,
-        y: 134,
-        explanation:
-          'Inside private addresses are now translating cleanly to the outside public IP and routing to the external server. Verify with show ip nat translations and show ip nat statistics.',
-        commands: ['show ip nat translations', 'show ip nat statistics'],
-      },
-    ],
-    edges: [
-      { from: 's5_roles', to: 's5_fix_roles', branch: 'no', label: 'NO' },
-      { from: 's5_roles', to: 's5_acl', branch: 'yes', label: 'YES' },
-      { from: 's5_fix_roles', to: 's5_solved', branch: 'yes', label: 'YES' },
-      { from: 's5_fix_roles', to: 's5_acl', branch: 'no', label: 'NO' },
-      { from: 's5_acl', to: 's5_fix_acl', branch: 'no', label: 'NO' },
-      { from: 's5_acl', to: 's5_trans', branch: 'yes', label: 'YES' },
-      { from: 's5_fix_acl', to: 's5_solved', branch: 'yes', label: 'YES' },
-      { from: 's5_fix_acl', to: 's5_trans', branch: 'no', label: 'NO' },
-      { from: 's5_trans', to: 's5_wan', branch: 'yes', label: 'YES' },
-      {
-        from: 's5_trans',
-        to: 's5_fix_wan',
-        branch: 'no',
-        label: 'NO',
-        via: { x: 345, y: 374 },
-      },
-      { from: 's5_wan', to: 's5_solved', branch: 'yes', label: 'YES' },
-      { from: 's5_wan', to: 's5_fix_wan', branch: 'no', label: 'NO' },
-      { from: 's5_fix_wan', to: 's5_solved', branch: 'yes', label: 'YES' },
     ],
   },
 ];

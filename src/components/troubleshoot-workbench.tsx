@@ -3,51 +3,67 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Check,
-  CheckCircle2,
   ChevronDown,
   ChevronLeft,
   Copy,
-  Eye,
-  EyeOff,
-  GitBranch,
+  Network,
+  Pause,
+  Play,
   RotateCcw,
+  SkipForward,
   Terminal,
-  XCircle,
 } from 'lucide-react';
+import { BADGE_META, IsoNodeKind } from '@/data/protocol-explorer-data';
 import {
-  FlowchartEdge,
-  FlowchartNode,
   TROUBLESHOOT_SCENARIOS,
+  TroubleshootNodeDef,
   TroubleshootScenario,
 } from '@/data/troubleshoot-scenarios';
 
-interface HistoryEntry {
-  nodeId: string;
-  viaBranch?: 'yes' | 'no';
-}
+const PLAYBACK_SPEEDS = [0.5, 0.75, 1, 2] as const;
+type PlaybackSpeed = (typeof PLAYBACK_SPEEDS)[number];
 
-const NODE_W = 166;
-const NODE_H = 62;
-
-function getEdgePoints(
-  edge: FlowchartEdge,
-  nodeMap: Map<string, FlowchartNode>
-): { x: number; y: number }[] {
-  const from = nodeMap.get(edge.from);
-  const to = nodeMap.get(edge.to);
-  if (!from || !to) return [];
-  if (edge.via) {
-    return [
-      { x: from.x, y: from.y },
-      { x: edge.via.x, y: edge.via.y },
-      { x: to.x, y: to.y },
-    ];
-  }
-  return [
-    { x: from.x, y: from.y },
-    { x: to.x, y: to.y },
-  ];
-}
+const DEVICE_IMAGE_META: Record<
+  IsoNodeKind,
+  { src: string; size: number; yOffset: number; shadowRx: number }
+> = {
+  client: {
+    src: '/images/devices/client.png',
+    size: 86,
+    yOffset: -45,
+    shadowRx: 38,
+  },
+  router: {
+    src: '/images/devices/router.png',
+    size: 98,
+    yOffset: -47,
+    shadowRx: 44,
+  },
+  switch: {
+    src: '/images/devices/switch.png',
+    size: 98,
+    yOffset: -47,
+    shadowRx: 44,
+  },
+  dns: {
+    src: '/images/devices/dns-server.png',
+    size: 96,
+    yOffset: -46,
+    shadowRx: 43,
+  },
+  server: {
+    src: '/images/devices/web-server.png',
+    size: 86,
+    yOffset: -48,
+    shadowRx: 34,
+  },
+  cloud: {
+    src: '/images/devices/cloud.png',
+    size: 90,
+    yOffset: -46,
+    shadowRx: 40,
+  },
+};
 
 function samplePolyline(
   points: { x: number; y: number }[],
@@ -55,6 +71,7 @@ function samplePolyline(
 ): { x: number; y: number } {
   if (points.length === 0) return { x: 0, y: 0 };
   if (points.length === 1) return points[0];
+
   const clamped = Math.max(0, Math.min(1, t));
   const segLengths: number[] = [];
   let total = 0;
@@ -67,88 +84,111 @@ function samplePolyline(
     total += len;
   }
   if (total === 0) return points[0];
+
   let target = clamped * total;
   for (let i = 0; i < segLengths.length; i++) {
-    if (target <= segLengths[i] || i === segLengths.length - 1) {
-      const localT = segLengths[i] === 0 ? 0 : target / segLengths[i];
+    const len = segLengths[i];
+    if (target <= len || i === segLengths.length - 1) {
+      const localT = len === 0 ? 0 : target / len;
       return {
         x: points[i].x + (points[i + 1].x - points[i].x) * localT,
         y: points[i].y + (points[i + 1].y - points[i].y) * localT,
       };
     }
-    target -= segLengths[i];
+    target -= len;
   }
   return points[points.length - 1];
 }
 
-function ScenarioFlowchartCard({
+function DeviceNodeGraphic({
+  kind,
+  active,
+  accentColor,
+}: {
+  kind: IsoNodeKind;
+  active: boolean;
+  accentColor: string;
+}) {
+  const meta = DEVICE_IMAGE_META[kind] ?? DEVICE_IMAGE_META.server;
+  const half = meta.size / 2;
+
+  return (
+    <g>
+      <ellipse
+        cx="0"
+        cy="30"
+        rx={meta.shadowRx}
+        ry="12"
+        fill="#000000"
+        opacity="0.65"
+      />
+      {active && (
+        <g>
+          <ellipse
+            cx="0"
+            cy="28"
+            rx={meta.shadowRx + 8}
+            ry="15"
+            fill={accentColor}
+            opacity="0.14"
+          />
+          <ellipse
+            cx="0"
+            cy="28"
+            rx={meta.shadowRx + 6}
+            ry="13.5"
+            fill="none"
+            stroke={accentColor}
+            strokeWidth="1.2"
+            strokeDasharray="4 4"
+            opacity="0.65"
+          />
+        </g>
+      )}
+      <image
+        href={meta.src}
+        x={-half}
+        y={meta.yOffset}
+        width={meta.size}
+        height={meta.size}
+        preserveAspectRatio="xMidYMid meet"
+        style={{
+          filter: active
+            ? `drop-shadow(0 0 8px ${accentColor}55) brightness(1.08)`
+            : 'drop-shadow(0 4px 8px rgba(0, 0, 0, 0.7))',
+        }}
+      />
+    </g>
+  );
+}
+
+function TroubleshootScenarioCard({
   scenario,
-  defaultExpanded,
 }: {
   scenario: TroubleshootScenario;
-  defaultExpanded: boolean;
 }) {
-  const [flowchartOpen, setFlowchartOpen] = useState(defaultExpanded);
-  const [revealed, setRevealed] = useState(false);
-  const [history, setHistory] = useState<HistoryEntry[]>([
-    { nodeId: scenario.startNodeId },
-  ]);
-  const [copied, setCopied] = useState(false);
-  const [animProgress, setAnimProgress] = useState(0.5);
+  const [expanded, setExpanded] = useState(false);
+  const [activeStepIdx, setActiveStepIdx] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [speed, setSpeed] = useState<PlaybackSpeed>(1);
+  const [animProgress, setAnimProgress] = useState(0.6);
+  const [openSteps, setOpenSteps] = useState<Record<number, boolean>>({});
+  const [copiedStep, setCopiedStep] = useState<number | null>(null);
+  const [solutionOpen, setSolutionOpen] = useState(false);
 
-  const nodeMap = useMemo(() => {
-    const map = new Map<string, FlowchartNode>();
-    for (const n of scenario.nodes) {
-      map.set(n.id, n);
-    }
-    return map;
-  }, [scenario.nodes]);
-
-  const activeEntry = history[history.length - 1];
-  const prevEntry = history.length > 1 ? history[history.length - 2] : null;
-  const activeNode =
-    nodeMap.get(activeEntry.nodeId) ?? scenario.nodes[0];
-
-  const visitedNodeIds = useMemo(
-    () => new Set(history.map((h) => h.nodeId)),
-    [history]
+  const safeStepIdx = Math.min(
+    activeStepIdx,
+    Math.max(0, scenario.steps.length - 1)
   );
+  const currentStep = scenario.steps[safeStepIdx];
+  const currentBadge = BADGE_META[currentStep.badge];
 
-  const traversedEdgeKeys = useMemo(() => {
-    const keys = new Set<string>();
-    for (let i = 1; i < history.length; i++) {
-      keys.add(`${history[i - 1].nodeId}->${history[i].nodeId}`);
-    }
-    return keys;
-  }, [history]);
-
-  const activeEdge = useMemo(() => {
-    if (!prevEntry) return null;
-    return (
-      scenario.edges.find(
-        (e) =>
-          e.from === prevEntry.nodeId &&
-          e.to === activeEntry.nodeId &&
-          e.branch === activeEntry.viaBranch
-      ) ??
-      scenario.edges.find(
-        (e) => e.from === prevEntry.nodeId && e.to === activeEntry.nodeId
-      ) ??
-      null
-    );
-  }, [prevEntry, activeEntry, scenario.edges]);
-
-  const activeEdgePoints = useMemo(() => {
-    if (!activeEdge) return [];
-    return getEdgePoints(activeEdge, nodeMap);
-  }, [activeEdge, nodeMap]);
-
-  // Smooth traveling signal pulse along the most recently traversed connector
+  // Continuous traveling packet animation (runs only while scenario is expanded)
   useEffect(() => {
-    if (!flowchartOpen || activeEdgePoints.length < 2) return;
+    if (!expanded) return;
     let rafId = 0;
     let startTime: number | null = null;
-    const durationMs = 1750;
+    const durationMs = Math.round(2200 / speed);
 
     const tick = (now: number) => {
       if (startTime === null) startTime = now;
@@ -162,678 +202,702 @@ function ScenarioFlowchartCard({
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [flowchartOpen, activeEdgePoints]);
+  }, [expanded, scenario.id, safeStepIdx, speed]);
 
-  const handleBranch = (branch: 'yes' | 'no') => {
-    const nextId =
-      branch === 'yes' ? activeNode.yesNextId : activeNode.noNextId;
-    if (!nextId) return;
-    if (nextId === scenario.startNodeId) {
-      setHistory([{ nodeId: scenario.startNodeId }]);
-      return;
+  // Auto-advance timer when PLAY is active
+  useEffect(() => {
+    if (!expanded || !isPlaying) return;
+    const stepMs = Math.round(2600 / speed);
+    const id = setInterval(() => {
+      setActiveStepIdx((prev) => {
+        if (prev >= scenario.steps.length - 1) {
+          setIsPlaying(false);
+          return prev;
+        }
+        return prev + 1;
+      });
+    }, stepMs);
+    return () => clearInterval(id);
+  }, [expanded, isPlaying, speed, scenario.steps.length]);
+
+  const activePathPoints = useMemo(() => {
+    const ids =
+      currentStep.pathNodeIds && currentStep.pathNodeIds.length >= 2
+        ? currentStep.pathNodeIds
+        : [currentStep.fromNodeId, currentStep.toNodeId];
+    return ids
+      .map((id) => scenario.nodes.find((n) => n.id === id))
+      .filter((n): n is TroubleshootNodeDef => Boolean(n))
+      .map((n) => ({ x: n.x, y: n.y }));
+  }, [currentStep, scenario.nodes]);
+
+  const activeLinkKeys = useMemo(() => {
+    const ids =
+      currentStep.pathNodeIds && currentStep.pathNodeIds.length >= 2
+        ? currentStep.pathNodeIds
+        : [currentStep.fromNodeId, currentStep.toNodeId];
+    const set = new Set<string>();
+    for (let i = 0; i < ids.length - 1; i++) {
+      set.add(`${ids[i]}::${ids[i + 1]}`);
+      set.add(`${ids[i + 1]}::${ids[i]}`);
     }
-    setHistory((prev) => [...prev, { nodeId: nextId, viaBranch: branch }]);
+    return set;
+  }, [currentStep]);
+
+  const dotPos = samplePolyline(activePathPoints, animProgress);
+  const tail1 = samplePolyline(
+    activePathPoints,
+    Math.max(0, animProgress - 0.055)
+  );
+  const tail2 = samplePolyline(
+    activePathPoints,
+    Math.max(0, animProgress - 0.11)
+  );
+  const tail3 = samplePolyline(
+    activePathPoints,
+    Math.max(0, animProgress - 0.165)
+  );
+
+  const handleToggleScenario = () => {
+    setExpanded((prev) => {
+      if (prev) setIsPlaying(false);
+      return !prev;
+    });
   };
 
-  const handleBack = () => {
-    setHistory((prev) => (prev.length > 1 ? prev.slice(0, -1) : prev));
+  const handlePrev = () => {
+    setIsPlaying(false);
+    setActiveStepIdx((i) => Math.max(0, i - 1));
+  };
+
+  const handleStep = () => {
+    setIsPlaying(false);
+    setActiveStepIdx((i) => (i + 1) % scenario.steps.length);
   };
 
   const handleReset = () => {
-    setHistory([{ nodeId: scenario.startNodeId }]);
+    setIsPlaying(false);
+    setActiveStepIdx(0);
   };
 
-  const handleJumpToHistory = (index: number) => {
-    setHistory((prev) => prev.slice(0, index + 1));
+  const handleTogglePlay = () => {
+    if (!isPlaying && safeStepIdx >= scenario.steps.length - 1) {
+      setActiveStepIdx(0);
+    }
+    setIsPlaying((p) => !p);
   };
 
-  const handleCopyCommands = async () => {
-    if (!activeNode.commands || activeNode.commands.length === 0) return;
+  const handleToggleStepDrawer = (stepNo: number, idx: number) => {
+    setIsPlaying(false);
+    setActiveStepIdx(idx);
+    setOpenSteps((prev) => ({ ...prev, [stepNo]: !prev[stepNo] }));
+  };
+
+  const handleCopyCommand = async (stepNo: number, commands: string[]) => {
     try {
-      await navigator.clipboard.writeText(activeNode.commands.join('\n'));
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1600);
+      await navigator.clipboard.writeText(commands.join('\n'));
+      setCopiedStep(stepNo);
+      setTimeout(() => {
+        setCopiedStep((cur) => (cur === stepNo ? null : cur));
+      }, 1600);
     } catch {
-      setCopied(false);
+      setCopiedStep(null);
     }
   };
-
-  const isSolved = activeNode.kind === 'solved';
-  const activeColor = isSolved
-    ? '#22c55e'
-    : activeEdge?.branch === 'yes'
-      ? '#22c55e'
-      : '#f59e0b';
-
-  const dotPos = samplePolyline(activeEdgePoints, animProgress);
-  const tail1 = samplePolyline(
-    activeEdgePoints,
-    Math.max(0, animProgress - 0.06)
-  );
-  const tail2 = samplePolyline(
-    activeEdgePoints,
-    Math.max(0, animProgress - 0.12)
-  );
 
   return (
     <article
       data-testid={`troubleshoot-${scenario.id}`}
-      className="py-4 first:pt-4 last:pb-1"
+      className="py-3.5 first:pt-3.5 last:pb-1"
     >
-      {/* Neutral Header (NEVER reveals answer title before Reveal) */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      {/* Collapsed Default Header: Neutral Scenario Label + Problem on Left, Single Dropdown Arrow on Right */}
+      <button
+        type="button"
+        onClick={handleToggleScenario}
+        aria-expanded={expanded}
+        aria-controls={`troubleshoot-body-${scenario.id}`}
+        className="group flex w-full items-center justify-between gap-4 rounded-[2px] border border-[#27272a] bg-[#0d0d0f]/70 px-4 py-3 text-left transition hover:border-[#f59e0b]"
+      >
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="m-0 text-sm font-bold text-[#f4f4f5]">
+          <div className="flex items-center gap-2">
+            <h3 className="m-0 text-sm font-bold text-[#f4f4f5] transition group-hover:text-[#f59e0b]">
               Scenario {scenario.number}
             </h3>
-            <span className="rounded-[2px] border border-[#27272a] bg-[#0d0d0f] px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#a1a1aa]">
-              Ticket #{String(scenario.number).padStart(2, '0')}
+            <span className="rounded-[2px] border border-[#27272a] bg-[#18181b] px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#71717a]">
+              {scenario.steps.length} steps
             </span>
-            {isSolved && (
-              <span className="inline-flex items-center gap-1 rounded-[2px] border border-[#22c55e]/40 bg-[#22c55e]/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#22c55e]">
-                <CheckCircle2 className="h-3 w-3" />
-                Case Solved
-              </span>
-            )}
           </div>
-          <p className="mt-1.5 text-xs leading-relaxed text-[#a1a1aa]">
+          <p className="mt-1 text-xs leading-relaxed text-[#a1a1aa]">
             <strong className="text-[#f4f4f5]">Problem:</strong>{' '}
             {scenario.symptom}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setFlowchartOpen((open) => !open)}
-            aria-expanded={flowchartOpen}
-            className={`inline-flex items-center gap-1.5 rounded-[2px] border px-2.5 py-1.5 text-xs font-semibold transition ${
-              flowchartOpen
-                ? 'border-[#f59e0b]/60 bg-[#f59e0b]/10 text-[#f59e0b]'
-                : 'border-[#27272a] bg-[#0d0d0f] text-[#f4f4f5] hover:border-[#f59e0b] hover:text-[#f59e0b]'
+        <span
+          aria-hidden="true"
+          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[2px] border transition ${
+            expanded
+              ? 'border-[#f59e0b] bg-[#f59e0b] text-[#0d0d0f]'
+              : 'border-[#27272a] bg-[#18181b] text-[#a1a1aa] group-hover:border-[#f59e0b] group-hover:text-[#f59e0b]'
+          }`}
+        >
+          <ChevronDown
+            className={`h-4 w-4 transition-transform ${
+              expanded ? 'rotate-180' : ''
             }`}
-          >
-            <GitBranch className="h-3.5 w-3.5" />
-            {flowchartOpen ? 'Hide flowchart' : 'Interactive flowchart'}
-            <ChevronDown
-              className={`h-3.5 w-3.5 transition-transform ${
-                flowchartOpen ? 'rotate-180' : ''
-              }`}
-            />
-          </button>
+          />
+        </span>
+      </button>
 
-          <button
-            type="button"
-            onClick={() => setRevealed((r) => !r)}
-            aria-expanded={revealed}
-            className={`inline-flex items-center gap-1.5 rounded-[2px] border px-3 py-1.5 text-xs font-semibold transition ${
-              revealed
-                ? 'border-[#f59e0b] bg-[#f59e0b] text-[#0d0d0f]'
-                : 'border-[#27272a] bg-[#0d0d0f] text-[#f4f4f5] hover:border-[#f59e0b] hover:text-[#f59e0b]'
-            }`}
-          >
-            {revealed ? (
-              <>
-                <EyeOff className="h-3.5 w-3.5" />
-                Hide solution
-              </>
-            ) : (
-              <>
-                <Eye className="h-3.5 w-3.5" />
-                Reveal diagnosis and fix
-              </>
-            )}
-          </button>
-        </div>
-      </div>
+      {/* Expanded Workspace: Exact Protocols-Tab 50/50 Two-Column Box */}
+      {expanded && (
+        <div
+          id={`troubleshoot-body-${scenario.id}`}
+          className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-stretch"
+        >
+          {/* LEFT COLUMN (50%): ANIMATED HARDWARE DIAGRAM + PLAYBACK CONTROLS */}
+          <div className="lg:col-span-6 flex flex-col overflow-hidden rounded-[2px] border border-[#27272a] bg-[#18181b]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#27272a] px-3.5 py-2">
+              <div className="inline-flex items-center gap-1.5 rounded-[2px] bg-[#f59e0b] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[#0d0d0f]">
+                <Network className="h-3.5 w-3.5" />
+                NETWORK
+              </div>
 
-      {/* Interactive Animated Troubleshooting Flowchart Workbench */}
-      {flowchartOpen && (
-        <div className="mt-3.5 grid grid-cols-1 gap-3.5 lg:grid-cols-12 lg:items-stretch">
-          {/* LEFT COLUMN: ANIMATED SVG DECISION FLOWCHART */}
-          <div className="lg:col-span-7 flex flex-col overflow-hidden rounded-[2px] border border-[#27272a] bg-[#0d0d0f]">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#27272a] bg-[#18181b] px-3 py-2">
-              <div className="flex items-center gap-2 font-mono text-[11px]">
+              <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
                 <span
-                  className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: isSolved ? '#22c55e' : '#f59e0b' }}
-                />
-                <span className="font-semibold uppercase tracking-wider text-[#f4f4f5]">
-                  {activeNode.stepTag}
+                  className="inline-flex h-5 w-5 items-center justify-center rounded-[2px] text-[11px] font-bold text-[#0d0d0f]"
+                  style={{ backgroundColor: currentBadge.color }}
+                >
+                  {currentStep.no}
                 </span>
-                <span className="hidden sm:inline text-[#71717a]">
-                  · {activeNode.shortTitle}
+                <span className="font-semibold text-[#f4f4f5]">
+                  Step {currentStep.no}
                 </span>
-              </div>
-              <div className="flex items-center gap-3 font-mono text-[10px] text-[#a1a1aa]">
-                <span className="inline-flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-[1px] bg-[#22c55e]" />
-                  YES
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-[1px] bg-[#f59e0b]" />
-                  NO
+                <span className="text-[#71717a]">
+                  ({safeStepIdx + 1}/{scenario.steps.length})
                 </span>
               </div>
             </div>
 
-            <div className="relative flex-1 bg-[#0d0d0f] pb-12">
-              <svg
-                viewBox="0 0 680 395"
-                className="mx-auto h-auto max-h-[385px] w-full select-none"
-                role="img"
-                aria-label={`Scenario ${scenario.number} interactive troubleshooting flowchart`}
+            {/* Animation Canvas with Top-Left Live Overlay & Bottom-Right Controls */}
+            <div className="animation-box relative flex-1 bg-[#0d0d0f] pb-16">
+              {/* Top-Left Live Plain-English Overlay */}
+              <div
+                aria-live="polite"
+                data-testid={`troubleshoot-overlay-${scenario.id}`}
+                style={{ borderLeft: `2px solid ${currentBadge.color}` }}
+                className="pointer-events-none z-10 mx-3 mt-3 rounded-[2px] border border-[#27272a] bg-[#18181b]/92 px-3 py-2 shadow-md backdrop-blur-sm sm:absolute sm:left-3 sm:top-3 sm:mx-0 sm:mt-0 sm:max-w-[300px]"
               >
-                <defs>
-                  <pattern
-                    id={`ts-grid-${scenario.id}`}
-                    width="54"
-                    height="32"
-                    patternUnits="userSpaceOnUse"
-                  >
-                    <path
-                      d="M0,0 L54,32 M54,0 L0,32"
-                      stroke="#27272a"
-                      strokeWidth="1"
-                      opacity="0.55"
-                    />
-                  </pattern>
-                  <radialGradient
-                    id={`ts-vignette-${scenario.id}`}
-                    cx="50%"
-                    cy="50%"
-                    r="62%"
-                  >
-                    <stop offset="0%" stopColor="#0d0d0f" stopOpacity="0" />
-                    <stop offset="78%" stopColor="#0d0d0f" stopOpacity="0.45" />
-                    <stop offset="100%" stopColor="#0d0d0f" stopOpacity="0.92" />
-                  </radialGradient>
-                </defs>
-
-                <rect width="680" height="395" fill="#0d0d0f" />
-                <rect
-                  width="680"
-                  height="395"
-                  fill={`url(#ts-grid-${scenario.id})`}
-                />
-                <rect
-                  width="680"
-                  height="395"
-                  fill={`url(#ts-vignette-${scenario.id})`}
-                />
-
-                {/* Connector Lines & Branch Badges */}
-                {scenario.edges.map((edge, idx) => {
-                  const pts = getEdgePoints(edge, nodeMap);
-                  if (pts.length < 2) return null;
-                  const edgeKey = `${edge.from}->${edge.to}`;
-                  const isTraversed = traversedEdgeKeys.has(edgeKey);
-                  const isActiveEdge =
-                    activeEdge?.from === edge.from &&
-                    activeEdge?.to === edge.to;
-                  const isOutgoingFromActive = edge.from === activeNode.id;
-
-                  const branchColor =
-                    edge.branch === 'yes' ? '#22c55e' : '#f59e0b';
-                  const pathD = pts
-                    .map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x},${p.y}`)
-                    .join(' ');
-                  const mid = samplePolyline(pts, 0.5);
-
-                  return (
-                    <g key={`${edgeKey}-${idx}`}>
-                      {(isTraversed || isActiveEdge) && (
-                        <path
-                          d={pathD}
-                          fill="none"
-                          stroke={branchColor}
-                          strokeWidth="6"
-                          opacity={isActiveEdge ? 0.24 : 0.12}
-                        />
-                      )}
-                      <path
-                        d={pathD}
-                        fill="none"
-                        stroke={
-                          isActiveEdge || isTraversed
-                            ? branchColor
-                            : isOutgoingFromActive
-                              ? branchColor
-                              : '#3f3f46'
-                        }
-                        strokeWidth={
-                          isActiveEdge ? 2.6 : isTraversed ? 2 : 1.3
-                        }
-                        strokeDasharray={
-                          isTraversed || isActiveEdge ? undefined : '5 5'
-                        }
-                        opacity={
-                          isActiveEdge || isTraversed
-                            ? 1
-                            : isOutgoingFromActive
-                              ? 0.72
-                              : 0.4
-                        }
-                      />
-
-                      {/* Branch Label Pill */}
-                      <g transform={`translate(${mid.x}, ${mid.y})`}>
-                        <rect
-                          x="-15"
-                          y="-9"
-                          width="30"
-                          height="16"
-                          rx="2"
-                          fill="#0d0d0f"
-                          stroke={
-                            isActiveEdge ||
-                            isTraversed ||
-                            isOutgoingFromActive
-                              ? branchColor
-                              : '#27272a'
-                          }
-                          strokeWidth="1"
-                        />
-                        <text
-                          x="0"
-                          y="2"
-                          textAnchor="middle"
-                          fill={
-                            isActiveEdge ||
-                            isTraversed ||
-                            isOutgoingFromActive
-                              ? branchColor
-                              : '#71717a'
-                          }
-                          fontSize="8.5"
-                          fontWeight="700"
-                          style={{
-                            fontFamily: 'var(--font-jetbrains-mono), monospace',
-                          }}
-                        >
-                          {edge.label}
-                        </text>
-                      </g>
-                    </g>
-                  );
-                })}
-
-                {/* Animated Signal Dot Traveling Along Active Edge */}
-                {activeEdgePoints.length >= 2 && (
-                  <g>
-                    <circle
-                      cx={tail2.x}
-                      cy={tail2.y}
-                      r="2.2"
-                      fill={activeColor}
-                      opacity="0.3"
-                    />
-                    <circle
-                      cx={tail1.x}
-                      cy={tail1.y}
-                      r="3.4"
-                      fill={activeColor}
-                      opacity="0.55"
-                    />
-                    <circle
-                      cx={dotPos.x}
-                      cy={dotPos.y}
-                      r="10"
-                      fill={activeColor}
-                      opacity="0.24"
-                    />
-                    <circle
-                      cx={dotPos.x}
-                      cy={dotPos.y}
-                      r="5"
-                      fill={activeColor}
-                      stroke="#0d0d0f"
-                      strokeWidth="1.8"
-                    />
-                  </g>
-                )}
-
-                {/* Decision / Action / Solved Flowchart Nodes */}
-                {scenario.nodes.map((node) => {
-                  const isActive = node.id === activeNode.id;
-                  const isVisited = visitedNodeIds.has(node.id);
-                  const isSolvedNode = node.kind === 'solved';
-
-                  const accent = isSolvedNode
-                    ? '#22c55e'
-                    : node.kind === 'action'
-                      ? '#60a5fa'
-                      : '#f59e0b';
-
-                  const stroke = isActive
-                    ? accent
-                    : isVisited
-                      ? `${accent}99`
-                      : '#27272a';
-
-                  const fill = isActive
-                    ? isSolvedNode
-                      ? '#102619'
-                      : '#1f1c14'
-                    : isVisited
-                      ? '#18181b'
-                      : '#121215';
-
-                  const historyIdx = history.findIndex(
-                    (h) => h.nodeId === node.id
-                  );
-
-                  return (
-                    <g
-                      key={node.id}
-                      transform={`translate(${node.x}, ${node.y})`}
-                      onClick={() => {
-                        if (historyIdx !== -1) {
-                          handleJumpToHistory(historyIdx);
-                        }
-                      }}
-                      className={
-                        historyIdx !== -1 ? 'cursor-pointer' : 'cursor-default'
-                      }
-                    >
-                      {isActive && (
-                        <rect
-                          x={-NODE_W / 2 - 4}
-                          y={-NODE_H / 2 - 4}
-                          width={NODE_W + 8}
-                          height={NODE_H + 8}
-                          rx="3"
-                          fill="none"
-                          stroke={accent}
-                          strokeWidth="1.4"
-                          opacity="0.45"
-                        />
-                      )}
-
-                      <rect
-                        x={-NODE_W / 2}
-                        y={-NODE_H / 2}
-                        width={NODE_W}
-                        height={NODE_H}
-                        rx="2"
-                        fill={fill}
-                        stroke={stroke}
-                        strokeWidth={isActive ? 2 : 1.2}
-                      />
-
-                      {/* Top Accent Strip */}
-                      <rect
-                        x={-NODE_W / 2}
-                        y={-NODE_H / 2}
-                        width={NODE_W}
-                        height="3"
-                        fill={isActive || isVisited ? accent : '#27272a'}
-                      />
-
-                      <text
-                        x="0"
-                        y="-12"
-                        textAnchor="middle"
-                        fill={isActive || isVisited ? accent : '#71717a'}
-                        fontSize="8.5"
-                        fontWeight="700"
-                        letterSpacing="0.06em"
-                        style={{
-                          fontFamily: 'var(--font-jetbrains-mono), monospace',
-                        }}
-                      >
-                        {node.stepTag}
-                      </text>
-                      <text
-                        x="0"
-                        y="5"
-                        textAnchor="middle"
-                        fill={
-                          isActive
-                            ? '#f4f4f5'
-                            : isVisited
-                              ? '#e4e4e7'
-                              : '#a1a1aa'
-                        }
-                        fontSize="11.5"
-                        fontWeight="700"
-                        style={{
-                          fontFamily: 'var(--font-space-grotesk), sans-serif',
-                        }}
-                      >
-                        {node.shortTitle}
-                      </text>
-                      <text
-                        x="0"
-                        y="20"
-                        textAnchor="middle"
-                        fill={isActive ? '#a1a1aa' : '#71717a'}
-                        fontSize="9.5"
-                        style={{
-                          fontFamily: 'var(--font-jetbrains-mono), monospace',
-                        }}
-                      >
-                        {node.shortSub}
-                      </text>
-                    </g>
-                  );
-                })}
-              </svg>
-
-              {/* Pinned Bottom-Right Flowchart Controls */}
-              <div className="absolute bottom-2.5 right-2.5 z-10 flex items-center gap-1.5 rounded-[2px] border border-[#27272a] bg-[#18181b]/95 p-1 shadow-lg">
-                <button
-                  type="button"
-                  onClick={handleBack}
-                  disabled={history.length <= 1}
-                  className="inline-flex items-center gap-1 rounded-[2px] border border-[#27272a] bg-[#0d0d0f] px-2 py-1 text-[11px] font-semibold text-[#f4f4f5] transition hover:border-[#f59e0b] hover:text-[#f59e0b] disabled:cursor-not-allowed disabled:opacity-35"
-                >
-                  <ChevronLeft className="h-3.5 w-3.5" />
-                  Back
-                </button>
-                <button
-                  type="button"
-                  onClick={handleReset}
-                  disabled={history.length <= 1}
-                  className="inline-flex items-center gap-1 rounded-[2px] border border-[#27272a] bg-[#0d0d0f] px-2 py-1 text-[11px] font-semibold text-[#a1a1aa] transition hover:border-[#f59e0b] hover:text-[#f59e0b] disabled:cursor-not-allowed disabled:opacity-35"
-                >
-                  <RotateCcw className="h-3 w-3" />
-                  Reset
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* RIGHT COLUMN: ACTIVE STEP COMMANDS & INTERACTIVE YES / NO CONTROLS */}
-          <div className="lg:col-span-5 flex flex-col justify-between rounded-[2px] border border-[#27272a] bg-[#0d0d0f] p-3.5">
-            <div className="space-y-3">
-              <div>
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#a1a1aa]">
                   <span
-                    className={`rounded-[2px] px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider ${
-                      isSolved
-                        ? 'bg-[#22c55e]/15 text-[#22c55e]'
-                        : 'bg-[#f59e0b]/15 text-[#f59e0b]'
-                    }`}
-                  >
-                    {activeNode.stepTag}
-                  </span>
-                  <span className="font-mono text-[10px] text-[#71717a]">
-                    Step {history.length}
+                    className="h-1.5 w-1.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: currentBadge.color }}
+                  />
+                  <span>Step {currentStep.no}</span>
+                  <span className="text-[#52525b]">·</span>
+                  <span style={{ color: currentBadge.color }}>
+                    {currentStep.tagTitle}
                   </span>
                 </div>
-                <h4 className="mt-2 text-sm font-bold text-[#f4f4f5]">
-                  {activeNode.title}
-                </h4>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#a1a1aa]">
-                  {activeNode.explanation}
+                <p className="mt-1 text-[11.5px] leading-snug text-[#f4f4f5]">
+                  {currentStep.overlayText}
                 </p>
               </div>
 
-              {/* Terminal-style Command Box */}
-              {activeNode.commands && activeNode.commands.length > 0 && (
-                <div className="rounded-[2px] border border-[#27272a] bg-[#121212]">
-                  <div className="flex items-center justify-between border-b border-[#27272a] px-2.5 py-1.5">
-                    <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#a1a1aa]">
-                      <Terminal className="h-3 w-3 text-[#f59e0b]" />
-                      Run Command
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleCopyCommands}
-                      className="inline-flex items-center gap-1 rounded-[2px] border border-[#27272a] bg-[#18181b] px-2 py-0.5 font-mono text-[10px] text-[#a1a1aa] transition hover:border-[#f59e0b] hover:text-[#f59e0b]"
+              <div className="p-3 pb-0">
+                <svg
+                  viewBox="0 0 780 405"
+                  className="mx-auto h-auto max-h-[385px] w-full select-none"
+                  role="img"
+                  aria-label={`Scenario ${scenario.number} animated network topology`}
+                >
+                  <defs>
+                    <pattern
+                      id={`ts-net-grid-${scenario.id}`}
+                      width="62.354"
+                      height="36"
+                      patternUnits="userSpaceOnUse"
                     >
-                      {copied ? (
-                        <>
-                          <Check className="h-3 w-3 text-[#22c55e]" />
-                          Copied
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3 w-3" />
-                          Copy
-                        </>
-                      )}
-                    </button>
-                  </div>
-                  <pre className="m-0 overflow-x-auto px-3 py-2 font-mono text-[11.5px] leading-relaxed text-[#f59e0b]">
-                    {activeNode.commands.join('\n')}
-                  </pre>
-                </div>
-              )}
+                      <path
+                        d="M0,0 L62.354,36 M62.354,0 L0,36"
+                        stroke="#27272a"
+                        strokeWidth="1"
+                        opacity="0.7"
+                      />
+                    </pattern>
+                    <radialGradient
+                      id={`ts-net-vignette-${scenario.id}`}
+                      cx="50%"
+                      cy="50%"
+                      r="58%"
+                    >
+                      <stop offset="0%" stopColor="#0d0d0f" stopOpacity="0" />
+                      <stop
+                        offset="75%"
+                        stopColor="#0d0d0f"
+                        stopOpacity="0.45"
+                      />
+                      <stop
+                        offset="100%"
+                        stopColor="#0d0d0f"
+                        stopOpacity="0.96"
+                      />
+                    </radialGradient>
+                  </defs>
 
-              {/* Interactive Yes / No Branching Controls OR Solved Card */}
-              {isSolved ? (
-                <div className="rounded-[2px] border border-[#22c55e]/40 bg-[#22c55e]/10 p-3">
-                  <div className="flex items-center gap-2 text-xs font-bold text-[#22c55e]">
-                    <CheckCircle2 className="h-4 w-4 shrink-0" />
-                    Case Solved — Verification Complete
-                  </div>
-                  <p className="mt-1 text-[11.5px] text-[#e4e4e7]">
-                    Click &ldquo;Reveal diagnosis and fix&rdquo; to compare your
-                    findings with the official root cause, or restart to explore
-                    another branch.
-                  </p>
-                  <div className="mt-2.5 flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={handleReset}
-                      className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#27272a] bg-[#0d0d0f] px-2.5 py-1 text-[11px] font-semibold text-[#f4f4f5] transition hover:border-[#f59e0b] hover:text-[#f59e0b]"
-                    >
-                      <RotateCcw className="h-3 w-3" />
-                      Restart Flowchart
-                    </button>
-                    {!revealed && (
-                      <button
-                        type="button"
-                        onClick={() => setRevealed(true)}
-                        className="inline-flex items-center gap-1.5 rounded-[2px] bg-[#22c55e] px-2.5 py-1 text-[11px] font-bold text-[#0d0d0f] transition hover:bg-[#4ade80]"
+                  <rect width="780" height="405" fill="#0d0d0f" />
+                  <rect
+                    width="780"
+                    height="405"
+                    fill={`url(#ts-net-grid-${scenario.id})`}
+                  />
+                  <rect
+                    width="780"
+                    height="405"
+                    fill={`url(#ts-net-vignette-${scenario.id})`}
+                  />
+
+                  {/* Dashed Connecting Links */}
+                  {scenario.links.map(([fromId, toId]) => {
+                    const a = scenario.nodes.find((n) => n.id === fromId);
+                    const b = scenario.nodes.find((n) => n.id === toId);
+                    if (!a || !b) return null;
+                    const isActiveLink = activeLinkKeys.has(
+                      `${fromId}::${toId}`
+                    );
+                    return (
+                      <g key={`${fromId}-${toId}`}>
+                        {isActiveLink && (
+                          <line
+                            x1={a.x}
+                            y1={a.y}
+                            x2={b.x}
+                            y2={b.y}
+                            stroke={currentBadge.color}
+                            strokeWidth="6"
+                            opacity="0.16"
+                          />
+                        )}
+                        <line
+                          x1={a.x}
+                          y1={a.y}
+                          x2={b.x}
+                          y2={b.y}
+                          stroke={isActiveLink ? currentBadge.color : '#3f3f46'}
+                          strokeWidth={isActiveLink ? 2.4 : 1.6}
+                          strokeDasharray="6 6"
+                        />
+                      </g>
+                    );
+                  })}
+
+                  {/* Realistic Hardware Device Nodes + Label Plates */}
+                  {scenario.nodes.map((node) => {
+                    const isActive =
+                      node.id === currentStep.fromNodeId ||
+                      node.id === currentStep.toNodeId;
+                    const labelW = Math.max(122, node.ip.length * 7.2 + 24);
+                    return (
+                      <g
+                        key={node.id}
+                        transform={`translate(${node.x}, ${node.y})`}
                       >
-                        Reveal Diagnosis &amp; Fix
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <div className="rounded-[2px] border border-[#27272a] border-l-2 border-l-[#f59e0b] bg-[#18181b] p-3">
-                  <p className="text-xs font-semibold text-[#f4f4f5]">
-                    {activeNode.question}
-                  </p>
-                  <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    <button
-                      type="button"
-                      onClick={() => handleBranch('yes')}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-[2px] border border-[#22c55e]/50 bg-[#22c55e]/15 px-3 py-2 text-xs font-bold text-[#22c55e] transition hover:bg-[#22c55e] hover:text-[#0d0d0f]"
-                    >
-                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                      <span>{activeNode.yesLabel ?? 'Yes'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleBranch('no')}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-[2px] border border-[#f59e0b]/50 bg-[#f59e0b]/15 px-3 py-2 text-xs font-bold text-[#f59e0b] transition hover:bg-[#f59e0b] hover:text-[#0d0d0f]"
-                    >
-                      <XCircle className="h-3.5 w-3.5 shrink-0" />
-                      <span>{activeNode.noLabel ?? 'No'}</span>
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
+                        <DeviceNodeGraphic
+                          kind={node.kind}
+                          active={isActive}
+                          accentColor={currentBadge.color}
+                        />
+                        <g transform="translate(0, 44)">
+                          <rect
+                            x={-labelW / 2}
+                            y="0"
+                            width={labelW}
+                            height="38"
+                            rx="2"
+                            fill="#18181b"
+                            stroke={isActive ? currentBadge.color : '#27272a'}
+                            strokeWidth={isActive ? 1.5 : 1}
+                          />
+                          <text
+                            x="0"
+                            y="15"
+                            textAnchor="middle"
+                            fill="#f4f4f5"
+                            fontSize="11.5"
+                            fontWeight="700"
+                            style={{
+                              fontFamily:
+                                'var(--font-space-grotesk), sans-serif',
+                            }}
+                          >
+                            {node.label}
+                          </text>
+                          <text
+                            x="0"
+                            y="30"
+                            textAnchor="middle"
+                            fill="#a1a1aa"
+                            fontSize="10"
+                            style={{
+                              fontFamily:
+                                'var(--font-jetbrains-mono), monospace',
+                            }}
+                          >
+                            {node.ip}
+                          </text>
+                        </g>
+                      </g>
+                    );
+                  })}
 
-            {/* Interactive Decision Path Trail */}
-            <div className="mt-3.5 border-t border-[#27272a] pt-2.5">
-              <div className="font-mono text-[10px] uppercase tracking-wider text-[#71717a]">
-                Decision Path
-              </div>
-              <div className="mt-1.5 flex flex-wrap items-center gap-1 font-mono text-[10.5px]">
-                {history.map((entry, idx) => {
-                  const n = nodeMap.get(entry.nodeId);
-                  if (!n) return null;
-                  const isLast = idx === history.length - 1;
-                  return (
-                    <React.Fragment key={`${entry.nodeId}-${idx}`}>
-                      {idx > 0 && (
-                        <span
-                          className={
-                            entry.viaBranch === 'yes'
-                              ? 'text-[#22c55e]'
-                              : 'text-[#f59e0b]'
-                          }
+                  {/* Animated Packet Dot + Trailing Dots + Callout Pill */}
+                  {activePathPoints.length >= 2 && (
+                    <g>
+                      <circle
+                        cx={tail3.x}
+                        cy={tail3.y}
+                        r="1.8"
+                        fill={currentBadge.color}
+                        opacity="0.24"
+                      />
+                      <circle
+                        cx={tail2.x}
+                        cy={tail2.y}
+                        r="2.7"
+                        fill={currentBadge.color}
+                        opacity="0.38"
+                      />
+                      <circle
+                        cx={tail1.x}
+                        cy={tail1.y}
+                        r="3.8"
+                        fill={currentBadge.color}
+                        opacity="0.56"
+                      />
+                      <circle
+                        cx={dotPos.x}
+                        cy={dotPos.y}
+                        r="13"
+                        fill={currentBadge.color}
+                        opacity="0.22"
+                      />
+                      <circle
+                        cx={dotPos.x}
+                        cy={dotPos.y}
+                        r="6"
+                        fill={currentBadge.color}
+                        stroke="#0d0d0f"
+                        strokeWidth="2"
+                      />
+
+                      <g
+                        transform={`translate(${Math.max(
+                          92,
+                          Math.min(688, dotPos.x)
+                        )}, ${Math.max(122, dotPos.y - 22)})`}
+                      >
+                        <rect
+                          x="-78"
+                          y="-44"
+                          width="156"
+                          height="40"
+                          rx="2"
+                          fill="#18181b"
+                          stroke={currentBadge.color}
+                          strokeWidth="1.2"
+                        />
+                        <rect
+                          x="-78"
+                          y="-44"
+                          width="156"
+                          height="18"
+                          rx="1"
+                          fill={currentBadge.color}
+                        />
+                        <text
+                          x="0"
+                          y="-31.5"
+                          textAnchor="middle"
+                          fill="#0d0d0f"
+                          fontSize="9.5"
+                          fontWeight="800"
+                          letterSpacing="0.06em"
+                          style={{
+                            fontFamily: 'var(--font-space-grotesk), sans-serif',
+                          }}
                         >
-                          {entry.viaBranch?.toUpperCase()}→
-                        </span>
-                      )}
+                          {currentStep.tagTitle}
+                        </text>
+                        <text
+                          x="0"
+                          y="-12"
+                          textAnchor="middle"
+                          fill="#f4f4f5"
+                          fontSize="9.5"
+                          style={{
+                            fontFamily:
+                              'var(--font-jetbrains-mono), monospace',
+                          }}
+                        >
+                          {currentStep.tagDetail.slice(0, 24)}
+                        </text>
+                      </g>
+                    </g>
+                  )}
+                </svg>
+              </div>
+
+              {/* Pinned Bottom-Right Playback Controls (Matches Protocols Tab Exactly) */}
+              <div className="animation-controls absolute bottom-3 right-3 z-10 flex max-w-[calc(100%-24px)] flex-wrap items-center justify-end gap-1.5 rounded-[2px] border border-[#27272a] bg-[#18181b]/95 p-1 shadow-lg backdrop-blur-sm">
+                <div
+                  role="group"
+                  aria-label="Playback speed"
+                  className="inline-flex items-center divide-x divide-[#27272a] rounded-[2px] border border-[#27272a] bg-[#0d0d0f]"
+                >
+                  {PLAYBACK_SPEEDS.map((opt) => {
+                    const selected = speed === opt;
+                    return (
                       <button
+                        key={opt}
                         type="button"
-                        onClick={() => handleJumpToHistory(idx)}
-                        className={`rounded-[2px] border px-1.5 py-0.5 transition ${
-                          isLast
-                            ? 'border-[#f59e0b] bg-[#f59e0b]/15 font-semibold text-[#f4f4f5]'
-                            : 'border-[#27272a] bg-[#18181b] text-[#a1a1aa] hover:border-[#f59e0b] hover:text-[#f4f4f5]'
+                        aria-pressed={selected}
+                        onClick={() => setSpeed(opt)}
+                        title={`Set playback speed to ${opt}x`}
+                        className={`px-2 py-1 font-mono text-[11px] font-semibold tabular-nums transition ${
+                          selected
+                            ? 'bg-[#f59e0b]/20 text-[#f59e0b]'
+                            : 'text-[#a1a1aa] hover:text-[#f4f4f5]'
                         }`}
                       >
-                        {n.shortTitle}
+                        {opt}x
                       </button>
-                    </React.Fragment>
-                  );
-                })}
+                    );
+                  })}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handlePrev}
+                  disabled={safeStepIdx === 0}
+                  aria-label="Previous step"
+                  title="Previous step"
+                  className="inline-flex items-center justify-center rounded-[2px] border border-[#27272a] bg-[#0d0d0f] px-2 py-1 text-[#f4f4f5] transition hover:border-[#f59e0b] hover:text-[#f59e0b] disabled:cursor-not-allowed disabled:opacity-35"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleTogglePlay}
+                  className="inline-flex min-w-[84px] items-center justify-center gap-1.5 rounded-[2px] bg-[#f59e0b] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#0d0d0f] transition hover:bg-[#fbbf24]"
+                >
+                  {isPlaying ? (
+                    <>
+                      <Pause className="h-3.5 w-3.5" />
+                      PAUSE
+                    </>
+                  ) : (
+                    <>
+                      <Play className="h-3.5 w-3.5 fill-current" />
+                      PLAY
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleStep}
+                  className="inline-flex items-center gap-1 rounded-[2px] border border-[#27272a] bg-[#0d0d0f] px-2.5 py-1 text-xs font-semibold uppercase tracking-wider text-[#f4f4f5] transition hover:border-[#f59e0b] hover:text-[#f59e0b]"
+                >
+                  <SkipForward className="h-3.5 w-3.5" />
+                  STEP
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  aria-label="Reset to step 1"
+                  title="Reset to step 1"
+                  className="inline-flex items-center gap-1 rounded-[2px] border border-[#27272a] bg-[#0d0d0f] px-2 py-1 text-xs font-semibold uppercase tracking-wider text-[#a1a1aa] transition hover:border-[#f59e0b] hover:text-[#f59e0b]"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  RESET
+                </button>
               </div>
             </div>
           </div>
-        </div>
-      )}
 
-      {/* Revealed Diagnosis (with Hidden Title directly under Diagnosis & before Fix) */}
-      {revealed && (
-        <div
-          data-testid={`troubleshoot-reveal-${scenario.id}`}
-          className="mt-3 space-y-2.5 rounded-[2px] border border-[#27272a] border-l-2 border-l-[#f59e0b] bg-[#0d0d0f] px-4 py-3 text-xs"
-        >
-          <div>
-            <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#f59e0b]">
-              Diagnosis
+          {/* RIGHT COLUMN (50%): TITLELESS NUMBERED STEPS (EACH WITH ▾ DROPDOWN) + BOTTOM COLLAPSIBLE DIAGNOSIS */}
+          <div className="lg:col-span-6 flex flex-col overflow-hidden rounded-[2px] border border-[#27272a] bg-[#18181b] lg:max-h-[560px]">
+            <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-[#27272a] px-4 py-2.5">
+              <h4 className="m-0 text-xs font-bold uppercase tracking-wider text-[#f4f4f5]">
+                Troubleshooting Steps
+              </h4>
+              <span className="font-mono text-[10px] text-[#71717a]">
+                Click step to jump · ▾ for command &amp; guide
+              </span>
             </div>
-            <h4 className="mt-1 text-sm font-bold text-[#f4f4f5]">
-              {scenario.hiddenTitle}
-            </h4>
-            <p className="mt-1 leading-relaxed text-[#a1a1aa]">
-              {scenario.diagnosis}
-            </p>
-          </div>
 
-          <div className="border-t border-[#27272a] pt-2.5">
-            <p className="leading-relaxed text-[#f4f4f5]">
-              <strong className="text-[#f59e0b]">Fix:</strong> {scenario.fix}
-            </p>
-          </div>
+            <div className="flex-1 divide-y divide-[#27272a] overflow-y-auto max-h-[420px] lg:max-h-none bg-[#0d0d0f]/60">
+              {scenario.steps.map((step, idx) => {
+                const badge = BADGE_META[step.badge];
+                const isActive = idx === safeStepIdx;
+                const isStepOpen = Boolean(openSteps[step.no]);
 
-          <div className="border-t border-[#27272a] pt-2">
-            <p className="font-mono text-[11px] text-[#22c55e]">
-              <strong className="font-sans text-[#a1a1aa]">Verify: </strong>
-              {scenario.verify}
-            </p>
+                return (
+                  <div
+                    key={step.no}
+                    style={{
+                      borderLeft: isActive
+                        ? `3px solid ${badge.color}`
+                        : '3px solid transparent',
+                    }}
+                    className={`transition ${
+                      isActive ? 'bg-[#18181b]' : 'hover:bg-[#18181b]/55'
+                    }`}
+                  >
+                    <div className="flex items-start gap-2.5 px-3.5 py-2.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsPlaying(false);
+                          setActiveStepIdx(idx);
+                        }}
+                        className="flex min-w-0 flex-1 items-start gap-2.5 text-left"
+                      >
+                        <span
+                          className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[2px] font-mono text-[10.5px] font-bold text-[#0d0d0f]"
+                          style={{ backgroundColor: badge.color }}
+                        >
+                          {step.no}
+                        </span>
+                        <span
+                          className={`text-xs leading-relaxed ${
+                            isActive
+                              ? 'font-medium text-[#f4f4f5]'
+                              : 'text-[#a1a1aa]'
+                          }`}
+                        >
+                          {step.instruction}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleToggleStepDrawer(step.no, idx)}
+                        aria-expanded={isStepOpen}
+                        aria-label={`Toggle command and explanation for step ${step.no}`}
+                        title="Show command and explanation"
+                        className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-[2px] border transition ${
+                          isStepOpen
+                            ? 'border-[#f59e0b] bg-[#f59e0b]/15 text-[#f59e0b]'
+                            : 'border-[#27272a] bg-[#0d0d0f] text-[#a1a1aa] hover:border-[#f59e0b] hover:text-[#f59e0b]'
+                        }`}
+                      >
+                        <ChevronDown
+                          className={`h-3.5 w-3.5 transition-transform ${
+                            isStepOpen ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </button>
+                    </div>
+
+                    {/* Per-Step Expandable Command + Solution/Guidance */}
+                    {isStepOpen && (
+                      <div className="border-t border-[#27272a]/80 bg-[#0d0d0f] px-4 py-3 space-y-2.5">
+                        <div className="rounded-[2px] border border-[#27272a] bg-[#121212]">
+                          <div className="flex items-center justify-between border-b border-[#27272a] px-2.5 py-1">
+                            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#a1a1aa]">
+                              <Terminal className="h-3 w-3 text-[#f59e0b]" />
+                              Command
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleCopyCommand(step.no, step.commands)
+                              }
+                              className="inline-flex items-center gap-1 rounded-[2px] border border-[#27272a] bg-[#18181b] px-2 py-0.5 font-mono text-[10px] text-[#a1a1aa] transition hover:border-[#f59e0b] hover:text-[#f59e0b]"
+                            >
+                              {copiedStep === step.no ? (
+                                <>
+                                  <Check className="h-3 w-3 text-[#22c55e]" />
+                                  Copied
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="h-3 w-3" />
+                                  Copy
+                                </>
+                              )}
+                            </button>
+                          </div>
+                          <pre className="m-0 overflow-x-auto px-3 py-2 font-mono text-[11.5px] leading-relaxed text-[#f59e0b]">
+                            {step.commands.join('\n')}
+                          </pre>
+                        </div>
+
+                        <p className="text-[11.5px] leading-relaxed text-[#a1a1aa]">
+                          {step.guidance}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Bottom Collapsible Final Root-Cause Reveal (Hidden Until Expanded) */}
+            <div className="shrink-0 border-t border-[#27272a] bg-[#18181b]">
+              <button
+                type="button"
+                onClick={() => setSolutionOpen((o) => !o)}
+                aria-expanded={solutionOpen}
+                data-testid={`troubleshoot-reveal-toggle-${scenario.id}`}
+                className="flex w-full items-center justify-between gap-2 px-4 py-2.5 text-left transition hover:bg-[#0d0d0f]/60"
+              >
+                <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#f59e0b]">
+                  Diagnosis &amp; Fix
+                </span>
+                <ChevronDown
+                  className={`h-4 w-4 text-[#f59e0b] transition-transform ${
+                    solutionOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              {solutionOpen && (
+                <div
+                  data-testid={`troubleshoot-reveal-${scenario.id}`}
+                  className="max-h-[240px] overflow-y-auto space-y-2 border-t border-[#27272a] bg-[#0d0d0f] px-4 py-3 text-xs"
+                >
+                  <div>
+                    <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#f59e0b]">
+                      Diagnosis
+                    </div>
+                    <h5 className="mt-0.5 text-sm font-bold text-[#f4f4f5]">
+                      {scenario.hiddenTitle}
+                    </h5>
+                    <p className="mt-1 leading-relaxed text-[#a1a1aa]">
+                      {scenario.diagnosis}
+                    </p>
+                  </div>
+                  <div className="border-t border-[#27272a] pt-2">
+                    <p className="leading-relaxed text-[#f4f4f5]">
+                      <strong className="text-[#f59e0b]">Fix:</strong>{' '}
+                      {scenario.fix}
+                    </p>
+                  </div>
+                  <div className="border-t border-[#27272a] pt-2">
+                    <p className="font-mono text-[11px] text-[#22c55e]">
+                      <strong className="font-sans text-[#a1a1aa]">
+                        Verify:{' '}
+                      </strong>
+                      {scenario.verify}
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -849,18 +913,15 @@ export default function TroubleshootWorkbench() {
           Broken network scenarios
         </h2>
         <p className="mt-1 text-xs text-[#a1a1aa]">
-          Follow the interactive Yes/No troubleshooting flowcharts to isolate
-          each Layer 2/3 fault before revealing the diagnosis and fix.
+          Expand any scenario to step through its animated topology, inspect
+          verification commands, and isolate the fault before revealing the root
+          cause.
         </p>
       </div>
 
       <div className="divide-y divide-[#27272a]">
-        {TROUBLESHOOT_SCENARIOS.map((scenario, idx) => (
-          <ScenarioFlowchartCard
-            key={scenario.id}
-            scenario={scenario}
-            defaultExpanded={idx === 0}
-          />
+        {TROUBLESHOOT_SCENARIOS.map((scenario) => (
+          <TroubleshootScenarioCard key={scenario.id} scenario={scenario} />
         ))}
       </div>
     </div>
