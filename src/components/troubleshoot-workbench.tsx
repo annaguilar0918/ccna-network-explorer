@@ -836,9 +836,67 @@ function TroubleshootScenarioCard({
                           </pre>
                         </div>
 
-                        <p className="text-[11.5px] leading-relaxed text-[#a1a1aa]">
-                          {step.guidance}
-                        </p>
+                        {step.outcomes && step.outcomes.length > 0 ? (
+                          <div className="space-y-2.5">
+                            {step.outcomes.map((outcome) => {
+                              const accent =
+                                outcome.tone === 'green'
+                                  ? '#22c55e'
+                                  : outcome.tone === 'blue'
+                                    ? '#60a5fa'
+                                    : '#f59e0b';
+                              return (
+                                <div
+                                  key={outcome.condition}
+                                  style={{ borderLeft: `2px solid ${accent}` }}
+                                  className="rounded-[2px] border border-[#27272a] bg-[#121212] px-3 py-2.5 space-y-2"
+                                >
+                                  <div
+                                    className="font-mono text-[11px] font-bold"
+                                    style={{ color: accent }}
+                                  >
+                                    {outcome.condition}
+                                  </div>
+                                  <p className="text-[11.5px] leading-relaxed text-[#e4e4e7]">
+                                    {outcome.summary}
+                                  </p>
+                                  {outcome.command && (
+                                    <pre className="m-0 overflow-x-auto rounded-[2px] border border-[#27272a] bg-[#0d0d0f] px-2.5 py-1.5 font-mono text-[11px] text-[#f59e0b]">
+                                      {outcome.command}
+                                    </pre>
+                                  )}
+                                  {outcome.checks &&
+                                    outcome.checks.length > 0 && (
+                                      <ul className="m-0 space-y-2 border-t border-[#27272a] pt-2 list-none pl-0">
+                                        {outcome.checks.map((chk) => (
+                                          <li
+                                            key={chk.label}
+                                            className="space-y-1 text-[11px] leading-relaxed text-[#a1a1aa]"
+                                          >
+                                            <div>
+                                              <strong className="text-[#f4f4f5]">
+                                                {chk.label}:
+                                              </strong>{' '}
+                                              {chk.detail}
+                                            </div>
+                                            {chk.command && (
+                                              <pre className="m-0 overflow-x-auto rounded-[2px] border border-[#27272a] bg-[#0d0d0f] px-2.5 py-1 font-mono text-[10.5px] leading-snug text-[#f59e0b]">
+                                                {chk.command}
+                                              </pre>
+                                            )}
+                                          </li>
+                                        ))}
+                                      </ul>
+                                    )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <p className="text-[11.5px] leading-relaxed text-[#a1a1aa]">
+                            {step.guidance}
+                          </p>
+                        )}
                       </div>
                     )}
                   </div>

@@ -9,6 +9,20 @@ export interface TroubleshootNodeDef {
   y: number; // SVG y in 780x405 canvas
 }
 
+export interface TroubleshootStepCheck {
+  label: string;
+  detail: string;
+  command?: string;
+}
+
+export interface TroubleshootStepOutcome {
+  condition: string;
+  tone: 'amber' | 'blue' | 'green';
+  summary: string;
+  command?: string;
+  checks?: TroubleshootStepCheck[];
+}
+
 export interface TroubleshootStepDef {
   no: number;
   /** Short plain-English check/instruction shown on the row (NO spoiler title) */
@@ -19,6 +33,8 @@ export interface TroubleshootStepDef {
   commands: string[];
   /** Detailed solution / Yes-No branching guidance revealed inside the step dropdown */
   guidance: string;
+  /** Optional structured multi-outcome decision guide inside the step dropdown */
+  outcomes?: TroubleshootStepOutcome[];
   badge: StepBadgeType;
   tagTitle: string;
   tagDetail: string;
@@ -75,7 +91,63 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
           'Checking the PC adapter with ipconfig /all to verify DHCP client status and look for a 169.254.x.x APIPA address.',
         commands: ['ipconfig /all'],
         guidance:
-          'If DHCP Enabled is No: switch the adapter to obtain an IP automatically (netsh interface ip set address "Ethernet" dhcp). If DHCP is Yes and IPv4 starts with 169.254.x.x, it is an APIPA address (no server reached) — move to Step 2. If it is NOT APIPA, verify the subnet mask and test ping to the default gateway.',
+          'Compare the ipconfig /all output against the three possible outcomes below:',
+        outcomes: [
+          {
+            condition: '1. DHCP Enabled = No',
+            tone: 'amber',
+            summary:
+              'The adapter is set to a static IP. Switch it to obtain an IP automatically and re-check ipconfig /all.',
+            command: 'netsh interface ip set address "Ethernet" dhcp',
+          },
+          {
+            condition: '2. DHCP Enabled = Yes & IPv4 starts with 169.254.x.x (APIPA)',
+            tone: 'blue',
+            summary:
+              'No DHCP server was reached. Run release and renew to force a fresh DORA broadcast; if it still times out, continue to Step 2.',
+            command: 'ipconfig /release && ipconfig /renew',
+          },
+          {
+            condition:
+              '3. DHCP Enabled = Yes & IPv4 is NOT APIPA (valid-looking IP, e.g., 192.168.x.x or 10.x.x.x)',
+            tone: 'green',
+            summary:
+              'The PC did receive a lease, so the issue is likely a wrong subnet/VLAN, wrong gateway, DNS issue, or rogue DHCP server — NOT a missing DHCP relay.',
+            checks: [
+              {
+                label: 'Check the Subnet & Default Gateway',
+                detail:
+                  'Compare the IPv4 address and Subnet Mask against the expected VLAN subnet. Inspect Default Gateway and DHCP Server in ipconfig /all.',
+                command: 'ipconfig /all',
+              },
+              {
+                label: 'Test Local Gateway',
+                detail:
+                  'Ping the default gateway. If it fails, check switch port VLAN assignment (show interfaces status) and router interface status (show ip interface brief).',
+                command: 'ping <default-gateway>  |  show interfaces status  |  show ip interface brief',
+              },
+              {
+                label: 'Test External / Remote IP',
+                detail:
+                  'Ping an external or remote server IP. If the gateway responds but the remote IP fails, check routing (show ip route) and NAT/ACLs.',
+                command: 'ping 8.8.8.8  |  show ip route',
+              },
+              {
+                label: 'Test DNS',
+                detail:
+                  'If IP ping works but domain lookup fails, the DHCP scope is handing out the wrong DNS server.',
+                command: 'nslookup google.com',
+              },
+              {
+                label: 'Check for a Rogue DHCP Server',
+                detail:
+                  'Compare the DHCP Server IP shown in ipconfig /all against the real DHCP server (10.0.50.10). If it is an unexpected IP, enable DHCP Snooping on the access switch and trust only the legitimate uplink.',
+                command:
+                  'ip dhcp snooping\nip dhcp snooping vlan 10\ninterface g0/1\n ip dhcp snooping trust',
+              },
+            ],
+          },
+        ],
         badge: 'dns',
         tagTitle: 'CLIENT CHECK',
         tagDetail: 'ipconfig /all',
