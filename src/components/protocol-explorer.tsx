@@ -6,6 +6,8 @@ import {
   ChevronDown,
   ChevronLeft,
   GitBranch,
+  Globe,
+  Loader2,
   Network,
   Pause,
   Play,
@@ -23,12 +25,62 @@ import {
 } from '@/data/protocol-explorer-data';
 import { calculateIpv4Cidr, SubnetCalculation } from '@/lib/ipv4-cidr';
 
-function bindDynamicText(text: string, subnet: SubnetCalculation): string {
+const DEFAULT_TARGET_HOST = 'example.com';
+const DEFAULT_TARGET_IP = '203.0.113.10';
+const DEFAULT_TARGET_TTL = '300';
+
+interface TargetBinding {
+  host: string;
+  ip: string;
+  ttl: string;
+}
+
+function extractHostname(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  try {
+    const withScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(trimmed)
+      ? trimmed
+      : `https://${trimmed}`;
+    const parsed = new URL(withScheme);
+    return parsed.hostname.toLowerCase().replace(/\.+$/, '');
+  } catch {
+    return trimmed
+      .toLowerCase()
+      .replace(/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//, '')
+      .split(/[/?#:]/)[0]
+      .replace(/\.+$/, '');
+  }
+}
+
+function isValidHostname(host: string): boolean {
+  if (!host || host.length > 253 || !host.includes('.')) return false;
+  return /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/.test(
+    host
+  );
+}
+
+function isValidIpv4(ip: string): boolean {
+  const parts = ip.split('.');
+  if (parts.length !== 4) return false;
+  return parts.every(
+    (p) => /^\d{1,3}$/.test(p) && Number(p) >= 0 && Number(p) <= 255
+  );
+}
+
+function bindDynamicText(
+  text: string,
+  subnet: SubnetCalculation,
+  target: TargetBinding
+): string {
   return text
     .replaceAll('__CLIENT_IP__', subnet.clientIp)
     .replaceAll('__GATEWAY_IP__', subnet.gatewayIp)
     .replaceAll('__PEER_IP__', subnet.peerIp)
-    .replaceAll('__BROADCAST_IP__', subnet.broadcastAddress);
+    .replaceAll('__BROADCAST_IP__', subnet.broadcastAddress)
+    .replaceAll('__TARGET_HOST__', target.host)
+    .replaceAll('__TARGET_IP__', target.ip)
+    .replaceAll('__TARGET_TTL__', target.ttl);
 }
 
 /** Interpolate (x, y) along a multi-hop polyline for progress t in [0, 1] */
@@ -183,7 +235,18 @@ export default function ProtocolExplorer() {
   const [speed, setSpeed] = useState<PlaybackSpeed>(1);
   const [animProgress, setAnimProgress] = useState<number>(0.65);
 
+  const [targetUrlInput, setTargetUrlInput] = useState(DEFAULT_TARGET_HOST);
+  const [resolvedTarget, setResolvedTarget] = useState<TargetBinding>({
+    host: DEFAULT_TARGET_HOST,
+    ip: DEFAULT_TARGET_IP,
+    ttl: DEFAULT_TARGET_TTL,
+  });
+  const [isResolving, setIsResolving] = useState(false);
+  const [resolveStatus, setResolveStatus] = useState<'default' | 'resolved' | 'error'>('default');
+  const [resolveError, setResolveError] = useState<string | null>(null);
+
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const resolveAbortRef = useRef<AbortController | null>(null);
 
   const subnet = useMemo(
     () => calculateIpv4Cidr(`${ipInput.trim()}/${cidrInput.trim()}`),
@@ -231,26 +294,132 @@ export default function ProtocolExplorer() {
     };
   }, [dropdownOpen]);
 
+  const isWebProtocol =
+    selectedProtocol.id === 'http' || selectedProtocol.id === 'https';
+
+  const handleResolveTarget = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const cleanHost = extractHostname(targetUrlInput);
+
+    if (cleanHost) {
+      setTargetUrlInput(cleanHost);
+    }
+
+    if (!cleanHost || !isValidHostname(cleanHost)) {
+      setResolvedTarget({
+        host: DEFAULT_TARGET_HOST,
+        ip: DEFAULT_TARGET_IP,
+        ttl: DEFAULT_TARGET_TTL,
+      });
+      setResolveStatus('error');
+      setResolveError(
+        `Enter a valid domain name (e.g. google.com) — using fallback ${DEFAULT_TARGET_IP}.`
+      );
+      return;
+    }
+
+    resolveAbortRef.current?.abort();
+    const controller = new AbortController();
+    resolveAbortRef.current = controller;
+
+    setIsResolving(true);
+    setResolveError(null);
+
+    try {
+      const res = await fetch(
+        `https://dns.google/resolve?name=${encodeURIComponent(cleanHost)}&type=A`,
+        {
+          headers: { Accept: 'application/dns-json' },
+          signal: controller.signal,
+        }
+      );
+
+      if (!res.ok) {
+        throw new Error(`DNS lookup returned HTTP ${res.status}`);
+      }
+
+      const data = (await res.json()) as {
+        Status?: number;
+        Answer?: Array<{ type?: number; TTL?: number; data?: string }>;
+      };
+
+      const aRecord = Array.isArray(data.Answer)
+        ? data.Answer.find(
+            (ans) =>
+              ans.type === 1 &&
+              typeof ans.data === 'string' &&
+              isValidIpv4(ans.data.trim())
+          )
+        : undefined;
+
+      if (data.Status !== 0 || !aRecord?.data) {
+        setResolvedTarget({
+          host: DEFAULT_TARGET_HOST,
+          ip: DEFAULT_TARGET_IP,
+          ttl: DEFAULT_TARGET_TTL,
+        });
+        setResolveStatus('error');
+        setResolveError(
+          `Could not resolve "${cleanHost}" to an IPv4 A record — using fallback ${DEFAULT_TARGET_IP}.`
+        );
+        return;
+      }
+
+      const ip = aRecord.data.trim();
+      const ttl =
+        typeof aRecord.TTL === 'number' && aRecord.TTL > 0
+          ? String(aRecord.TTL)
+          : DEFAULT_TARGET_TTL;
+
+      setResolvedTarget({ host: cleanHost, ip, ttl });
+      setResolveStatus('resolved');
+      setResolveError(null);
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        return;
+      }
+      setResolvedTarget({
+        host: DEFAULT_TARGET_HOST,
+        ip: DEFAULT_TARGET_IP,
+        ttl: DEFAULT_TARGET_TTL,
+      });
+      setResolveStatus('error');
+      setResolveError(
+        `DNS lookup failed for "${cleanHost}" — using fallback ${DEFAULT_TARGET_IP}.`
+      );
+    } finally {
+      if (resolveAbortRef.current === controller) {
+        setIsResolving(false);
+      }
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      resolveAbortRef.current?.abort();
+    };
+  }, []);
+
   const boundNodes: ProtocolNodeDef[] = useMemo(
     () =>
       selectedProtocol.nodes.map((n) => ({
         ...n,
-        ip: bindDynamicText(n.ip, subnet),
+        ip: bindDynamicText(n.ip, subnet, resolvedTarget),
       })),
-    [selectedProtocol, subnet]
+    [selectedProtocol, subnet, resolvedTarget]
   );
 
   const boundSteps = useMemo(
     () =>
       selectedProtocol.steps.map((s) => ({
         ...s,
-        sourceIp: bindDynamicText(s.sourceIp, subnet),
-        destIp: bindDynamicText(s.destIp, subnet),
-        tagDetail: bindDynamicText(s.tagDetail, subnet),
-        info: bindDynamicText(s.info, subnet),
-        explanation: bindDynamicText(s.explanation, subnet),
+        sourceIp: bindDynamicText(s.sourceIp, subnet, resolvedTarget),
+        destIp: bindDynamicText(s.destIp, subnet, resolvedTarget),
+        tagDetail: bindDynamicText(s.tagDetail, subnet, resolvedTarget),
+        info: bindDynamicText(s.info, subnet, resolvedTarget),
+        explanation: bindDynamicText(s.explanation, subnet, resolvedTarget),
       })),
-    [selectedProtocol, subnet]
+    [selectedProtocol, subnet, resolvedTarget]
   );
 
   const safeStepIdx = Math.min(activeStepIdx, Math.max(0, boundSteps.length - 1));
@@ -754,6 +923,75 @@ export default function ProtocolExplorer() {
                 ))}
               </dl>
             </div>
+
+            {/* HTTP / HTTPS Only: Live Target Website URL & DNS-over-HTTPS Resolution */}
+            {isWebProtocol && (
+              <div className="bg-[#0d0d0f]/55 px-3.5 py-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label
+                    htmlFor="protocol-target-url-input"
+                    className="text-[11px] font-semibold uppercase tracking-wider text-[#a1a1aa]"
+                  >
+                    Target Website (URL)
+                  </label>
+                  <span className="font-mono text-[10.5px] tabular-nums text-[#71717a]">
+                    {isResolving ? (
+                      <span className="text-[#f59e0b]">Resolving via 8.8.8.8...</span>
+                    ) : resolveStatus === 'resolved' ? (
+                      <span className="text-[#22c55e]">
+                        {resolvedTarget.host} → {resolvedTarget.ip}
+                      </span>
+                    ) : (
+                      <span>
+                        {resolvedTarget.host} → {resolvedTarget.ip} (default)
+                      </span>
+                    )}
+                  </span>
+                </div>
+
+                <form
+                  onSubmit={handleResolveTarget}
+                  className="mt-1.5 flex items-center gap-2"
+                >
+                  <div className="relative min-w-0 flex-1">
+                    <Globe className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#71717a]" />
+                    <input
+                      id="protocol-target-url-input"
+                      type="text"
+                      value={targetUrlInput}
+                      onChange={(e) => setTargetUrlInput(e.target.value)}
+                      placeholder="example.com or https://www.google.com"
+                      aria-label="Target Website URL"
+                      spellCheck={false}
+                      className="w-full rounded-[2px] border border-[#27272a] bg-[#0d0d0f] py-1.5 pl-8 pr-2.5 font-mono text-xs text-[#f4f4f5] placeholder:text-[#71717a] outline-none transition focus:border-[#f59e0b]"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={isResolving}
+                    className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[2px] bg-[#f59e0b] px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-[#0d0d0f] transition hover:bg-[#fbbf24] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {isResolving ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        Resolving
+                      </>
+                    ) : (
+                      'Resolve'
+                    )}
+                  </button>
+                </form>
+
+                {resolveError && (
+                  <p
+                    role="alert"
+                    className="mt-1.5 font-mono text-[10.5px] leading-snug text-[#f59e0b]"
+                  >
+                    {resolveError}
+                  </p>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>
