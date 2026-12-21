@@ -2613,4 +2613,1656 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
       },
     },
   },
+
+  // =========================================================================
+  // SCENARIO 16 (4 STEPS — Hidden title: Spanning Tree Root Guard violation)
+  // =========================================================================
+  {
+    id: 'scenario-16',
+    number: 16,
+    hiddenTitle: 'Spanning Tree Root Guard violation',
+    symptom:
+      'Two directly connected switches show amber lights and cannot pass traffic, even though the physical cable is good.',
+    diagnosis:
+      'Distribution Switch Gi0/1 has Spanning Tree Root Guard enabled to protect the Core Root Bridge. When a newly connected Access Switch advertised a superior BPDU (lower Bridge Priority 4096), Root Guard immediately placed Gi0/1 into root-inconsistent (blocking) state, turning the link LEDs amber and halting traffic.',
+    fix: 'Raise the STP priority on the downstream Access Switch above the Root Bridge (e.g., no spanning-tree vlan 10 priority 4096 or set priority 32768). Once superior BPDUs stop arriving, Root Guard automatically recovers Gi0/1 back to Forwarding state.',
+    verify: 'show spanning-tree inconsistentports; show spanning-tree vlan 10; show interfaces status.',
+    nodes: [
+      { id: 'dist', label: 'Dist SW1 (Root)', ip: 'Gi0/1 · Root Guard', kind: 'switch', x: 145, y: 260 },
+      { id: 'acc', label: 'New Access SW2', ip: 'Gi0/1 · Pri 4096!', kind: 'switch', x: 620, y: 245 },
+    ],
+    links: [['dist', 'acc']],
+    steps: [
+      {
+        no: 1,
+        instruction:
+          'Check switch interface status and syslog messages to see why a physically good link shows amber LEDs and drops frames.',
+        overlayText:
+          'Dist SW1 Gi0/1 is physically up (connected), yet syslog shows STP Root Guard blocking the port due to a superior BPDU.',
+        commands: ['show interfaces status', 'show logging | include ROOTGUARD'],
+        sampleOutput:
+          'Gi0/1   Uplink-to-SW2   connected   trunk   a-full  a-1000  10/100/1000BaseTX\n%SPANTREE-2-ROOTGUARD_BLOCK: Root guard blocking port GigabitEthernet0/1 on VLAN0010.',
+        guidance:
+          'Unlike BPDU Guard (which puts a port into err-disabled), Root Guard leaves the link physically up while blocking forwarding with an amber STP LED and logging ROOTGUARD_BLOCK.',
+        badge: 'request',
+        tagTitle: 'ROOTGUARD BLOCK',
+        tagDetail: 'Superior BPDU Rx',
+        fromNodeId: 'acc',
+        toNodeId: 'dist',
+      },
+      {
+        no: 2,
+        instruction:
+          'Inspect inconsistent Spanning Tree ports and VLAN 10 port states on the Distribution switch.',
+        overlayText:
+          'Running show spanning-tree inconsistentports confirms Gi0/1 is in Root Inconsistent (BKN*) state on VLAN 10.',
+        commands: ['show spanning-tree inconsistentports', 'show spanning-tree vlan 10'],
+        sampleOutput:
+          'Name                 Interface                Inconsistency\n-------------------- ------------------------ ------------------\nVLAN0010             GigabitEthernet0/1       Root Inconsistent\n\nGi0/1  Desg BKN* 4   128.1  P2p *ROOT_Inc',
+        guidance:
+          'The *ROOT_Inc status confirms Gi0/1 received a superior BPDU from Access SW2 attempting to claim the Root Bridge role.',
+        badge: 'dns',
+        tagTitle: 'BKN* ROOT_INC',
+        tagDetail: 'Gi0/1 Blocked by STP',
+        fromNodeId: 'dist',
+        toNodeId: 'acc',
+      },
+      {
+        no: 3,
+        instruction:
+          'Check the STP bridge priority configured on the newly connected Access Switch (SW2).',
+        overlayText:
+          'Inspecting Access SW2 reveals a leftover priority of 4096 — lower than Dist SW1 Root Bridge priority 8192.',
+        commands: ['show spanning-tree vlan 10', 'show running-config | include spanning-tree'],
+        sampleOutput:
+          '! On New Access SW2:\nspanning-tree vlan 10 priority 4096   ! <-- Lower than Core/Dist Root (8192)!',
+        guidance:
+          'A reused switch brought in from another lab still had priority 4096 configured, causing it to advertise superior BPDUs upstream and trip Root Guard.',
+        badge: 'tcp',
+        tagTitle: 'ROGUE PRIORITY',
+        tagDetail: 'SW2 Pri 4096 < 8192',
+        fromNodeId: 'acc',
+        toNodeId: 'dist',
+      },
+      {
+        no: 4,
+        instruction:
+          'Remove the low STP priority on Access SW2 and verify Root Guard automatically unblocks Gi0/1 back to Forwarding.',
+        overlayText:
+          'Once Access SW2 returns to default priority 32768, superior BPDUs cease and Dist SW1 Gi0/1 transitions to FWD.',
+        commands: [
+          '! On Access SW2:',
+          'no spanning-tree vlan 10 priority 4096',
+          '! On Dist SW1 (verify auto-recovery):',
+          'show spanning-tree inconsistentports',
+          'show spanning-tree vlan 10',
+        ],
+        sampleOutput:
+          '%SPANTREE-2-ROOTGUARD_UNBLOCK: Root guard unblocking port GigabitEthernet0/1 on VLAN0010.\nGi0/1  Desg FWD 4   128.1  P2p',
+        guidance:
+          'Root Guard recovers automatically without needing shut/no shut as soon as superior BPDUs stop arriving — link LEDs turn green and traffic flows normally.',
+        badge: 'response',
+        tagTitle: 'AUTO-UNBLOCKED',
+        tagDetail: 'Gi0/1 Desg FWD OK',
+        fromNodeId: 'dist',
+        toNodeId: 'acc',
+      },
+    ],
+    sequenceFlow: {
+      id: 's16-f1',
+      stepNo: 1,
+      prompt: 'Is Link Physically Up Yet Showing Amber STP LEDs?',
+      detail: 'Check interface status and STP logs on the upstream switch.',
+      commands: ['show interfaces status', 'show logging | include ROOTGUARD'],
+      branches: {
+        no: {
+          label: 'NO',
+          node: {
+            id: 's16-f2-no',
+            stepNo: 1,
+            prompt: 'Check Err-Disabled / Physical Layer',
+            detail: 'Inspect BPDU Guard err-disable or cabling faults.',
+            commands: ['show interfaces status err-disabled'],
+          },
+        },
+        yes: {
+          label: 'YES',
+          node: {
+            id: 's16-f2-yes',
+            stepNo: 2,
+            prompt: 'Does Port Show BKN* *ROOT_Inc?',
+            detail: 'Verify Root Inconsistent state in Spanning Tree.',
+            commands: ['show spanning-tree inconsistentports'],
+            branches: {
+              no: {
+                label: 'NO',
+                node: {
+                  id: 's16-f3-no',
+                  stepNo: 2,
+                  prompt: 'Check PVID_Inc / Loop Guard',
+                  detail: 'Look for Native VLAN mismatch or unidirectional link.',
+                  commands: ['show interfaces trunk'],
+                },
+              },
+              yes: {
+                label: 'YES',
+                node: {
+                  id: 's16-f3-yes',
+                  stepNo: 3,
+                  prompt: 'Audit Downstream Switch STP Priority',
+                  detail: 'Find leftover low priority advertising superior BPDUs.',
+                  commands: ['show running-config | include spanning-tree'],
+                  next: {
+                    id: 's16-f4-fix',
+                    stepNo: 4,
+                    prompt: 'Reset Downstream Priority & Verify Auto-Unblock',
+                    detail: 'Root Guard unblocks Gi0/1 automatically to FWD.',
+                    commands: [
+                      'no spanning-tree vlan 10 priority 4096',
+                      'show spanning-tree vlan 10',
+                    ],
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+
+  // =========================================================================
+  // SCENARIO 17 (5 STEPS — Hidden title: Extended ACL blocking Guest DNS & web traffic)
+  // =========================================================================
+  {
+    id: 'scenario-17',
+    number: 17,
+    hiddenTitle: 'Extended ACL blocking Guest DNS & web traffic',
+    symptom:
+      'Users in the Guest VLAN can reach the local gateway, but their DNS queries and web traffic fail after a new firewall/router policy was deployed.',
+    diagnosis:
+      'The new Extended ACL (GUEST_IN) applied inbound on the Guest gateway subinterface (G0/0.50) blocks RFC 1918 internal subnets and permits HTTP (80), but forgot to permit DNS (UDP 53) and HTTPS (TCP 443), causing DNS queries and modern websites to hit the implicit deny.',
+    fix: 'Add explicit permit udp 192.168.50.0 0.0.0.255 any eq domain and permit tcp 192.168.50.0 0.0.0.255 any eq 443 statements in GUEST_IN (after denying internal subnets and before the implicit deny).',
+    verify: 'show access-lists GUEST_IN; show ip interface g0/0.50; nslookup example.com.',
+    nodes: [
+      { id: 'guest', label: 'Guest Laptop', ip: '192.168.50.14', kind: 'client', x: 105, y: 275 },
+      { id: 'r1', label: 'Edge Router', ip: 'G0/0.50 · GUEST_IN', kind: 'router', x: 315, y: 230 },
+      { id: 'dns', label: 'Public DNS', ip: '8.8.8.8 · UDP 53', kind: 'dns', x: 545, y: 120 },
+      { id: 'web', label: 'HTTPS Web', ip: '93.184.216.34 :443', kind: 'server', x: 655, y: 270 },
+    ],
+    links: [
+      ['guest', 'r1'],
+      ['r1', 'dns'],
+      ['r1', 'web'],
+    ],
+    steps: [
+      {
+        no: 1,
+        instruction:
+          'Verify the Guest host can ping its local gateway, then test DNS lookup and external connectivity.',
+        overlayText:
+          'Guest Laptop pings Gateway 192.168.50.1 cleanly, confirming local VLAN/gateway work, while DNS & web fail.',
+        commands: ['ping 192.168.50.1', 'nslookup example.com'],
+        sampleOutput:
+          'Reply from 192.168.50.1: bytes=32 time<1ms TTL=255\nDNS request timed out.\n*** Request to 8.8.8.8 timed-out',
+        guidance:
+          'Local Layer 2/3 access to the gateway works, so the newly deployed router policy is filtering outbound Guest traffic.',
+        badge: 'dns',
+        tagTitle: 'GW OK · DNS FAIL',
+        tagDetail: 'UDP 53 & 443 Blocked',
+        fromNodeId: 'guest',
+        toNodeId: 'r1',
+      },
+      {
+        no: 2,
+        instruction:
+          'Check which ACL is bound to the Guest gateway interface and confirm its direction (in vs out).',
+        overlayText:
+          'Inspecting Edge Router G0/0.50 confirms Extended ACL GUEST_IN is applied inbound on the Guest subinterface.',
+        commands: ['show ip interface g0/0.50 | include access list'],
+        sampleOutput:
+          '  Outgoing access list is not set\n  Inbound  access list is GUEST_IN',
+        guidance:
+          'Applying an Extended ACL inbound on the Guest source interface (G0/0.50) is the right direction; now inspect its entries.',
+        badge: 'tcp',
+        tagTitle: 'ACL DIRECTION',
+        tagDetail: 'G0/0.50 In: GUEST_IN',
+        fromNodeId: 'r1',
+        toNodeId: 'guest',
+      },
+      {
+        no: 3,
+        instruction:
+          'Inspect the ACE rules and match counters inside GUEST_IN to see which ports are allowed or dropped.',
+        overlayText:
+          'GUEST_IN permits TCP 80 (HTTP) only — DNS (UDP 53) and HTTPS (TCP 443) are missing and hit the implicit deny!',
+        commands: ['show access-lists GUEST_IN'],
+        sampleOutput:
+          'Extended IP access list GUEST_IN\n    10 deny ip 192.168.50.0 0.0.0.255 10.0.0.0 0.255.255.255\n    20 permit tcp 192.168.50.0 0.0.0.255 any eq www\n    30 deny ip any any log (48 matches)   ! <-- Dropping UDP 53 & TCP 443!',
+        guidance:
+          'Sequence 30 logs 48 dropped packets because UDP 53 (domain) and TCP 443 (HTTPS) were never permitted above the final deny.',
+        badge: 'request',
+        tagTitle: 'MISSING PERMITS',
+        tagDetail: 'No UDP 53 or TCP 443',
+        fromNodeId: 'guest',
+        toNodeId: 'dns',
+        pathNodeIds: ['guest', 'r1', 'dns'],
+      },
+      {
+        no: 4,
+        instruction:
+          'Insert permit rules for DNS (UDP 53) and HTTPS (TCP 443) above the final deny while keeping internal corporate networks blocked.',
+        overlayText:
+          'Adding sequence 22 (UDP 53) and sequence 25 (TCP 443) to GUEST_IN before sequence 30 deny ip any any.',
+        commands: [
+          'ip access-list extended GUEST_IN',
+          ' 22 permit udp 192.168.50.0 0.0.0.255 any eq domain',
+          ' 25 permit tcp 192.168.50.0 0.0.0.255 any eq 443',
+        ],
+        sampleOutput:
+          '    10 deny ip 192.168.50.0 0.0.0.255 10.0.0.0 0.255.255.255\n    20 permit tcp 192.168.50.0 0.0.0.255 any eq www\n    22 permit udp 192.168.50.0 0.0.0.255 any eq domain\n    25 permit tcp 192.168.50.0 0.0.0.255 any eq 443\n    30 deny ip any any log',
+        guidance:
+          'Sequence numbers let you insert rules precisely above the final deny without rebuilding the entire ACL, while sequence 10 continues isolating internal corporate subnets.',
+        badge: 'tcp',
+        tagTitle: 'UPDATE ACL',
+        tagDetail: 'Permit 53 & 443',
+        fromNodeId: 'r1',
+        toNodeId: 'web',
+      },
+      {
+        no: 5,
+        instruction:
+          'Verify DNS queries and HTTPS web access succeed and confirm permit counters increment in show access-lists.',
+        overlayText:
+          'Guest Laptop DNS queries resolve via 8.8.8.8 and HTTPS connections reach port 443 cleanly.',
+        commands: ['nslookup example.com', 'show access-lists GUEST_IN'],
+        sampleOutput:
+          'Name:    example.com\nAddress: 93.184.216.34\n\n    22 permit udp 192.168.50.0 0.0.0.255 any eq domain (6 matches)\n    25 permit tcp 192.168.50.0 0.0.0.255 any eq 443 (18 matches)',
+        guidance:
+          'Both UDP 53 and TCP 443 hit counters increment while corporate 10.0.0.0/8 remains protected by sequence 10.',
+        badge: 'response',
+        tagTitle: 'GUEST WEB OK',
+        tagDetail: 'DNS & HTTPS Allowed',
+        fromNodeId: 'guest',
+        toNodeId: 'web',
+        pathNodeIds: ['guest', 'r1', 'web'],
+      },
+    ],
+    sequenceFlow: {
+      id: 's17-f1',
+      stepNo: 1,
+      prompt: 'Can Guest Host Ping Its Local Gateway (192.168.50.1)?',
+      detail: 'Confirm local VLAN connectivity before checking policy.',
+      commands: ['ping 192.168.50.1', 'nslookup example.com'],
+      branches: {
+        no: {
+          label: 'NO',
+          node: {
+            id: 's17-f2-no',
+            stepNo: 1,
+            prompt: 'Local VLAN / Gateway Fault',
+            detail: 'Inspect switchport VLAN and subinterface encapsulation.',
+            commands: ['show ip interface brief'],
+          },
+        },
+        yes: {
+          label: 'YES',
+          node: {
+            id: 's17-f2-yes',
+            stepNo: 2,
+            prompt: 'Is ACL Applied in the Right Direction & Permitting UDP 53 / TCP 443?',
+            detail: 'Inspect G0/0.50 ACL direction and ACE sequence order.',
+            commands: [
+              'show ip interface g0/0.50 | include access list',
+              'show access-lists GUEST_IN',
+            ],
+            branches: {
+              no: {
+                label: 'NO',
+                node: {
+                  id: 's17-f3-no',
+                  stepNo: 4,
+                  prompt: 'Permit DNS (UDP 53) & HTTPS (TCP 443)',
+                  detail: 'Insert permits above the final deny in GUEST_IN.',
+                  commands: [
+                    '22 permit udp 192.168.50.0 0.0.0.255 any eq domain',
+                    '25 permit tcp 192.168.50.0 0.0.0.255 any eq 443',
+                  ],
+                },
+              },
+              yes: {
+                label: 'YES',
+                node: {
+                  id: 's17-f3-yes',
+                  stepNo: 5,
+                  prompt: 'Check NAT & Upstream Firewall Policy',
+                  detail: 'Verify Guest subnet matches NAT overload & upstream FW.',
+                  commands: ['show ip nat translations'],
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+
+  // =========================================================================
+  // SCENARIO 18 (4 STEPS — Hidden title: IPv6 SLAAC failure (missing ipv6 unicast-routing))
+  // =========================================================================
+  {
+    id: 'scenario-18',
+    number: 18,
+    hiddenTitle: 'IPv6 SLAAC failure (missing ipv6 unicast-routing / suppressed RA)',
+    symptom:
+      'An IPv6-only client obtains a link-local address (fe80::) but does not receive a global unicast address via SLAAC.',
+    diagnosis:
+      'Cisco IOS routers do NOT forward IPv6 packets or send ICMPv6 Router Advertisements (RAs) until ipv6 unicast-routing is enabled globally (and RAs are not suppressed on the interface). Without RAs advertising the /64 prefix, clients only auto-generate a link-local fe80:: address.',
+    fix: 'Enable ipv6 unicast-routing in global configuration mode and remove any ipv6 nd ra suppress command on the client-facing interface.',
+    verify: 'show ipv6 interface g0/0; show running-config | include ipv6; ipconfig /all (on client).',
+    nodes: [
+      { id: 'pc', label: 'IPv6 Client', ip: 'fe80::10 (No GUA)', kind: 'client', x: 110, y: 275 },
+      { id: 'sw', label: 'LAN Switch', ip: 'VLAN 10', kind: 'switch', x: 375, y: 225 },
+      { id: 'r1', label: 'IPv6 Router', ip: '2001:db8:10::1/64', kind: 'router', x: 640, y: 250 },
+    ],
+    links: [
+      ['pc', 'sw'],
+      ['sw', 'r1'],
+    ],
+    steps: [
+      {
+        no: 1,
+        instruction:
+          'Inspect the IPv6 client adapter configuration to confirm it has only a link-local address and no default gateway.',
+        overlayText:
+          'The IPv6 client generated fe80::10 and sent Router Solicitations (RS) to ff02::2, but received no Router Advertisement.',
+        commands: ['ipconfig /all'],
+        sampleOutput:
+          '   Link-local IPv6 Address . . : fe80::a4bb:6dff:fe12:04e2%12\n   IPv6 Address. . . . . . . . : (none)\n   Default Gateway . . . . . . : (none)',
+        guidance:
+          'Every IPv6 host creates an fe80:: link-local address automatically, but SLAAC requires an ICMPv6 Router Advertisement (RA) containing a /64 prefix from the local router.',
+        badge: 'dns',
+        tagTitle: 'NO RA RECEIVED',
+        tagDetail: 'Link-Local Only (fe80::)',
+        fromNodeId: 'pc',
+        toNodeId: 'r1',
+        pathNodeIds: ['pc', 'sw', 'r1'],
+      },
+      {
+        no: 2,
+        instruction:
+          'Inspect the router\'s client-facing IPv6 interface to confirm the /64 prefix, joined multicast groups, and RA status.',
+        overlayText:
+          'Checking show ipv6 interface g0/0 — the router is NOT joined to All-Routers multicast (FF02::2) and sends no RAs!',
+        commands: ['show ipv6 interface g0/0'],
+        sampleOutput:
+          'GigabitEthernet0/0 is up, line protocol is up\n  IPv6 is enabled, link-local address is FE80::1\n  Global unicast address(es):\n    2001:DB8:10::1, subnet is 2001:DB8:10::/64\n  Joined group address(es):\n    FF02::1  (Missing FF02::2 All-Routers!)\n  ND router advertisements are NOT being sent',
+        guidance:
+          'Notice two huge clues: FF02::2 (All-Routers multicast) is missing from Joined group addresses, and ND router advertisements are NOT being sent.',
+        badge: 'request',
+        tagTitle: 'NO FF02::2',
+        tagDetail: 'RAs Not Being Sent',
+        fromNodeId: 'r1',
+        toNodeId: 'sw',
+      },
+      {
+        no: 3,
+        instruction:
+          'Check global and interface IPv6 configuration for missing ipv6 unicast-routing or ipv6 nd ra suppress.',
+        overlayText:
+          'Auditing R1 running-config reveals ipv6 unicast-routing was never enabled globally (and checking RA suppression).',
+        commands: [
+          'show running-config | include ipv6 unicast-routing',
+          'show running-config interface g0/0',
+        ],
+        sampleOutput:
+          '! (No output for ipv6 unicast-routing!)\ninterface GigabitEthernet0/0\n ipv6 address 2001:DB8:10::1/64\n ipv6 nd ra suppress all',
+        guidance:
+          'Without global ipv6 unicast-routing, a Cisco router behaves like an IPv6 host and ignores Router Solicitations. Removing ipv6 nd ra suppress ensures RAs advertise the /64 prefix.',
+        badge: 'tcp',
+        tagTitle: 'MISSING ROUTING',
+        tagDetail: 'unicast-routing Off',
+        fromNodeId: 'r1',
+        toNodeId: 'sw',
+      },
+      {
+        no: 4,
+        instruction:
+          'Enable ipv6 unicast-routing globally, remove RA suppression on G0/0, and verify the client receives a 2001:db8:10::/64 GUA.',
+        overlayText:
+          'Router R1 joins FF02::2 and broadcasts ICMPv6 RAs — the client immediately builds a 2001:db8:10::/64 GUA via SLAAC.',
+        commands: [
+          'ipv6 unicast-routing',
+          'interface g0/0',
+          ' no ipv6 nd ra suppress all',
+          'show ipv6 interface g0/0',
+        ],
+        sampleOutput:
+          'Joined group address(es): FF02::1  FF02::2\nND advertised reachable time is 0, ND router advertisements live for 1800s\n! Client IPv6: 2001:db8:10::a4bb:6dff:fe12:4e2  GW: fe80::1',
+        guidance:
+          'R1 now joins FF02::2 and sends Router Advertisements so IPv6 clients automatically configure their Global Unicast Address and FE80::1 default gateway.',
+        badge: 'response',
+        tagTitle: 'SLAAC ACTIVE',
+        tagDetail: '2001:db8:10::/64 OK',
+        fromNodeId: 'r1',
+        toNodeId: 'pc',
+        pathNodeIds: ['r1', 'sw', 'pc'],
+      },
+    ],
+    sequenceFlow: {
+      id: 's18-f1',
+      stepNo: 2,
+      prompt: 'Is Router Joined to FF02::2 (All-Routers Multicast)?',
+      detail: 'Run show ipv6 interface g0/0 on the gateway router.',
+      commands: ['show ipv6 interface g0/0'],
+      branches: {
+        no: {
+          label: 'NO',
+          node: {
+            id: 's18-f2-no',
+            stepNo: 4,
+            prompt: 'Enable ipv6 unicast-routing Globally',
+            detail: 'Activates IPv6 routing and FF02::2 RS listening.',
+            commands: ['ipv6 unicast-routing'],
+          },
+        },
+        yes: {
+          label: 'YES',
+          node: {
+            id: 's18-f2-yes',
+            stepNo: 3,
+            prompt: 'Are RAs Suppressed or Prefix Length ≠ /64?',
+            detail: 'SLAAC requires a /64 prefix and active RAs.',
+            commands: ['show running-config interface g0/0'],
+            branches: {
+              yes: {
+                label: 'YES',
+                node: {
+                  id: 's18-f3-yes',
+                  stepNo: 4,
+                  prompt: 'Remove RA Suppress & Fix /64 Prefix',
+                  detail: 'Re-enable ND RAs and verify client GUA.',
+                  commands: [
+                    'no ipv6 nd ra suppress all',
+                    'show ipv6 interface g0/0',
+                  ],
+                },
+              },
+              no: {
+                label: 'NO',
+                node: {
+                  id: 's18-f3-no',
+                  stepNo: 4,
+                  prompt: 'Check RA Guard / M-Flag on Switch',
+                  detail: 'Ensure switch RA Guard is not blocking router port.',
+                  commands: ['show ipv6 nd raguard policy'],
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+
+  // =========================================================================
+  // SCENARIO 19 (5 STEPS — Hidden title: Wireless roaming failure (AP trunk VLAN / mobility mismatch))
+  // =========================================================================
+  {
+    id: 'scenario-19',
+    number: 19,
+    hiddenTitle: 'Wireless roaming failure (AP trunk VLAN / mobility mismatch)',
+    symptom:
+      'Wireless clients connect to the corporate SSID, but get disconnected when roaming between Access Points on different floors.',
+    diagnosis:
+      'AP-Floor2\'s switchport trunk is missing the corporate wireless client VLAN (VLAN 30) in its allowed list (or the Floor 2 WLC/FlexConnect AP uses a mismatched Mobility Group / VLAN mapping), causing Layer 2 client traffic and DHCP renewals to drop immediately when roaming from Floor 1 to Floor 2.',
+    fix: 'Add the missing client VLAN (VLAN 30) to the Floor 2 AP switchport trunk (switchport trunk allowed vlan add 30) and verify both controllers/APs share the exact same Mobility Group name and WLAN-to-VLAN mapping.',
+    verify: 'show interfaces trunk (Floor 2 switch); show ap summary; show wireless mobility summary.',
+    nodes: [
+      { id: 'client', label: 'Roaming Laptop', ip: 'SSID: Corp-WiFi', kind: 'client', x: 105, y: 275 },
+      { id: 'ap1', label: 'Floor 1 AP/SW', ip: 'VLAN 30 OK', kind: 'switch', x: 300, y: 150 },
+      { id: 'ap2', label: 'Floor 2 AP/SW', ip: 'VLAN 30 Missing!', kind: 'switch', x: 325, y: 295 },
+      { id: 'wlc', label: 'WLC / Core', ip: 'Mgmt 10.0.10.5', kind: 'server', x: 640, y: 230 },
+    ],
+    links: [
+      ['client', 'ap1'],
+      ['client', 'ap2'],
+      ['ap1', 'wlc'],
+      ['ap2', 'wlc'],
+    ],
+    steps: [
+      {
+        no: 1,
+        instruction:
+          'Verify both Floor 1 and Floor 2 Access Points are registered and online on the Wireless LAN Controller.',
+        overlayText:
+          'Confirming AP-Floor1 and AP-Floor2 are both joined via CAPWAP to the WLC so the issue is isolated to roaming/VLAN forwarding.',
+        commands: ['show ap summary'],
+        sampleOutput:
+          'AP Name      Slots  AP Model    Ethernet MAC       Location   IP Address   State\nAP-Floor1    2      C9120AXI    00a3.8e11.2010     Floor-1    10.0.10.21   Registered\nAP-Floor2    2      C9120AXI    00a3.8e11.2022     Floor-2    10.0.10.22   Registered',
+        guidance:
+          'Both APs are Registered on the WLC (management CAPWAP works), meaning the disconnect occurs specifically when client data frames shift to Floor 2.',
+        badge: 'dns',
+        tagTitle: 'APS ONLINE',
+        tagDetail: 'CAPWAP Registered',
+        fromNodeId: 'ap1',
+        toNodeId: 'wlc',
+      },
+      {
+        no: 2,
+        instruction:
+          'Inspect client session and roaming events on the WLC when the user walks from Floor 1 to Floor 2.',
+        overlayText:
+          'Roaming Laptop associates with AP-Floor2, but loses connectivity immediately as frames drop on Floor 2.',
+        commands: ['show wireless client mac-address a4bb.6d12.04e2 detail'],
+        sampleOutput:
+          'Client State        : Associated (AP-Floor2)\nVLAN ID             : 30 (Corp-WiFi)\nPolicy Profile      : Flex-Corp-Local-Switch\nMobility Role       : Local  (Traffic blackholed on Floor-2 switchport!)',
+        guidance:
+          'Because the WLAN uses FlexConnect local switching (or separate floor VLANs), AP-Floor2 must have VLAN 30 carried across its switchport trunk.',
+        badge: 'request',
+        tagTitle: 'ROAM DROP',
+        tagDetail: 'Dropped on Floor-2 AP',
+        fromNodeId: 'client',
+        toNodeId: 'ap2',
+      },
+      {
+        no: 3,
+        instruction:
+          'Check the switchport trunk configuration feeding AP-Floor2 and compare allowed VLANs against AP-Floor1.',
+        overlayText:
+          'Inspecting Floor 2 Switch Gi0/8 — VLAN 10 (AP Mgmt) is allowed, but client VLAN 30 is missing from the trunk!',
+        commands: ['show interfaces trunk', 'show vlan brief'],
+        sampleOutput:
+          '! Floor 2 Switch Gi0/8 (AP-Floor2):\nPort    Mode   Encapsulation  Status    Native vlan\nGi0/8   on     802.1q         trunking  10\nVlans allowed on trunk: 10,20   ! <-- Client VLAN 30 is MISSING!',
+        guidance:
+          'AP-Floor2 stays registered on Native VLAN 10, which hides the problem until a client roams onto VLAN 30 and gets dropped by the switchport.',
+        badge: 'request',
+        tagTitle: 'MISSING VLAN 30',
+        tagDetail: 'Floor 2 Trunk Pruned',
+        fromNodeId: 'ap2',
+        toNodeId: 'wlc',
+      },
+      {
+        no: 4,
+        instruction:
+          'Verify Mobility Group alignment across controllers/APs and add VLAN 30 to the Floor 2 switch and AP trunk.',
+        overlayText:
+          'Creating VLAN 30, adding it to Gi0/8 trunk on Floor 2 Switch, and confirming matching WLC Mobility Group.',
+        commands: [
+          '! On Floor 2 Switch:',
+          'vlan 30',
+          ' name Corp-WiFi',
+          'interface g0/8',
+          ' switchport trunk allowed vlan add 30',
+          '! On WLC (verify Mobility Group):',
+          'show wireless mobility summary',
+        ],
+        sampleOutput:
+          'Mobility Domain Name : CORP-CAMPUS (Matches across Floor 1 & Floor 2)\nGi0/8 Vlans allowed on trunk: 10,20,30',
+        guidance:
+          'Both floors now carry VLAN 30 on their AP trunks and share the exact same Mobility Domain Name for fast Layer 2 roaming.',
+        badge: 'tcp',
+        tagTitle: 'VLAN + MOBILITY',
+        tagDetail: 'Added VLAN 30 to Gi0/8',
+        fromNodeId: 'ap2',
+        toNodeId: 'wlc',
+      },
+      {
+        no: 5,
+        instruction:
+          'Confirm seamless roaming between Floor 1 and Floor 2 while running a continuous ping from the wireless laptop.',
+        overlayText:
+          'Laptop roams cleanly from AP-Floor1 to AP-Floor2 on VLAN 30 with zero session drops.',
+        commands: ['show interfaces trunk', 'ping -t 10.0.10.1'],
+        sampleOutput:
+          'Reply from 10.0.10.1: bytes=32 time=3ms TTL=255 (AP-Floor1)\nReply from 10.0.10.1: bytes=32 time=4ms TTL=255 (AP-Floor2 — Roamed!)',
+        guidance:
+          'Clients now retain their IPv4 lease and active TCP sessions seamlessly when moving between floors.',
+        badge: 'response',
+        tagTitle: 'ROAMING OK',
+        tagDetail: 'Zero Packet Drop',
+        fromNodeId: 'client',
+        toNodeId: 'wlc',
+        pathNodeIds: ['client', 'ap2', 'wlc'],
+      },
+    ],
+    sequenceFlow: {
+      id: 's19-f1',
+      stepNo: 1,
+      prompt: 'Are Both Floor 1 & Floor 2 APs Registered on WLC?',
+      detail: 'Confirm CAPWAP tunnels are up before debugging roaming.',
+      commands: ['show ap summary'],
+      branches: {
+        no: {
+          label: 'NO',
+          node: {
+            id: 's19-f2-no',
+            stepNo: 1,
+            prompt: 'Fix AP CAPWAP / Option 43 / Mgmt VLAN',
+            detail: 'Verify AP management IP, PoE, and UDP 5246/5247.',
+            commands: ['show ip dhcp binding'],
+          },
+        },
+        yes: {
+          label: 'YES',
+          node: {
+            id: 's19-f2-yes',
+            stepNo: 3,
+            prompt: 'Is Client VLAN 30 Allowed on Floor 2 AP Trunk & Mobility Matched?',
+            detail: 'Check Floor 2 switch trunk & WLC mobility domain.',
+            commands: ['show interfaces trunk', 'show wireless mobility summary'],
+            branches: {
+              no: {
+                label: 'NO',
+                node: {
+                  id: 's19-f3-no',
+                  stepNo: 4,
+                  prompt: 'Add VLAN 30 to Floor 2 Trunk & Align Mobility',
+                  detail: 'Ensure identical client VLAN and mobility group.',
+                  commands: [
+                    'vlan 30',
+                    'switchport trunk allowed vlan add 30',
+                  ],
+                },
+              },
+              yes: {
+                label: 'YES',
+                node: {
+                  id: 's19-f3-yes',
+                  stepNo: 5,
+                  prompt: 'Verify Seamless Roaming Ping & Signal Overlap',
+                  detail: 'Check 15–20% RF cell overlap and DHCP scope.',
+                  commands: ['ping -t 10.0.10.1'],
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+
+  // =========================================================================
+  // SCENARIO 20 (4 STEPS — Hidden title: SSH management failure (VTY ACL / missing RSA key or transport))
+  // =========================================================================
+  {
+    id: 'scenario-20',
+    number: 20,
+    hiddenTitle: 'SSH management failure (VTY ACL / missing RSA key or transport)',
+    symptom:
+      'Router console shows repeated SSH connection timeouts when an admin tries to manage the device remotely, while Telnet is disabled.',
+    diagnosis:
+      'Remote SSH login to the router is failing because the VTY lines either have an access-class ACL blocking the admin subnet (10.10.99.0/24), are missing transport input ssh, or lack generated RSA crypto keys.',
+    fix: 'Ensure a domain name and 2048-bit RSA key exist (crypto key generate rsa modulus 2048), set transport input ssh and login local on line vty 0 4, and permit the admin subnet in the VTY access-class ACL.',
+    verify: 'show ip ssh; show running-config | section line vty; show ssh.',
+    nodes: [
+      { id: 'admin', label: 'Admin PC', ip: '10.10.99.50', kind: 'client', x: 110, y: 275 },
+      { id: 'sw', label: 'Mgmt Switch', ip: 'VLAN 99', kind: 'switch', x: 375, y: 225 },
+      { id: 'r1', label: 'Core Router', ip: '10.10.99.1 · TCP 22', kind: 'router', x: 640, y: 250 },
+    ],
+    links: [
+      ['admin', 'sw'],
+      ['sw', 'r1'],
+    ],
+    steps: [
+      {
+        no: 1,
+        instruction:
+          'Verify whether the SSH daemon is enabled and check RSA key status on the router.',
+        overlayText:
+          'Running show ip ssh on Core Router to verify SSHv2 is active and RSA crypto keys have been generated.',
+        commands: ['show ip ssh'],
+        sampleOutput:
+          'SSH Enabled - version 2.0\nAuthentication timeout: 120 secs; Authentication retries: 3\n! (If "SSH Disabled", run ip domain-name & crypto key generate rsa modulus 2048)',
+        guidance:
+          'SSHv2 is enabled here (RSA keys exist). If show ip ssh says Disabled, set ip domain-name corp.local and run crypto key generate rsa modulus 2048 first.',
+        badge: 'dns',
+        tagTitle: 'SSH STATUS',
+        tagDetail: 'Verify SSHv2 & Keys',
+        fromNodeId: 'r1',
+        toNodeId: 'sw',
+      },
+      {
+        no: 2,
+        instruction:
+          'Inspect VTY line configuration to check transport input, login method, and applied access-class ACLs.',
+        overlayText:
+          'Inspecting line vty 0 4 — transport input ssh is configured, with access-class ADMIN_SSH filtering inbound sessions.',
+        commands: ['show running-config | section line vty'],
+        sampleOutput:
+          'line vty 0 4\n access-class ADMIN_SSH in\n login local\n transport input ssh',
+        guidance:
+          'Confirm transport input ssh (not none or telnet) and login local are present. Notice access-class ADMIN_SSH in restricts which source IPs may connect.',
+        badge: 'tcp',
+        tagTitle: 'VTY LINES',
+        tagDetail: 'access-class ADMIN_SSH',
+        fromNodeId: 'admin',
+        toNodeId: 'r1',
+        pathNodeIds: ['admin', 'sw', 'r1'],
+      },
+      {
+        no: 3,
+        instruction:
+          'Inspect the VTY access-class ACL to verify whether the administrator\'s subnet (10.10.99.50) is permitted.',
+        overlayText:
+          'Checking show access-lists ADMIN_SSH — only 10.10.10.0/24 is permitted; Admin PC 10.10.99.50 is silently dropped!',
+        commands: ['show access-lists ADMIN_SSH'],
+        sampleOutput:
+          'Standard IP access list ADMIN_SSH\n    10 permit 10.10.10.0, wildcard bits 0.0.0.255\n    ! Admin subnet 10.10.99.0/24 is MISSING → hits implicit deny!',
+        guidance:
+          'Because Admin PC (10.10.99.50) is on the new management VLAN 99, ADMIN_SSH drops its TCP port 22 SYN packets, causing SSH timeouts.',
+        badge: 'request',
+        tagTitle: 'VTY ACL DROP',
+        tagDetail: '10.10.99.50 Denied',
+        fromNodeId: 'admin',
+        toNodeId: 'r1',
+        pathNodeIds: ['admin', 'sw', 'r1'],
+      },
+      {
+        no: 4,
+        instruction:
+          'Permit the management subnet in ADMIN_SSH (and verify RSA keys/transport input ssh), then verify active SSH login.',
+        overlayText:
+          'Permitting 10.10.99.0/24 in ADMIN_SSH allows encrypted SSHv2 login from Admin PC to Core Router.',
+        commands: [
+          'ip access-list standard ADMIN_SSH',
+          ' 20 permit 10.10.99.0 0.0.0.255',
+          '! Verify active session:',
+          'show ssh',
+        ],
+        sampleOutput:
+          'Connection Version Mode Encryption  Hmac         State                 Username\n0          2.0     IN   aes256-ctr  hmac-sha2-256 Session started      netadmin',
+        guidance:
+          'Encrypted SSHv2 management is restored for the authorized management VLAN while keeping Telnet disabled and unauthorized subnets blocked.',
+        badge: 'response',
+        tagTitle: 'SSH ACTIVE',
+        tagDetail: 'AES-256 Session Up',
+        fromNodeId: 'r1',
+        toNodeId: 'admin',
+        pathNodeIds: ['r1', 'sw', 'admin'],
+      },
+    ],
+    sequenceFlow: {
+      id: 's20-f1',
+      stepNo: 1,
+      prompt: 'Does show ip ssh Report SSHv2 Enabled?',
+      detail: 'Confirm domain-name and RSA 2048-bit keys exist.',
+      commands: ['show ip ssh'],
+      branches: {
+        no: {
+          label: 'NO',
+          node: {
+            id: 's20-f2-no',
+            stepNo: 1,
+            prompt: 'Generate RSA Keys & Enable SSHv2',
+            detail: 'Configure hostname, domain-name, and 2048-bit RSA key.',
+            commands: [
+              'ip domain-name corp.local',
+              'crypto key generate rsa modulus 2048',
+              'ip ssh version 2',
+            ],
+          },
+        },
+        yes: {
+          label: 'YES',
+          node: {
+            id: 's20-f2-yes',
+            stepNo: 2,
+            prompt: 'Are VTY Lines Set to transport input ssh & Admin IP Permitted?',
+            detail: 'Inspect line vty 0 4 and VTY access-class ACL.',
+            commands: [
+              'show running-config | section line vty',
+              'show access-lists ADMIN_SSH',
+            ],
+            branches: {
+              no: {
+                label: 'NO',
+                node: {
+                  id: 's20-f3-no',
+                  stepNo: 4,
+                  prompt: 'Fix VTY Transport / Permit Admin Subnet',
+                  detail: 'Enable transport input ssh & add admin subnet to ACL.',
+                  commands: [
+                    'transport input ssh',
+                    '20 permit 10.10.99.0 0.0.0.255',
+                  ],
+                },
+              },
+              yes: {
+                label: 'YES',
+                node: {
+                  id: 's20-f3-yes',
+                  stepNo: 4,
+                  prompt: 'Verify Local User & Active SSH Session',
+                  detail: 'Confirm username/secret exists and check show ssh.',
+                  commands: ['show ssh'],
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+
+  // =========================================================================
+  // SCENARIO 21 (4 STEPS — Hidden title: NTP synchronization failure)
+  // =========================================================================
+  {
+    id: 'scenario-21',
+    number: 21,
+    hiddenTitle: 'NTP synchronization failure',
+    symptom:
+      'Syslog messages and timestamps in security logs are out of order and off by several hours across network devices.',
+    diagnosis:
+      'Network devices are not synchronized via NTP because the router points to an incorrect/unreachable NTP server IP (or uses a misconfigured NTP source interface / missing authentication key) and lacks accurate timezone/timestamp logging.',
+    fix: 'Configure the reachable NTP server IP (ntp server 10.0.50.123), bind a reachable source interface (ntp source Loopback0) with matching auth key if required, and enable service timestamps log datetime msec.',
+    verify: 'show ntp status; show ntp associations; show clock detail.',
+    nodes: [
+      { id: 'r1', label: 'Branch Router', ip: 'Unsync · Stratum 16', kind: 'router', x: 115, y: 270 },
+      { id: 'sw', label: 'Core Network', ip: 'UDP 123', kind: 'switch', x: 375, y: 225 },
+      { id: 'ntp', label: 'NTP Server', ip: '10.0.50.123 · Stratum 1', kind: 'server', x: 640, y: 250 },
+    ],
+    links: [
+      ['r1', 'sw'],
+      ['sw', 'ntp'],
+    ],
+    steps: [
+      {
+        no: 1,
+        instruction:
+          'Check the router system clock and NTP synchronization status to confirm whether time is drifting.',
+        overlayText:
+          'Running show clock detail and show ntp status confirms the Branch Router clock is unsynchronized (Stratum 16).',
+        commands: ['show clock detail', 'show ntp status'],
+        sampleOutput:
+          '*03:12:44.102 UTC Mon Mar 1 1993\nTime source is hardware calendar\nClock is unsynchronized, stratum 16, no reference clock',
+        guidance:
+          'Stratum 16 means the device has no valid NTP time source, causing Syslog entries and certificate timestamps to drift wildly.',
+        badge: 'request',
+        tagTitle: 'STRATUM 16',
+        tagDetail: 'Clock Unsynchronized',
+        fromNodeId: 'r1',
+        toNodeId: 'sw',
+      },
+      {
+        no: 2,
+        instruction:
+          'Inspect configured NTP server associations to check reachability (reach value) and poll status.',
+        overlayText:
+          'Inspecting show ntp associations — reach is 0 against 10.0.50.199 (wrong IP) so UDP 123 polls fail!',
+        commands: ['show ntp associations', 'show running-config | include ntp'],
+        sampleOutput:
+          '  address         ref clock       st   when   poll reach  delay  offset   disp\n ~10.0.50.199     .INIT.          16      -     64     0  0.000   0.000 15937.\n! Running-config: ntp server 10.0.50.199 (Typo — real server is 10.0.50.123)',
+        guidance:
+          'A "reach" value of 0 and ref clock ".INIT." means no NTP replies have been received. Also check if ntp source or ntp authentication-key mismatches are blocking responses.',
+        badge: 'dns',
+        tagTitle: 'REACH = 0',
+        tagDetail: 'Wrong NTP IP .199',
+        fromNodeId: 'r1',
+        toNodeId: 'ntp',
+        pathNodeIds: ['r1', 'sw', 'ntp'],
+      },
+      {
+        no: 3,
+        instruction:
+          'Fix the NTP server IP, set a reachable source interface, and standardize Syslog timestamps across devices.',
+        overlayText:
+          'Pointing Branch Router to NTP Server 10.0.50.123 over UDP 123 and enabling millisecond log timestamps.',
+        commands: [
+          'no ntp server 10.0.50.199',
+          'ntp server 10.0.50.123',
+          'ntp source Loopback0',
+          'service timestamps log datetime msec localtime show-timezone',
+        ],
+        sampleOutput:
+          'Branch-R1(config)# ntp server 10.0.50.123\nBranch-R1(config)# service timestamps log datetime msec localtime show-timezone',
+        guidance:
+          'Always verify the router can ping 10.0.50.123 from its NTP source interface and that UDP port 123 is permitted by ACLs/firewalls.',
+        badge: 'tcp',
+        tagTitle: 'NTP CONFIGURED',
+        tagDetail: 'Poll 10.0.50.123 :123',
+        fromNodeId: 'r1',
+        toNodeId: 'ntp',
+        pathNodeIds: ['r1', 'sw', 'ntp'],
+      },
+      {
+        no: 4,
+        instruction:
+          'Verify NTP synchronization (stratum < 16, asterisk * synced peer) and confirm accurate clock timestamps.',
+        overlayText:
+          'NTP Server 10.0.50.123 replies — Branch Router locks at Stratum 2 (* synced) and Syslog timestamps align.',
+        commands: ['show ntp status', 'show ntp associations', 'show clock detail'],
+        sampleOutput:
+          'Clock is synchronized, stratum 2, reference is 10.0.50.123\n*~10.0.50.123     .GPS.            1     12     64   377  1.842  -0.214  0.941',
+        guidance:
+          'The leading asterisk (*) and reach 377 confirm reliable NTP sync so security logs correlate accurately across all devices.',
+        badge: 'response',
+        tagTitle: 'NTP SYNCED (*)',
+        tagDetail: 'Stratum 2 · Reach 377',
+        fromNodeId: 'ntp',
+        toNodeId: 'r1',
+        pathNodeIds: ['ntp', 'sw', 'r1'],
+      },
+    ],
+    sequenceFlow: {
+      id: 's21-f1',
+      stepNo: 1,
+      prompt: 'Does show ntp status Show Clock Synchronized?',
+      detail: 'Inspect stratum level and reference clock.',
+      commands: ['show ntp status', 'show clock detail'],
+      branches: {
+        yes: {
+          label: 'YES',
+          node: {
+            id: 's21-f2-yes',
+            stepNo: 3,
+            prompt: 'Fix Timezone & Syslog Timestamp Format',
+            detail: 'Align clock timezone & service timestamps across gear.',
+            commands: ['service timestamps log datetime msec localtime'],
+          },
+        },
+        no: {
+          label: 'NO',
+          node: {
+            id: 's21-f2-no',
+            stepNo: 2,
+            prompt: 'Is NTP Server IP Reachable & Auth Key Matched?',
+            detail: 'Check reach value (0 = unreachable) and UDP 123.',
+            commands: ['show ntp associations', 'ping 10.0.50.123'],
+            branches: {
+              no: {
+                label: 'NO',
+                node: {
+                  id: 's21-f3-no',
+                  stepNo: 3,
+                  prompt: 'Fix NTP Server IP / Source / UDP 123',
+                  detail: 'Point to valid server and reachable source interface.',
+                  commands: [
+                    'ntp server 10.0.50.123',
+                    'ntp source Loopback0',
+                  ],
+                },
+              },
+              yes: {
+                label: 'YES',
+                node: {
+                  id: 's21-f3-yes',
+                  stepNo: 4,
+                  prompt: 'Verify NTP Authentication Key & Stratum 2 Sync',
+                  detail: 'Ensure trusted-key matches and reach climbs to 377.',
+                  commands: ['show ntp associations', 'show ntp status'],
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+
+  // =========================================================================
+  // SCENARIO 22 (5 STEPS — Hidden title: OSPF network type mismatch (Point-to-Point vs Broadcast))
+  // =========================================================================
+  {
+    id: 'scenario-22',
+    number: 22,
+    hiddenTitle: 'OSPF network type mismatch (Point-to-Point vs Broadcast)',
+    symptom:
+      'A newly added branch office subnet appears in the core router\'s OSPF database, but is missing from the routing table.',
+    diagnosis:
+      'Core R1 Gi0/1 is configured as OSPF network type Point-to-Point while Branch R2 Gi0/1 uses Broadcast (both default to 10s/40s timers, so adjacency still reaches FULL and LSAs populate the LSDB!). Because Point-to-Point expects a Type-1 Router LSA while Broadcast advertises a Type-2 Network LSA (DR), SPF fails to install the branch route into the RIB.',
+    fix: 'Align the OSPF network type on both ends of the link (configure ip ospf network point-to-point on Branch R2 Gi0/1 to match Core R1) so SPF calculates and installs the branch route cleanly.',
+    verify: 'show ip ospf interface g0/1; show ip ospf neighbor; show ip route ospf.',
+    nodes: [
+      { id: 'core', label: 'Core R1', ip: 'Gi0/1 · Point-to-Point', kind: 'router', x: 120, y: 265 },
+      { id: 'sw', label: 'WAN Transit', ip: '10.0.12.0/30', kind: 'switch', x: 375, y: 225 },
+      { id: 'branch', label: 'Branch R2', ip: 'Gi0/1 · Broadcast!', kind: 'router', x: 635, y: 250 },
+    ],
+    links: [
+      ['core', 'sw'],
+      ['sw', 'branch'],
+    ],
+    steps: [
+      {
+        no: 1,
+        instruction:
+          'Verify the branch subnet (172.16.40.0/24) is missing from the Core router\'s routing table, yet present in its OSPF LSDB.',
+        overlayText:
+          'Core R1 sees 172.16.40.0/24 inside show ip ospf database, yet refuses to install it into show ip route ospf!',
+        commands: ['show ip route ospf', 'show ip ospf database'],
+        sampleOutput:
+          '! show ip route ospf: (172.16.40.0/24 is MISSING!)\n\n! show ip ospf database:\n  Router Link States (Area 0)\n  Link ID         ADV Router      Age   Seq#       Link count\n  2.2.2.2         2.2.2.2         142   0x80000004 2  (Contains 172.16.40.0/24)',
+        guidance:
+          'Whenever a route exists in the OSPF database (LSDB) but is absent from the routing table (RIB), check for an OSPF network type mismatch (or Area/MTU/DR discrepancy).',
+        badge: 'dns',
+        tagTitle: 'IN LSDB · NO RIB',
+        tagDetail: 'Route Missing in RIB',
+        fromNodeId: 'core',
+        toNodeId: 'sw',
+      },
+      {
+        no: 2,
+        instruction:
+          'Inspect OSPF neighbor state on Core R1 — note whether adjacency reached FULL and check the DR/BDR column.',
+        overlayText:
+          'Core R1 shows FULL/  - (Point-to-Point, no DR) while Branch R2 shows FULL/DR — a classic network type mismatch!',
+        commands: ['show ip ospf neighbor'],
+        sampleOutput:
+          '! On Core R1:\nNeighbor ID   Pri  State     Dead Time   Address     Interface\n2.2.2.2         0  FULL/  -  00:00:36    10.0.12.2   GigabitEthernet0/1\n\n! On Branch R2:\nNeighbor ID   Pri  State     Dead Time   Address     Interface\n1.1.1.1         1  FULL/DR   00:00:34    10.0.12.1   GigabitEthernet0/1',
+        guidance:
+          'Point-to-Point and Broadcast both use Hello 10s / Dead 40s, so neighbors reach FULL! Seeing "FULL/ -" on one side and "FULL/DR" on the other immediately exposes the mismatch.',
+        badge: 'request',
+        tagTitle: 'FULL/- VS FULL/DR',
+        tagDetail: 'Neighbor Mismatch',
+        fromNodeId: 'core',
+        toNodeId: 'branch',
+        pathNodeIds: ['core', 'sw', 'branch'],
+      },
+      {
+        no: 3,
+        instruction:
+          'Compare the configured OSPF Network Type on Gi0/1 across both Core R1 and Branch R2.',
+        overlayText:
+          'show ip ospf interface g0/1 confirms Core R1 uses Network Type POINT_TO_POINT while Branch R2 uses BROADCAST.',
+        commands: ['show ip ospf interface g0/1 | include Network Type|Area'],
+        sampleOutput:
+          '! Core R1:   Process ID 1, Router ID 1.1.1.1, Network Type POINT_TO_POINT, Cost: 1\n! Branch R2: Process ID 1, Router ID 2.2.2.2, Network Type BROADCAST, Cost: 1',
+        guidance:
+          'Because R2 expects a Type-2 Network LSA from a DR while R1 omits DR election on a Point-to-Point link, SPF cannot stitch the two sides of the topology graph together.',
+        badge: 'request',
+        tagTitle: 'NET TYPE SPLIT',
+        tagDetail: 'P2P ≠ Broadcast',
+        fromNodeId: 'branch',
+        toNodeId: 'core',
+        pathNodeIds: ['branch', 'sw', 'core'],
+      },
+      {
+        no: 4,
+        instruction:
+          'Configure matching OSPF network type (ip ospf network point-to-point) on Branch R2 Gi0/1.',
+        overlayText:
+          'Setting Branch R2 Gi0/1 to ip ospf network point-to-point aligns both ends so SPF computes the path cleanly.',
+        commands: [
+          '! On Branch R2:',
+          'interface g0/1',
+          ' ip ospf network point-to-point',
+        ],
+        sampleOutput:
+          '%OSPF-5-ADJCHG: Process 1, Nbr 1.1.1.1 on GigabitEthernet0/1 from LOADING to FULL, Loading Done',
+        guidance:
+          'Matching both ends as Point-to-Point skips unnecessary DR/BDR election on /30 transit links and aligns LSA generation.',
+        badge: 'tcp',
+        tagTitle: 'ALIGN P2P',
+        tagDetail: 'Both Ends P2P',
+        fromNodeId: 'branch',
+        toNodeId: 'core',
+        pathNodeIds: ['branch', 'sw', 'core'],
+      },
+      {
+        no: 5,
+        instruction:
+          'Verify the branch subnet (172.16.40.0/24) is now installed in Core R1\'s routing table and reachable via ping.',
+        overlayText:
+          'SPF succeeds — Core R1 installs O 172.16.40.0/24 [110/2] via 10.0.12.2 and pings the branch office!',
+        commands: ['show ip route ospf', 'ping 172.16.40.1'],
+        sampleOutput:
+          'O        172.16.40.0/24 [110/2] via 10.0.12.2, 00:00:14, GigabitEthernet0/1\nSuccess rate is 100 percent (5/5)',
+        guidance:
+          'The branch route now appears cleanly as an OSPF (O) route in the RIB with full end-to-end reachability.',
+        badge: 'response',
+        tagTitle: 'OSPF ROUTE UP',
+        tagDetail: '172.16.40.0/24 in RIB',
+        fromNodeId: 'core',
+        toNodeId: 'branch',
+        pathNodeIds: ['core', 'sw', 'branch'],
+      },
+    ],
+    sequenceFlow: {
+      id: 's22-f1',
+      stepNo: 1,
+      prompt: 'Is the Branch Subnet in the OSPF LSDB Yet Missing From RIB?',
+      detail: 'Compare show ip ospf database against show ip route ospf.',
+      commands: ['show ip ospf database', 'show ip route ospf'],
+      branches: {
+        no: {
+          label: 'NO',
+          node: {
+            id: 's22-f2-no',
+            stepNo: 2,
+            prompt: 'Neighbor Adjacency or Passive Interface Issue',
+            detail: 'Check Area match, timers, and passive-interface.',
+            commands: ['show ip ospf neighbor', 'show ip protocols'],
+          },
+        },
+        yes: {
+          label: 'YES',
+          node: {
+            id: 's22-f2-yes',
+            stepNo: 3,
+            prompt: 'Do Both Ends Match OSPF Network Type (P2P vs Broadcast)?',
+            detail: 'Look for FULL/- on one side and FULL/DR on the peer.',
+            commands: ['show ip ospf interface g0/1'],
+            branches: {
+              no: {
+                label: 'NO',
+                node: {
+                  id: 's22-f3-no',
+                  stepNo: 4,
+                  prompt: 'Align Both Sides to Point-to-Point',
+                  detail: 'Match network type so SPF installs the route.',
+                  commands: [
+                    'interface g0/1 → ip ospf network point-to-point',
+                    'show ip route ospf',
+                  ],
+                },
+              },
+              yes: {
+                label: 'YES',
+                node: {
+                  id: 's22-f3-yes',
+                  stepNo: 5,
+                  prompt: 'Check Better AD Route or Distribute-List Filter',
+                  detail: 'Verify no static route or inbound filter blocks RIB install.',
+                  commands: ['show ip route 172.16.40.0'],
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+
+  // =========================================================================
+  // SCENARIO 23 (4 STEPS — Hidden title: Voice VLAN & PoE port misconfiguration)
+  // =========================================================================
+  {
+    id: 'scenario-23',
+    number: 23,
+    hiddenTitle: 'Voice VLAN & PoE port misconfiguration',
+    symptom:
+      'VoIP desk phones lose power or fail to register with the call manager after being moved to a new switch.',
+    diagnosis:
+      'The new switch access port (Fa0/12) has PoE disabled (power inline never) and is missing switchport voice vlan 150, preventing the IP phone from powering on over Ethernet or receiving tagged Voice VLAN DHCP/TFTP registration options.',
+    fix: 'Enable PoE (power inline auto), assign the Voice VLAN (switchport voice vlan 150), and trust CoS QoS markings (mls qos trust cos) on the phone switchport.',
+    verify: 'show power inline fa0/12; show interfaces fa0/12 switchport; show cdp neighbors.',
+    nodes: [
+      { id: 'phone', label: 'VoIP Desk Phone', ip: 'No Power / VLAN 150', kind: 'client', x: 110, y: 275 },
+      { id: 'sw', label: 'New PoE Switch', ip: 'Fa0/12 · PoE Off', kind: 'switch', x: 375, y: 225 },
+      { id: 'cucm', label: 'Call Manager', ip: '10.0.150.10 · VLAN 150', kind: 'server', x: 645, y: 250 },
+    ],
+    links: [
+      ['phone', 'sw'],
+      ['sw', 'cucm'],
+    ],
+    steps: [
+      {
+        no: 1,
+        instruction:
+          'Check Power over Ethernet (PoE) status and power budget on the new switch port feeding the desk phone.',
+        overlayText:
+          'Running show power inline on the new switch reveals Fa0/12 is administratively set to "off" (power inline never).',
+        commands: ['show power inline fa0/12'],
+        sampleOutput:
+          'Interface Admin  Oper       Power   Device              Class Max\n                            (Watts)\n--------- ------ ---------- ------- ------------------- ----- ----\nFa0/12    off    off        0.0     n/a                 n/a   15.4',
+        guidance:
+          'Admin "off" means power inline never was configured on Fa0/12, cutting IEEE 802.3af/at PoE power to the desk phone.',
+        badge: 'request',
+        tagTitle: 'POE DISABLED',
+        tagDetail: 'Fa0/12 Admin: off',
+        fromNodeId: 'sw',
+        toNodeId: 'phone',
+      },
+      {
+        no: 2,
+        instruction:
+          'Inspect the access and voice VLAN assignment on Fa0/12 via show interfaces switchport.',
+        overlayText:
+          'Inspecting Fa0/12 switchport details — Data VLAN 10 is assigned, but Voice VLAN is set to "none"!',
+        commands: ['show interfaces fa0/12 switchport'],
+        sampleOutput:
+          'Operational Mode: static access\nAccess Mode VLAN: 10 (Data)\nVoice VLAN: none   ! <-- Missing Voice VLAN 150!',
+        guidance:
+          'Without switchport voice vlan 150, even a powered phone falls into Data VLAN 10 and never receives DHCP Option 150 pointing to the Call Manager.',
+        badge: 'dns',
+        tagTitle: 'NO VOICE VLAN',
+        tagDetail: 'Voice VLAN: none',
+        fromNodeId: 'phone',
+        toNodeId: 'sw',
+      },
+      {
+        no: 3,
+        instruction:
+          'Enable PoE (power inline auto), configure switchport voice vlan 150, and enable QoS CoS trust on Fa0/12.',
+        overlayText:
+          'Enabling power inline auto and switchport voice vlan 150 powers the phone and places voice frames in VLAN 150.',
+        commands: [
+          'interface fa0/12',
+          ' power inline auto',
+          ' switchport mode access',
+          ' switchport access vlan 10',
+          ' switchport voice vlan 150',
+          ' mls qos trust cos',
+        ],
+        sampleOutput:
+          '%ILPOWER-7-DETECT: Interface Fa0/12: Power Device detected: IEEE PD\n%ILPOWER-5-POWER_GRANTED: Interface Fa0/12: Power granted (7.0 Watts)',
+        guidance:
+          'The switch detects the IEEE PoE phone, grants 7.0W, and negotiates Voice VLAN 150 over CDP/LLDP-MED while keeping attached PCs in Data VLAN 10.',
+        badge: 'tcp',
+        tagTitle: 'POE + VLAN 150',
+        tagDetail: '7.0W Granted · VoIP OK',
+        fromNodeId: 'sw',
+        toNodeId: 'phone',
+      },
+      {
+        no: 4,
+        instruction:
+          'Verify PoE draw, CDP/LLDP phone discovery, and registration with the Call Manager.',
+        overlayText:
+          'VoIP Desk Phone powers on, joins Voice VLAN 150, and registers cleanly with Call Manager 10.0.150.10.',
+        commands: ['show power inline fa0/12', 'show cdp neighbors'],
+        sampleOutput:
+          'Fa0/12    auto   on         7.0     IP Phone 8841       2     15.4\nSEP001BD5...  Fas 0/12   154   H P M  IP Phone 8841  Port 1',
+        guidance:
+          'Fa0/12 shows PoE "on" (7.0W) and CDP identifies the registered Cisco IP Phone on Voice VLAN 150.',
+        badge: 'response',
+        tagTitle: 'PHONE ONLINE',
+        tagDetail: 'Registered · VLAN 150',
+        fromNodeId: 'phone',
+        toNodeId: 'cucm',
+        pathNodeIds: ['phone', 'sw', 'cucm'],
+      },
+    ],
+    sequenceFlow: {
+      id: 's23-f1',
+      stepNo: 1,
+      prompt: 'Is Switch Port Delivering PoE Power (Admin: auto, Oper: on)?',
+      detail: 'Verify inline power status and switch PoE wattage budget.',
+      commands: ['show power inline fa0/12'],
+      branches: {
+        no: {
+          label: 'NO',
+          node: {
+            id: 's23-f2-no',
+            stepNo: 3,
+            prompt: 'Enable PoE on Port',
+            detail: 'Remove power inline never and check PoE budget.',
+            commands: ['interface fa0/12 → power inline auto'],
+          },
+        },
+        yes: {
+          label: 'YES',
+          node: {
+            id: 's23-f2-yes',
+            stepNo: 2,
+            prompt: 'Is switchport voice vlan 150 Assigned & CDP/LLDP Active?',
+            detail: 'Verify Voice VLAN and Option 150 reachability.',
+            commands: ['show interfaces fa0/12 switchport'],
+            branches: {
+              no: {
+                label: 'NO',
+                node: {
+                  id: 's23-f3-no',
+                  stepNo: 3,
+                  prompt: 'Assign Voice VLAN 150 & Trust CoS',
+                  detail: 'Allow phone to join Voice VLAN & reach Call Manager.',
+                  commands: [
+                    'switchport voice vlan 150',
+                    'mls qos trust cos',
+                  ],
+                },
+              },
+              yes: {
+                label: 'YES',
+                node: {
+                  id: 's23-f3-yes',
+                  stepNo: 4,
+                  prompt: 'Verify Phone Discovery & Call Manager Registration',
+                  detail: 'Check CDP neighbors and DHCP Option 150.',
+                  commands: ['show cdp neighbors', 'show power inline fa0/12'],
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+
+  // =========================================================================
+  // SCENARIO 24 (5 STEPS — Hidden title: Static NAT interface / outside ACL misconfiguration)
+  // =========================================================================
+  {
+    id: 'scenario-24',
+    number: 24,
+    hiddenTitle: 'Static NAT interface / outside ACL misconfiguration',
+    symptom:
+      'An admin configures static NAT for an internal web server, but external users still cannot reach it on port 443.',
+    diagnosis:
+      'Although the static NAT port-forwarding rule exists, external HTTPS traffic fails because the WAN interface (G0/1) is missing ip nat outside and the inbound outside ACL (OUTSIDE_IN) does not permit TCP port 443 to the public Inside Global IP (203.0.113.50).',
+    fix: 'Apply ip nat outside on WAN interface G0/1 (and ip nat inside on LAN G0/0) and add permit tcp any host 203.0.113.50 eq 443 to OUTSIDE_IN.',
+    verify: 'show ip nat statistics; show access-lists OUTSIDE_IN; show ip nat translations.',
+    nodes: [
+      { id: 'ext', label: 'External User', ip: '198.51.100.22', kind: 'client', x: 105, y: 275 },
+      { id: 'isp', label: 'Internet WAN', ip: 'TCP 443 → .50', kind: 'cloud', x: 300, y: 215 },
+      { id: 'r1', label: 'Edge Router', ip: 'G0/1 Out · G0/0 In', kind: 'router', x: 490, y: 230 },
+      { id: 'web', label: 'Internal Web', ip: '192.168.10.50 :443', kind: 'server', x: 670, y: 265 },
+    ],
+    links: [
+      ['ext', 'isp'],
+      ['isp', 'r1'],
+      ['r1', 'web'],
+    ],
+    steps: [
+      {
+        no: 1,
+        instruction:
+          'Verify the static NAT / port-forwarding configuration line on the edge router for typos in IP or port.',
+        overlayText:
+          'Checking Edge Router static NAT statement — TCP 443 maps public 203.0.113.50 to internal 192.168.10.50.',
+        commands: ['show running-config | include ip nat'],
+        sampleOutput:
+          'ip nat inside source static tcp 192.168.10.50 443 203.0.113.50 443 extendable',
+        guidance:
+          'The static NAT mapping itself is syntactically correct (Inside Local 192.168.10.50:443 ↔ Inside Global 203.0.113.50:443). Next check interface NAT roles.',
+        badge: 'dns',
+        tagTitle: 'STATIC NAT RULE',
+        tagDetail: '203.0.113.50:443 OK',
+        fromNodeId: 'r1',
+        toNodeId: 'web',
+      },
+      {
+        no: 2,
+        instruction:
+          'Inspect show ip nat statistics to confirm both Inside and Outside interfaces are properly assigned.',
+        overlayText:
+          'show ip nat statistics shows Outside interfaces: (none) — G0/1 is missing ip nat outside so NAT never triggers!',
+        commands: ['show ip nat statistics'],
+        sampleOutput:
+          'Total active translations: 1 (1 static, 0 dynamic; 1 extended)\nOutside interfaces: (none!)   ! <-- Missing ip nat outside on G0/1!\nInside interfaces:\n  GigabitEthernet0/0\nHits: 0  Misses: 18',
+        guidance:
+          'Zero NAT hits and an empty "Outside interfaces" list confirm ip nat outside was never applied to the WAN interface G0/1.',
+        badge: 'request',
+        tagTitle: 'NO NAT OUTSIDE',
+        tagDetail: 'G0/1 Missing Role',
+        fromNodeId: 'isp',
+        toNodeId: 'r1',
+      },
+      {
+        no: 3,
+        instruction:
+          'Check whether an inbound WAN firewall ACL on G0/1 is blocking external TCP 443 traffic before NAT runs.',
+        overlayText:
+          'Inspecting OUTSIDE_IN on G0/1 — remember inbound WAN ACLs are evaluated against the Inside Global IP BEFORE NAT!',
+        commands: [
+          'show ip interface g0/1 | include access list',
+          'show access-lists OUTSIDE_IN',
+        ],
+        sampleOutput:
+          'Inbound access list is OUTSIDE_IN\nExtended IP access list OUTSIDE_IN\n    10 permit tcp any host 203.0.113.50 eq 80\n    20 deny ip any any log (32 matches)   ! <-- Port 443 is blocked!',
+        guidance:
+          'Inbound outside-to-inside packets are checked against OUTSIDE_IN BEFORE NAT translates the destination IP — so OUTSIDE_IN must permit TCP 443 to public IP 203.0.113.50.',
+        badge: 'request',
+        tagTitle: 'WAN ACL DROP',
+        tagDetail: 'TCP 443 Denied on G0/1',
+        fromNodeId: 'ext',
+        toNodeId: 'r1',
+        pathNodeIds: ['ext', 'isp', 'r1'],
+      },
+      {
+        no: 4,
+        instruction:
+          'Apply ip nat outside on G0/1 and permit TCP port 443 to 203.0.113.50 in OUTSIDE_IN.',
+        overlayText:
+          'Applying ip nat outside on G0/1 and permitting TCP 443 to 203.0.113.50 so external HTTPS reaches NAT.',
+        commands: [
+          'interface g0/1',
+          ' ip nat outside',
+          'ip access-list extended OUTSIDE_IN',
+          ' 15 permit tcp any host 203.0.113.50 eq 443',
+        ],
+        sampleOutput:
+          'Outside interfaces: GigabitEthernet0/1\n15 permit tcp any host 203.0.113.50 eq 443',
+        guidance:
+          'G0/1 now participates in outside-to-inside NAT translation and OUTSIDE_IN allows inbound HTTPS to the public VIP.',
+        badge: 'tcp',
+        tagTitle: 'NAT + ACL FIX',
+        tagDetail: 'G0/1 Out + TCP 443',
+        fromNodeId: 'r1',
+        toNodeId: 'web',
+      },
+      {
+        no: 5,
+        instruction:
+          'Verify active HTTPS translations and incrementing NAT hits when external users connect on port 443.',
+        overlayText:
+          'External HTTPS requests to 203.0.113.50:443 translate cleanly to 192.168.10.50:443 and return responses!',
+        commands: ['show ip nat translations', 'show ip nat statistics'],
+        sampleOutput:
+          'Pro Inside global         Inside local          Outside local         Outside global\ntcp 203.0.113.50:443      192.168.10.50:443     198.51.100.22:53210   198.51.100.22:53210\nHits: 24  Misses: 0',
+        guidance:
+          'Active TCP 443 translation rows and rising NAT Hits confirm external users can reach the internal web server.',
+        badge: 'response',
+        tagTitle: 'HTTPS 443 LIVE',
+        tagDetail: 'Static NAT Hits OK',
+        fromNodeId: 'ext',
+        toNodeId: 'web',
+        pathNodeIds: ['ext', 'isp', 'r1', 'web'],
+      },
+    ],
+    sequenceFlow: {
+      id: 's24-f1',
+      stepNo: 2,
+      prompt: 'Are ip nat inside (LAN) & ip nat outside (WAN) Both Configured?',
+      detail: 'Check show ip nat statistics interface lists.',
+      commands: ['show ip nat statistics'],
+      branches: {
+        no: {
+          label: 'NO',
+          node: {
+            id: 's24-f2-no',
+            stepNo: 4,
+            prompt: 'Apply Missing NAT Interface Role',
+            detail: 'Set ip nat inside on G0/0 and ip nat outside on G0/1.',
+            commands: ['interface g0/1 → ip nat outside'],
+          },
+        },
+        yes: {
+          label: 'YES',
+          node: {
+            id: 's24-f2-yes',
+            stepNo: 3,
+            prompt: 'Does Inbound WAN ACL Permit TCP 443 to Public IP (203.0.113.50)?',
+            detail: 'WAN inbound ACL matches Inside Global IP before NAT.',
+            commands: ['show access-lists OUTSIDE_IN'],
+            branches: {
+              no: {
+                label: 'NO',
+                node: {
+                  id: 's24-f3-no',
+                  stepNo: 4,
+                  prompt: 'Permit TCP 443 on OUTSIDE_IN',
+                  detail: 'Add permit rule above final deny and re-test.',
+                  commands: ['15 permit tcp any host 203.0.113.50 eq 443'],
+                },
+              },
+              yes: {
+                label: 'YES',
+                node: {
+                  id: 's24-f3-yes',
+                  stepNo: 5,
+                  prompt: 'Verify Live Translations & Server Gateway',
+                  detail: 'Confirm server points back to R1 and hits rise.',
+                  commands: ['show ip nat translations'],
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+
+  // =========================================================================
+  // SCENARIO 25 (4 STEPS — Hidden title: Floating static route AD / next-hop misconfiguration)
+  // =========================================================================
+  {
+    id: 'scenario-25',
+    number: 25,
+    hiddenTitle: 'Floating static route AD / next-hop misconfiguration',
+    symptom:
+      'A backup static route with a higher administrative distance does not take over when the primary dynamic route goes down.',
+    diagnosis:
+      'The floating static backup route was configured with an invalid Administrative Distance or points to a next-hop IP (10.0.23.2) whose backup interface/next-hop is unreachable or shadowed by a wrong AD/summary route, preventing IOS from installing the backup route into the RIB when OSPF (AD 110) withdraws.',
+    fix: 'Verify the backup next-hop is reachable over the backup WAN link and configure the floating static route with an Administrative Distance strictly higher than OSPF (e.g., ip route 10.50.0.0 255.255.255.0 10.0.23.2 130).',
+    verify: 'show ip route 10.50.0.0; show running-config | include ip route; ping 10.50.0.10.',
+    nodes: [
+      { id: 'hq', label: 'HQ Router', ip: 'OSPF AD 110 · Backup', kind: 'router', x: 115, y: 270 },
+      { id: 'pri', label: 'Primary Link', ip: '10.0.12.2 · DOWN', kind: 'cloud', x: 375, y: 145 },
+      { id: 'bak', label: 'Backup Link', ip: '10.0.23.2 · AD 130', kind: 'cloud', x: 375, y: 300 },
+      { id: 'br', label: 'Branch 10.50.0/24', ip: '10.50.0.10', kind: 'server', x: 645, y: 240 },
+    ],
+    links: [
+      ['hq', 'pri'],
+      ['pri', 'br'],
+      ['hq', 'bak'],
+      ['bak', 'br'],
+    ],
+    steps: [
+      {
+        no: 1,
+        instruction:
+          'Check the routing table after the primary dynamic route drops to confirm whether the floating static route installed.',
+        overlayText:
+          'Primary OSPF route (AD 110) withdrew when Primary Link failed, yet 10.50.0.0/24 is NOT in the RIB!',
+        commands: ['show ip route 10.50.0.0', 'show ip route static'],
+        sampleOutput:
+          '% Subnet not in table\n! Primary OSPF route [110/2] vanished, and floating static backup did NOT appear!',
+        guidance:
+          'A floating static route only enters the RIB if its configured next-hop IP is currently reachable (via an UP/UP connected interface or valid recursive route).',
+        badge: 'request',
+        tagTitle: 'NO FAILOVER',
+        tagDetail: 'Backup Missing in RIB',
+        fromNodeId: 'hq',
+        toNodeId: 'pri',
+      },
+      {
+        no: 2,
+        instruction:
+          'Inspect the configured floating static route syntax, Administrative Distance, and backup interface/next-hop reachability.',
+        overlayText:
+          'Checking running-config reveals a mistyped backup next-hop (10.0.23.22 instead of 10.0.23.2) and wrong AD!',
+        commands: [
+          'show running-config | include ip route',
+          'show ip interface brief',
+          'ping 10.0.23.2',
+        ],
+        sampleOutput:
+          'ip route 10.50.0.0 255.255.255.0 10.0.23.22 110  ! <-- Wrong AD (110=OSPF!) & wrong next-hop .22!\nGigabitEthernet0/2  10.0.23.1  YES manual  up  up\n! Ping to real backup peer 10.0.23.2 succeeds (5/5)',
+        guidance:
+          'Two issues found: (1) AD 110 ties OSPF instead of floating higher (use AD 130 > 110), and (2) mistyped next-hop 10.0.23.22 (or a down backup link) prevents route installation.',
+        badge: 'dns',
+        tagTitle: 'AD / HOP FAULT',
+        tagDetail: 'AD 110 & Wrong Hop',
+        fromNodeId: 'hq',
+        toNodeId: 'bak',
+      },
+      {
+        no: 3,
+        instruction:
+          'Remove the invalid static route and configure the floating static route with AD 130 (> OSPF 110) and reachable backup next-hop 10.0.23.2.',
+        overlayText:
+          'Installing ip route 10.50.0.0 255.255.255.0 10.0.23.2 130 so it stays standby behind OSPF (110) and activates on failure.',
+        commands: [
+          'no ip route 10.50.0.0 255.255.255.0 10.0.23.22 110',
+          'ip route 10.50.0.0 255.255.255.0 10.0.23.2 130',
+        ],
+        sampleOutput:
+          'HQ-R1(config)# ip route 10.50.0.0 255.255.255.0 10.0.23.2 130',
+        guidance:
+          'Because 130 > 110 (OSPF), the static route stays hidden while OSPF is healthy and automatically floats into the RIB whenever OSPF withdraws.',
+        badge: 'tcp',
+        tagTitle: 'SET AD 130',
+        tagDetail: 'Backup Hop 10.0.23.2',
+        fromNodeId: 'hq',
+        toNodeId: 'bak',
+      },
+      {
+        no: 4,
+        instruction:
+          'Verify the floating static route [130/0] installs immediately when Primary Link is down and traffic reaches 10.50.0.10.',
+        overlayText:
+          'With Primary Link down, S 10.50.0.0/24 [130/0] via 10.0.23.2 takes over immediately and reaches Branch 10.50.0.10!',
+        commands: ['show ip route 10.50.0.0', 'ping 10.50.0.10'],
+        sampleOutput:
+          'S        10.50.0.0/24 [130/0] via 10.0.23.2, GigabitEthernet0/2\nSuccess rate is 100 percent (5/5)',
+        guidance:
+          'The backup static route [130/0] now takes over automatically during primary outages and yields cleanly back to OSPF [110/2] once the primary link recovers.',
+        badge: 'response',
+        tagTitle: 'BACKUP ACTIVE',
+        tagDetail: 'S [130/0] via 10.0.23.2',
+        fromNodeId: 'hq',
+        toNodeId: 'br',
+        pathNodeIds: ['hq', 'bak', 'br'],
+      },
+    ],
+    sequenceFlow: {
+      id: 's25-f1',
+      stepNo: 1,
+      prompt: 'Does Floating Static Route Appear in RIB When Primary Drops?',
+      detail: 'Inspect show ip route 10.50.0.0 during failover.',
+      commands: ['show ip route 10.50.0.0', 'show ip route static'],
+      branches: {
+        yes: {
+          label: 'YES',
+          node: {
+            id: 's25-f2-yes',
+            stepNo: 4,
+            prompt: 'Check Return Route on Branch Router',
+            detail: 'Confirm remote branch also fails over its return path.',
+            commands: ['ping 10.50.0.10', 'traceroute 10.50.0.10'],
+          },
+        },
+        no: {
+          label: 'NO',
+          node: {
+            id: 's25-f2-no',
+            stepNo: 2,
+            prompt: 'Is Backup AD > Primary AD (e.g. 130 > 110) & Next-Hop Reachable?',
+            detail: 'Verify static route AD and ping backup next-hop.',
+            commands: [
+              'show running-config | include ip route',
+              'ping 10.0.23.2',
+            ],
+            branches: {
+              no: {
+                label: 'NO',
+                node: {
+                  id: 's25-f3-no',
+                  stepNo: 3,
+                  prompt: 'Fix Floating Static AD (130) & Valid Next-Hop',
+                  detail: 'Replace bad entry and verify failover to [130/0].',
+                  commands: [
+                    'ip route 10.50.0.0 255.255.255.0 10.0.23.2 130',
+                    'show ip route 10.50.0.0',
+                  ],
+                },
+              },
+              yes: {
+                label: 'YES',
+                node: {
+                  id: 's25-f3-yes',
+                  stepNo: 4,
+                  prompt: 'Verify Primary Route Actually Withdrew (IP SLA)',
+                  detail: 'If primary exit stayed up, add IP SLA object tracking.',
+                  commands: ['show ip route 10.50.0.0'],
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
 ];
