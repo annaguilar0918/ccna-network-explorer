@@ -248,8 +248,8 @@ const CCNA_MODULE_META: Record<string, ModuleStudyMeta> = {
   'ccna-1/mod-07-ethernet-switching': {
     video: {
       title: 'CCNA 1 Module 7: Ethernet Switching & MAC Tables',
-      url: 'https://youtu.be/0yJ__F1D1WU',
-      videoId: '0yJ__F1D1WU',
+      url: 'https://youtu.be/YtgD24T18F4',
+      videoId: 'YtgD24T18F4',
     },
     checkpointTerms: [
       {
@@ -282,8 +282,8 @@ const CCNA_MODULE_META: Record<string, ModuleStudyMeta> = {
   'ccna-1/mod-08-network-layer': {
     video: {
       title: 'CCNA 1 Module 8: Network Layer & IP Routing',
-      url: 'https://youtu.be/gLd1zmMcsGg',
-      videoId: 'gLd1zmMcsGg',
+      url: 'https://youtu.be/oxX2ap5bunY',
+      videoId: 'oxX2ap5bunY',
     },
     checkpointTerms: [
       {
@@ -316,7 +316,8 @@ const CCNA_MODULE_META: Record<string, ModuleStudyMeta> = {
   'ccna-1/mod-09-address-resolution': {
     video: {
       title: 'CCNA 1 Module 9: Address Resolution (ARP & IPv6 NDP)',
-      url: 'https://www.youtube.com/results?search_query=CCNA+1+ITN+Module+9+Address+Resolution',
+      url: 'https://youtu.be/gLd1zmMcsGg',
+      videoId: 'gLd1zmMcsGg',
     },
     checkpointTerms: [
       {
