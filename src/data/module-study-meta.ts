@@ -141,7 +141,8 @@ const CCNA_MODULE_META: Record<string, ModuleStudyMeta> = {
   'ccna-1/mod-04-physical-layer': {
     video: {
       title: 'CCNA 1 Module 4: Physical Layer, Cabling & Wireless Media',
-      url: 'https://www.youtube.com/results?search_query=CCNA+1+ITN+Module+4+Physical+Layer',
+      url: 'https://youtu.be/hCUeT2rOyiI',
+      videoId: 'hCUeT2rOyiI',
     },
     checkpointTerms: [
       {
@@ -179,7 +180,8 @@ const CCNA_MODULE_META: Record<string, ModuleStudyMeta> = {
   'ccna-1/mod-05-number-systems': {
     video: {
       title: 'CCNA 1 Module 5: Binary and Hexadecimal Number Systems',
-      url: 'https://www.youtube.com/results?search_query=CCNA+1+ITN+Module+5+Number+Systems',
+      url: 'https://youtu.be/LoNxpsiGxbg',
+      videoId: 'LoNxpsiGxbg',
     },
     checkpointTerms: [
       {
@@ -212,7 +214,8 @@ const CCNA_MODULE_META: Record<string, ModuleStudyMeta> = {
   'ccna-1/mod-06-data-link-layer': {
     video: {
       title: 'CCNA 1 Module 6: Data Link Layer (Layer 2)',
-      url: 'https://www.youtube.com/results?search_query=CCNA+1+ITN+Module+6+Data+Link+Layer',
+      url: 'https://youtu.be/vM8PMGQo44I',
+      videoId: 'vM8PMGQo44I',
     },
     checkpointTerms: [
       {
@@ -245,7 +248,8 @@ const CCNA_MODULE_META: Record<string, ModuleStudyMeta> = {
   'ccna-1/mod-07-ethernet-switching': {
     video: {
       title: 'CCNA 1 Module 7: Ethernet Switching & MAC Tables',
-      url: 'https://www.youtube.com/results?search_query=CCNA+1+ITN+Module+7+Ethernet+Switching',
+      url: 'https://youtu.be/0yJ__F1D1WU',
+      videoId: '0yJ__F1D1WU',
     },
     checkpointTerms: [
       {
@@ -278,7 +282,8 @@ const CCNA_MODULE_META: Record<string, ModuleStudyMeta> = {
   'ccna-1/mod-08-network-layer': {
     video: {
       title: 'CCNA 1 Module 8: Network Layer & IP Routing',
-      url: 'https://www.youtube.com/results?search_query=CCNA+1+ITN+Module+8+Network+Layer',
+      url: 'https://youtu.be/gLd1zmMcsGg',
+      videoId: 'gLd1zmMcsGg',
     },
     checkpointTerms: [
       {
