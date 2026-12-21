@@ -1,0 +1,53 @@
+======================================================================
+AUTHORIZED HOME LAB SCAN OUTPUT (DUMMY DATA FOR EDUCATIONAL USE ONLY)
+Target Host: lab-web-01.home.arpa (192.168.56.101 - Isolated Lab VM)
+======================================================================
+
+--- [1] Nmap Service & Configuration Scan ---
+Starting Nmap 7.94 ( https://nmap.org ) at 2026-12-20 14:10 EST
+Nmap scan report for lab-web-01.home.arpa (192.168.56.101)
+Host is up (0.00042s latency).
+Not shown: 996 closed tcp ports (conn-refused)
+
+PORT     STATE SERVICE VERSION
+21/tcp   open  ftp     vsftpd 3.0.3
+| ftp-anon: Anonymous FTP login allowed (FTP code 230)
+|_drwxr-xr-x    2 0        0            4096 Dec 10 09:00 pub
+23/tcp   open  telnet  Linux telnetd
+80/tcp   open  http    nginx 1.18.0 (Ubuntu)
+|_http-server-header: nginx/1.18.0 (Ubuntu)
+|_http-title: Home Lab Inventory Portal
+3306/tcp open  mysql   MySQL 8.0.28
+| mysql-info:
+|   Protocol: 10
+|_  Version: 8.0.28-0ubuntu0.20.04.3
+
+Service Info: OS: Linux; CPE: cpe:/o:linux:linux_kernel
+Nmap done: 1 IP address (1 host up) scanned in 2.84 seconds
+
+--- [2] Semgrep Static Analysis Scan (lab_app/app.py) ---
+Scanning 1 file with 25 defensive security rules...
+
+1. python.lang.security.audit.formatted-sql-query
+   File: lab_app/app.py (Line 24)
+   Severity: ERROR
+   Message: Detected string formatting in a SQL query. Untrusted user input may alter query logic.
+   Snippet:
+     23 | username = request.args.get("user", "")
+     24 | cursor.execute(f"SELECT id, role FROM users WHERE username = '{username}'")
+
+2. python.flask.security.audit.hardcoded-config-secret
+   File: lab_app/app.py (Line 9)
+   Severity: WARNING
+   Message: Hardcoded Flask SECRET_KEY found in source code.
+   Snippet:
+     9  | app.config["SECRET_KEY"] = "lab-demo-insecure-placeholder-key"
+
+3. python.flask.security.audit.debug-enabled
+   File: lab_app/app.py (Line 42)
+   Severity: WARNING
+   Message: Flask application started with debug=True bound to all network interfaces (0.0.0.0).
+   Snippet:
+     42 | app.run(host="0.0.0.0", port=5000, debug=True)
+
+Semgrep scan completed: 3 findings in 1 file.
