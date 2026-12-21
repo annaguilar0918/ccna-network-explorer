@@ -350,7 +350,8 @@ const CCNA_MODULE_META: Record<string, ModuleStudyMeta> = {
   'ccna-1/mod-10-basic-router-configuration': {
     video: {
       title: 'CCNA 1 Module 10: Basic Router Configuration',
-      url: 'https://www.youtube.com/results?search_query=CCNA+1+ITN+Module+10+Basic+Router+Configuration',
+      url: 'https://youtu.be/cjxr27_ItBA',
+      videoId: 'cjxr27_ItBA',
     },
     checkpointTerms: [
       {
