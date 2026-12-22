@@ -89,7 +89,8 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     id: 'scenario-1',
     number: 1,
     hiddenTitle: 'DHCP relay failure',
-    symptom: 'PC in a remote subnet cannot obtain an IPv4 lease.',
+    symptom:
+      "A computer in a branch office can't connect to the network at all because it isn't getting assigned a valid network address.",
     diagnosis:
       'DHCP Discover messages are Layer 2 broadcasts (255.255.255.255) that routers drop by default. Because the DHCP server sits on a remote subnet, the client-facing Layer 3 gateway interface is missing a valid ip helper-address.',
     fix: 'On the client-facing Layer 3 interface (G0/0), configure ip helper-address <dhcp-server-ip>, verify routing to the server, and ensure the matching DHCP pool has free leases.',
@@ -342,7 +343,8 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     id: 'scenario-2',
     number: 2,
     hiddenTitle: 'VLAN trunk mismatch',
-    symptom: 'Same-VLAN hosts on different switches cannot communicate.',
+    symptom:
+      "Two coworkers in the same department sit in different parts of the building and can't share files or reach each other's computers.",
     diagnosis:
       'Frames for the hosts\' VLAN are being dropped between switches because an access port is assigned to the wrong VLAN, the inter-switch link is not trunking, or the VLAN is omitted from the trunk\'s allowed VLAN list.',
     fix: 'Assign both host ports to the correct access VLAN, ensure the uplink is an operational 802.1Q trunk, and permit the VLAN using switchport trunk allowed vlan add <id> on both switches.',
@@ -500,7 +502,8 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     id: 'scenario-3',
     number: 3,
     hiddenTitle: 'OSPF adjacency failure',
-    symptom: 'Two directly connected routers do not become neighbors.',
+    symptom:
+      'Two main office network boxes are plugged straight into each other, yet they refuse to recognize each other or share directions.',
     diagnosis:
       'OSPF routers require matching IPv4 subnet/mask, Area ID, Hello/Dead timers, Authentication, Network Type, and MTU, non-passive interfaces, and unique Router IDs before forming FULL adjacency.',
     fix: 'Correct the specific mismatched OSPF parameter on the affected interface or process; do not reset the entire routing process unnecessarily.',
@@ -662,7 +665,8 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     id: 'scenario-4',
     number: 4,
     hiddenTitle: 'Static route failure',
-    symptom: 'Local gateway responds but remote network is unreachable.',
+    symptom:
+      "An employee can reach the office's local equipment fine, but cannot open anything located at another branch office.",
     diagnosis:
       'Either the local router lacks a matching static/default route, points to an unreachable or mistyped next-hop IP, or the remote router lacks a return route back to the source subnet.',
     fix: 'Correct the destination prefix/mask or reachable next-hop IP on the local router, and verify every router along the path has a matching return route.',
@@ -824,7 +828,8 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     id: 'scenario-5',
     number: 5,
     hiddenTitle: 'NAT failure',
-    symptom: 'Inside host reaches router but not external server.',
+    symptom:
+      'Staff inside the office can talk to the main office router, but nothing gets out to reach an outside server.',
     diagnosis:
       'Private RFC 1918 inside traffic is not being translated to a routable public IP because ip nat inside/outside roles are missing or swapped, the matching ACL omits the inside subnet, or the WAN default route is missing.',
     fix: 'Correct ip nat inside/outside interface roles, permit the inside subnet in the NAT ACL bound with overload to the outside interface/pool, and verify a default route exists out the WAN.',
@@ -993,7 +998,8 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     id: 'scenario-6',
     number: 6,
     hiddenTitle: 'DNS resolution failure',
-    symptom: 'Host can ping external IP 8.8.8.8, but cannot open websites by domain name.',
+    symptom:
+      'A user can connect to a website when typing its raw number address, but nothing loads when they type the normal website name.',
     diagnosis:
       'Layer 3 IP connectivity and default routing are working, but the workstation was handed a wrong or unreachable DNS server address (10.0.50.99 instead of 10.0.50.53) by the DHCP scope or static client configuration.',
     fix: 'Update the DHCP pool with dns-server 10.0.50.53 8.8.8.8 (or fix the client DNS setting), renew the client lease, and confirm UDP/TCP port 53 traffic is permitted.',
@@ -1174,7 +1180,8 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     id: 'scenario-7',
     number: 7,
     hiddenTitle: 'Default gateway misconfiguration',
-    symptom: 'Host communicates with local LAN devices, but cannot reach other subnets or the internet.',
+    symptom:
+      'A computer can talk to printers and coworkers in the same room, but cannot reach other floors or the internet.',
     diagnosis:
       'The workstation has a mistyped static Default Gateway IP (192.168.10.100 instead of the router interface IP 192.168.10.1). Same-subnet traffic uses ARP directly, but off-subnet packets fail to reach the router.',
     fix: 'Correct the host\'s static Default Gateway IP to 192.168.10.1 (matching R1 G0/0) or switch the host to DHCP, then verify gateway ping and remote traceroute.',
@@ -1329,7 +1336,8 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     id: 'scenario-8',
     number: 8,
     hiddenTitle: 'Port security violation / err-disabled port',
-    symptom: 'User plugged an unauthorized switch into a wall jack and the port went completely down.',
+    symptom:
+      'An employee plugged an unapproved power-strip-style network box into a wall jack, and the wall jack immediately shut itself off.',
     diagnosis:
       'Switch port Fa0/5 enforces Port Security with a maximum of 1 MAC address and Shutdown violation mode. Plugging in an unauthorized hub/switch introduced multiple MACs, placing Fa0/5 into err-disabled (Secure-shutdown) state.',
     fix: 'Physically remove the unauthorized switch/device from Fa0/5, reconnect only the authorized workstation, and bounce the port with shutdown followed by no shutdown (optionally enable errdisable recovery cause psecure-violation).',
@@ -1509,7 +1517,8 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     id: 'scenario-9',
     number: 9,
     hiddenTitle: 'STP blocking / suboptimal root bridge',
-    symptom: 'Severe network slowness and intermittent drops occur across switches; traffic takes a circuitous path and new hosts wait 30 seconds for connectivity.',
+    symptom:
+      'The whole office network feels painfully slow with random drops, and newly plugged-in computers take about 30 seconds before they work.',
     diagnosis:
       'An edge access switch (Access SW3) was accidentally elected as the STP Root Bridge with a lower priority (24576), forcing high-speed core uplinks into Blocking/Alternate state and funneling all LAN traffic through Access SW3. Missing PortFast on access ports also delays host boot connectivity.',
     fix: 'Configure Core SW1 as the STP Root Bridge (spanning-tree vlan 10 root primary), set Dist SW2 as root secondary, and enable spanning-tree portfast + bpduguard on host-facing access ports.',
@@ -1670,7 +1679,8 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     id: 'scenario-10',
     number: 10,
     hiddenTitle: 'Speed / duplex mismatch',
-    symptom: 'Switch-to-router link shows UP/UP, but users experience painfully slow file transfers, high latency, and intermittent drops.',
+    symptom:
+      'The connection looks "green" and active, but saving files takes forever and calls keep stuttering and dropping.',
     diagnosis:
       'The access switch uplink (Fa0/24) is hardcoded to 100Mb/s Full-duplex while the router interface (G0/0) is set to auto-negotiation. When one side disables auto-negotiation, the other side falls back to Half-duplex, causing severe CRC errors and late collisions.',
     fix: 'Configure both ends to match — best practice is speed auto and duplex auto on both sides (or explicitly hardcode both sides identically), then clear counters and verify zero new errors.',
@@ -1834,7 +1844,8 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     id: 'scenario-11',
     number: 11,
     hiddenTitle: 'Native VLAN mismatch',
-    symptom: 'Switch console logs recurring CDP warnings and untagged/management traffic intermittently drops across a switch-to-switch trunk.',
+    symptom:
+      'Error warnings keep popping up on the network log, and remote management connections between two office switches keep flickering out.',
     diagnosis:
       'Switch A has Native VLAN 1 on trunk G0/1 while Switch B has Native VLAN 99 on trunk G0/1. Because Native VLAN frames cross 802.1Q trunks untagged, both switches place received untagged frames into different VLANs, triggering CDP alerts and STP PVID_Inc blocking.',
     fix: 'Configure the exact same Native VLAN on both ends of the trunk link (switchport trunk native vlan 99 on Switch A G0/1) and verify STP clears the inconsistent port.',
@@ -1968,7 +1979,8 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     id: 'scenario-12',
     number: 12,
     hiddenTitle: 'Wrong ACL placement / implicit deny',
-    symptom: 'After applying a new security filter on the router, users in the Sales subnet lose all access to internal servers and the internet.',
+    symptom:
+      'Right after IT turned on a new security rule, everyone in the Sales department lost access to both company files and the internet.',
     diagnosis:
       'An Extended ACL applied inbound on G0/0 contains only a deny statement (blocking Telnet) without a trailing permit ip any any entry, causing all legitimate traffic to hit the invisible implicit deny any at the end of the ACL.',
     fix: 'Add permit ip any any to the end of the ACL (and ensure Extended ACLs are applied inbound closest to the source), then verify permit hit counters increment.',
@@ -2136,7 +2148,8 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     id: 'scenario-13',
     number: 13,
     hiddenTitle: 'EtherChannel / LACP misconfiguration',
-    symptom: 'Redundant switch-to-switch uplink bundle is down or suspended, causing reduced throughput and failed link failover.',
+    symptom:
+      'One of the backup lines linking two main switches stopped working, making the office slower and removing the safety net if a cable breaks.',
     diagnosis:
       'Switch A is configured with static EtherChannel (channel-group 1 mode on) while Switch B uses LACP (channel-group 1 mode active). Mode "on" does not send LACPDUs, so Switch B leaves its ports standalone/down instead of bundling Port-Channel 1.',
     fix: 'Align both switches to compatible LACP modes (channel-group 1 mode active on both sides) and verify matching speed, duplex, trunk mode, native VLAN, and allowed VLANs across all member ports.',
@@ -2285,7 +2298,8 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     id: 'scenario-14',
     number: 14,
     hiddenTitle: 'DHCP pool exhaustion',
-    symptom: 'New employees and Wi-Fi devices receive 169.254.x.x APIPA addresses while existing wired devices continue working normally.',
+    symptom:
+      "Newly hired employees and Wi-Fi users can't get online, while older wired desk computers keep working like nothing happened.",
     diagnosis:
       'All usable IPv4 addresses in the office DHCP scope are currently leased out (100% pool utilization), often caused by overly long lease timers or rapid Wi-Fi/BYOD growth on a small /24 subnet.',
     fix: 'Shorten the DHCP lease duration (e.g., lease 0 8 for 8 hours), clear stale bindings/conflicts if needed, or expand the subnet and DHCP scope (e.g., /24 to /23).',
@@ -2439,7 +2453,8 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     id: 'scenario-15',
     number: 15,
     hiddenTitle: 'HSRP / FHRP failover failure',
-    symptom: 'Primary gateway router fails, and LAN users lose internet access even though a standby redundancy router is online.',
+    symptom:
+      'When the main internet box broke, the whole office went offline even though a backup box was plugged in and turned on.',
     diagnosis:
       'Hosts (or the DHCP default-router option) were pointed to R1\'s physical IP (192.168.10.2) instead of the HSRP Virtual IP (192.168.10.1), and/or standby preemption and group parameters were misaligned so failover or failback failed.',
     fix: 'Point host/DHCP default-router to the HSRP Virtual IP (192.168.10.1), ensure matching HSRP group/version/VIP on R1 and R2, and configure standby 1 preempt on both routers.',
@@ -2622,7 +2637,7 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     number: 16,
     hiddenTitle: 'Spanning Tree Root Guard violation',
     symptom:
-      'Two directly connected switches show amber lights and cannot pass traffic, even though the physical cable is good.',
+      "Two office switches plugged directly together with a working cable are stuck showing orange lights and won't pass any data.",
     diagnosis:
       'Distribution Switch Gi0/1 has Spanning Tree Root Guard enabled to protect the Core Root Bridge. When a newly connected Access Switch advertised a superior BPDU (lower Bridge Priority 4096), Root Guard immediately placed Gi0/1 into root-inconsistent (blocking) state, turning the link LEDs amber and halting traffic.',
     fix: 'Raise the STP priority on the downstream Access Switch above the Root Bridge (e.g., no spanning-tree vlan 10 priority 4096 or set priority 32768). Once superior BPDUs stop arriving, Root Guard automatically recovers Gi0/1 back to Forwarding state.',
@@ -2779,7 +2794,7 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     number: 17,
     hiddenTitle: 'Extended ACL blocking Guest DNS & web traffic',
     symptom:
-      'Users in the Guest VLAN can reach the local gateway, but their DNS queries and web traffic fail after a new firewall/router policy was deployed.',
+      "Visitors on the Guest Wi-Fi can connect to the office box, but web pages won't load right after a new security update went live.",
     diagnosis:
       'The new Extended ACL (GUEST_IN) applied inbound on the Guest gateway subinterface (G0/0.50) blocks RFC 1918 internal subnets and permits HTTP (80), but forgot to permit DNS (UDP 53) and HTTPS (TCP 443), causing DNS queries and modern websites to hit the implicit deny.',
     fix: 'Add explicit permit udp 192.168.50.0 0.0.0.255 any eq domain and permit tcp 192.168.50.0 0.0.0.255 any eq 443 statements in GUEST_IN (after denying internal subnets and before the implicit deny).',
@@ -2955,7 +2970,7 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     number: 18,
     hiddenTitle: 'IPv6 SLAAC failure (missing ipv6 unicast-routing / suppressed RA)',
     symptom:
-      'An IPv6-only client obtains a link-local address (fe80::) but does not receive a global unicast address via SLAAC.',
+      'A newer device joins the network with a basic local link, but never gets a full address to reach the outside world.',
     diagnosis:
       'Cisco IOS routers do NOT forward IPv6 packets or send ICMPv6 Router Advertisements (RAs) until ipv6 unicast-routing is enabled globally (and RAs are not suppressed on the interface). Without RAs advertising the /64 prefix, clients only auto-generate a link-local fe80:: address.',
     fix: 'Enable ipv6 unicast-routing in global configuration mode and remove any ipv6 nd ra suppress command on the client-facing interface.',
@@ -3113,7 +3128,7 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     number: 19,
     hiddenTitle: 'Wireless roaming failure (AP trunk VLAN / mobility mismatch)',
     symptom:
-      'Wireless clients connect to the corporate SSID, but get disconnected when roaming between Access Points on different floors.',
+      'Employees on Wi-Fi keep getting kicked offline whenever they walk with their laptops from one floor to another.',
     diagnosis:
       'AP-Floor2\'s switchport trunk is missing the corporate wireless client VLAN (VLAN 30) in its allowed list (or the Floor 2 WLC/FlexConnect AP uses a mismatched Mobility Group / VLAN mapping), causing Layer 2 client traffic and DHCP renewals to drop immediately when roaming from Floor 1 to Floor 2.',
     fix: 'Add the missing client VLAN (VLAN 30) to the Floor 2 AP switchport trunk (switchport trunk allowed vlan add 30) and verify both controllers/APs share the exact same Mobility Group name and WLAN-to-VLAN mapping.',
@@ -3290,7 +3305,7 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     number: 20,
     hiddenTitle: 'SSH management failure (VTY ACL / missing RSA key or transport)',
     symptom:
-      'Router console shows repeated SSH connection timeouts when an admin tries to manage the device remotely, while Telnet is disabled.',
+      'IT cannot log in remotely to manage a network device—every attempt just times out—and the older login method is turned off.',
     diagnosis:
       'Remote SSH login to the router is failing because the VTY lines either have an access-class ACL blocking the admin subnet (10.10.99.0/24), are missing transport input ssh, or lack generated RSA crypto keys.',
     fix: 'Ensure a domain name and 2048-bit RSA key exist (crypto key generate rsa modulus 2048), set transport input ssh and login local on line vty 0 4, and permit the admin subnet in the VTY access-class ACL.',
@@ -3453,7 +3468,7 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     number: 21,
     hiddenTitle: 'NTP synchronization failure',
     symptom:
-      'Syslog messages and timestamps in security logs are out of order and off by several hours across network devices.',
+      "Timestamps in the company's security logs are out of order and off by several hours across different office devices.",
     diagnosis:
       'Network devices are not synchronized via NTP because the router points to an incorrect/unreachable NTP server IP (or uses a misconfigured NTP source interface / missing authentication key) and lacks accurate timezone/timestamp logging.',
     fix: 'Configure the reachable NTP server IP (ntp server 10.0.50.123), bind a reachable source interface (ntp source Loopback0) with matching auth key if required, and enable service timestamps log datetime msec.',
@@ -3609,7 +3624,7 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     number: 22,
     hiddenTitle: 'OSPF network type mismatch (Point-to-Point vs Broadcast)',
     symptom:
-      'A newly added branch office subnet appears in the core router\'s OSPF database, but is missing from the routing table.',
+      "IT added a new branch office to the network map, and the main system knows it exists, but traffic still won't go there.",
     diagnosis:
       'Core R1 Gi0/1 is configured as OSPF network type Point-to-Point while Branch R2 Gi0/1 uses Broadcast (both default to 10s/40s timers, so adjacency still reaches FULL and LSAs populate the LSDB!). Because Point-to-Point expects a Type-1 Router LSA while Broadcast advertises a Type-2 Network LSA (DR), SPF fails to install the branch route into the RIB.',
     fix: 'Align the OSPF network type on both ends of the link (configure ip ospf network point-to-point on Branch R2 Gi0/1 to match Core R1) so SPF calculates and installs the branch route cleanly.',
@@ -3782,7 +3797,7 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     number: 23,
     hiddenTitle: 'Voice VLAN & PoE port misconfiguration',
     symptom:
-      'VoIP desk phones lose power or fail to register with the call manager after being moved to a new switch.',
+      "Desk phones won't turn on or connect to the phone system after being moved to a different wall jack and switch.",
     diagnosis:
       'The new switch access port (Fa0/12) has PoE disabled (power inline never) and is missing switchport voice vlan 150, preventing the IP phone from powering on over Ethernet or receiving tagged Voice VLAN DHCP/TFTP registration options.',
     fix: 'Enable PoE (power inline auto), assign the Voice VLAN (switchport voice vlan 150), and trust CoS QoS markings (mls qos trust cos) on the phone switchport.',
@@ -3938,7 +3953,7 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     number: 24,
     hiddenTitle: 'Static NAT interface / outside ACL misconfiguration',
     symptom:
-      'An admin configures static NAT for an internal web server, but external users still cannot reach it on port 443.',
+      "IT set up a public address for the company's new website, but customers outside the office still can't open the secure page.",
     diagnosis:
       'Although the static NAT port-forwarding rule exists, external HTTPS traffic fails because the WAN interface (G0/1) is missing ip nat outside and the inbound outside ACL (OUTSIDE_IN) does not permit TCP port 443 to the public Inside Global IP (203.0.113.50).',
     fix: 'Apply ip nat outside on WAN interface G0/1 (and ip nat inside on LAN G0/0) and add permit tcp any host 203.0.113.50 eq 443 to OUTSIDE_IN.',
@@ -4112,7 +4127,7 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     number: 25,
     hiddenTitle: 'Floating static route AD / next-hop misconfiguration',
     symptom:
-      'A backup static route with a higher administrative distance does not take over when the primary dynamic route goes down.',
+      'The main internet path went down, and the backup path that was supposed to kick in automatically never took over.',
     diagnosis:
       'The floating static backup route was configured with an invalid Administrative Distance or points to a next-hop IP (10.0.23.2) whose backup interface/next-hop is unreachable or shadowed by a wrong AD/summary route, preventing IOS from installing the backup route into the RIB when OSPF (AD 110) withdraws.',
     fix: 'Verify the backup next-hop is reachable over the backup WAN link and configure the floating static route with an Administrative Distance strictly higher than OSPF (e.g., ip route 10.50.0.0 255.255.255.0 10.0.23.2 130).',
@@ -4274,7 +4289,7 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     number: 26,
     hiddenTitle: 'Internal DNS A-record / domain-suffix mismatch',
     symptom:
-      'An internal server is reachable by IP address, and external websites resolve fine, but users cannot reach the internal app by its hostname.',
+      "Staff can open a company app by typing its number address and can browse normal websites, but the app's friendly name won't load.",
     diagnosis:
       'External resolution works because public queries forward cleanly, while internal hostname lookups fail because the internal DNS zone holds a stale A-record pointing intranet.corp.local to a retired server IP (10.20.5.14 instead of 10.20.5.40) and/or the DHCP scope lacks domain-name corp.local for short-hostname lookups.',
     fix: 'Update the internal DNS A-record (or IOS DNS host entry) for intranet.corp.local to 10.20.5.40, configure domain-name corp.local in the DHCP pool, and flush the client DNS cache (ipconfig /flushdns).',
@@ -4432,7 +4447,7 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     number: 27,
     hiddenTitle: 'Asymmetric routing stateful firewall drop',
     symptom:
-      'TCP sessions between two branch offices establish briefly and then drop, while ICMP pings work intermittently.',
+      'Connections between two branch offices start working for a second and then freeze up or drop, while quick test messages only work sometimes.',
     diagnosis:
       'Outbound TCP SYN packets from Branch A travel via Primary Firewall R1, but Branch B sends return SYN-ACK packets back through Secondary Router R2 (higher OSPF cost mismatch). Because R2/Firewall never saw the initial TCP SYN in its stateful session table, it drops out-of-state TCP packets.',
     fix: 'Align OSPF interface costs (ip ospf cost 10 on primary transit, ip ospf cost 100 on backup transit on BOTH sides) so forward and return traffic traverse the exact same symmetric path.',
@@ -4578,7 +4593,7 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     number: 28,
     hiddenTitle: 'DHCP Snooping untrusted uplink',
     symptom:
-      'Hosts in a newly hardened access switch VLAN stop receiving IPv4 leases right after Layer 2 security features are enabled.',
+      'Right after IT tightened security on a floor switch, computers plugged into it stopped getting network addresses.',
     diagnosis:
       'When ip dhcp snooping was enabled on VLAN 10, every switchport defaulted to untrusted. Because the uplink port (Gi0/1) toward the legitimate DHCP server/router was left untrusted (and/or Option 82 insertion lacked giaddr), the switch drops all incoming DHCP Offer and ACK packets from the server.',
     fix: 'Configure ip dhcp snooping trust on the legitimate uplink trunk/router port (Gi0/1) only, leaving all end-host access ports untrusted (and run no ip dhcp snooping information option if the IOS DHCP server drops zero-giaddr Option 82 packets).',
@@ -4746,7 +4761,7 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     number: 29,
     hiddenTitle: 'Dynamic ARP Inspection (DAI) blocking static-IP server',
     symptom:
-      'A server with a statically assigned IP address loses all LAN connectivity right after ARP security is enabled on the access switch, while DHCP clients keep working.',
+      'One important office server with a permanent address lost all network access after a security update, while regular employee PCs kept working.',
     diagnosis:
       'Dynamic ARP Inspection (DAI) validates ARP packets on untrusted ports against the DHCP Snooping Binding Database. Because the file server (192.168.10.50) uses a static IP rather than DHCP, it has no DHCP snooping entry—causing DAI to drop all its ARP Replies unless an ARP access-list is configured.',
     fix: 'Create a static arp access-list mapping the server\'s IP (192.168.10.50) and MAC address, and apply ip arp inspection filter <acl> vlan 10 on the switch.',
@@ -4901,7 +4916,7 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     number: 30,
     hiddenTitle: 'Port Security sticky MAC mismatch (Restrict mode)',
     symptom:
-      'A user swaps their desk PC for a replacement laptop and the wall jack stops passing traffic while logging security counter increments.',
+      'An employee replaced their old desk PC with a new laptop, and the wall jack stopped working right away while logging security alerts.',
     diagnosis:
       'Switch port Fa0/8 is configured with switchport port-security mac-address sticky (maximum 1) and violation restrict. Unlike Shutdown mode (which err-disables the port), Restrict mode keeps the link UP/UP while silently dropping all frames from the new laptop MAC and incrementing violation/syslog counters.',
     fix: 'Remove the retired PC\'s sticky MAC from the interface running-config (no switchport port-security mac-address sticky <old-mac>) and clear port-security sticky so the switch learns the replacement laptop\'s MAC.',
@@ -5043,7 +5058,7 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     number: 31,
     hiddenTitle: 'Router-on-a-Stick 802.1Q encapsulation VLAN mismatch',
     symptom:
-      'Hosts in VLAN 10 can reach VLAN 10 devices, and hosts in VLAN 20 can reach VLAN 20 devices, but neither VLAN can reach its default gateway or the other VLAN.',
+      'People in the same department can talk to each other, but nobody can reach other departments or the main office gateway.',
     diagnosis:
       'In this Router-on-a-Stick setup, the router subinterfaces swapped their 802.1Q VLAN tags (G0/0.10 was configured with encapsulation dot1Q 20 while holding 192.168.10.1, and G0/0.20 had encapsulation dot1Q 10 with 192.168.20.1), and/or the parent physical interface / switch uplink trunk was misconfigured.',
     fix: 'Re-assign matching 802.1Q VLAN IDs and gateway IPs on each subinterface (encapsulation dot1Q 10 with 192.168.10.1/24 on G0/0.10, and encapsulation dot1Q 20 with 192.168.20.1/24 on G0/0.20) and ensure switch port Gi0/1 is an 802.1Q trunk.',
@@ -5227,7 +5242,7 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     number: 32,
     hiddenTitle: 'NTP MD5/SHA authentication key mismatch',
     symptom:
-      'A core router fails to synchronize its clock with the local time server even though it can ping the server IP with zero packet loss.',
+      "A core office device won't sync its clock with the company time server, even though it can send test messages to that server without issue.",
     diagnosis:
       'IP reachability and UDP 123 work, and NTP packets arrive (reach = 377), but ntp authenticate is enforced on the core router with a mismatched MD5 key string (or missing ntp trusted-key 1 / missing key 1 binding on the ntp server line), causing all server replies to fail cryptographic authentication.',
     fix: 'Configure the exact matching ntp authentication-key 1 md5 <secret>, mark it trusted with ntp trusted-key 1, and bind key 1 on the ntp server 10.0.50.123 key 1 command.',
@@ -5373,7 +5388,7 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     number: 33,
     hiddenTitle: 'OSPF passive-interface misconfiguration on transit link',
     symptom:
-      'Two routers on the same Ethernet segment are UP/UP with matching subnets and areas, yet neither discovers the other or forms a routing adjacency.',
+      'Two office routers wired together are healthy and turned on, yet they never discover each other or start sharing paths.',
     diagnosis:
       'An administrator hardened the router with passive-interface default under router ospf 1 to suppress Hellos on user LANs, but forgot to exclude the router-to-router transit interface (no passive-interface g0/0). Passive OSPF interfaces advertise their connected subnet if another adjacency exists, but neither send nor process 224.0.0.5 OSPF Hellos.',
     fix: 'Enter router ospf 1 and configure no passive-interface g0/0 on the router-to-router transit link while keeping end-user LAN interfaces passive.',
@@ -5544,7 +5559,7 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     number: 34,
     hiddenTitle: 'SNMPv3 authPriv credential / ACL mismatch',
     symptom:
-      'The network monitoring dashboard shows a core switch as unreachable for polling and alerts, even though SSH management to the same device works normally.',
+      'The IT monitoring dashboard says a main switch is offline and stopped sending alerts, even though IT can still log into it directly.',
     diagnosis:
       'Management IP reachability works (SSH TCP 22 is up), but SNMPv3 polling on UDP 161 fails because the switch SNMPv3 group ACL (SNMP_NMS) blocks the new NMS server IP (10.10.99.80) and/or the SNMPv3 user lacks matching SHA/AES-128 authPriv security level and trap host settings.',
     fix: 'Permit the NMS IP (10.10.99.80) in the SNMP_NMS access-list, ensure snmp-server group/user match authPriv (SHA + AES 128), and configure snmp-server host 10.10.99.80 version 3 priv <user>.',
@@ -5696,7 +5711,7 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
     number: 35,
     hiddenTitle: 'Extended ACL applied in wrong direction / missing permit',
     symptom:
-      'A new extended packet filter applied to block one host from reaching an admin server accidentally blocks return web traffic for all users in the subnet.',
+      "A new rule meant to block one employee's computer from reaching an admin server accidentally broke web browsing for everyone on that floor.",
     diagnosis:
       'To stop host 192.168.10.99 from accessing Admin Server 10.50.0.10, the admin applied an Extended ACL outbound (ip access-group RESTRICT_ADMIN out) instead of inbound on G0/0—and wrote only the deny line (or matched source/destination backwards without a trailing permit ip any any), causing return web packets destined back to 192.168.10.0/24 to hit the implicit deny on exit!',
     fix: 'Remove the outbound binding (no ip access-group RESTRICT_ADMIN out), verify the ACE blocks source host 192.168.10.99 to destination host 10.50.0.10 followed by permit ip any any, and apply it inbound (ip access-group RESTRICT_ADMIN in) on LAN interface G0/0.',
@@ -5858,6 +5873,1606 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
                   commands: ['show access-lists RESTRICT_ADMIN'],
                 },
               },
+            },
+          },
+        },
+      },
+    },
+  },
+
+  // =========================================================================
+  // SCENARIO 36 (4 STEPS — Hidden title: Upstream ISP link outage / missing default route)
+  // =========================================================================
+  {
+    id: 'scenario-36',
+    number: 36,
+    hiddenTitle: 'Upstream ISP link outage / missing default route',
+    symptom:
+      'Everyone in the office can still open shared company folders and print documents, but nobody can load any websites or send emails.',
+    diagnosis:
+      'Internal LAN switching and local VLAN routing work normally, but the edge router\'s primary WAN handoff (Gi0/1 to ISP1 modem 203.0.113.1) lost carrier (up/down), withdrawing the 0.0.0.0/0 Gateway of Last Resort so all outbound internet traffic is dropped at the edge.',
+    fix: 'Verify physical ISP modem/ONT carrier on Gi0/1 (or activate the backup WAN uplink Gi0/2 with a floating default route: ip route 0.0.0.0 0.0.0.0 198.51.100.1 10) so the edge router restores a valid Gateway of Last Resort.',
+    verify: 'show ip interface brief; show ip route 0.0.0.0; ping 8.8.8.8; traceroute 1.1.1.1.',
+    nodes: [
+      { id: 'lan', label: 'Office Staff & Printer', ip: '192.168.10.0/24', kind: 'client', x: 105, y: 270 },
+      { id: 'files', label: 'Local File Server', ip: '192.168.10.50', kind: 'server', x: 295, y: 305 },
+      { id: 'r1', label: 'Edge Router R1', ip: 'G0/1 WAN DOWN', kind: 'router', x: 475, y: 215 },
+      { id: 'isp', label: 'ISP / Internet', ip: '203.0.113.1', kind: 'cloud', x: 665, y: 245 },
+    ],
+    links: [
+      ['lan', 'files'],
+      ['lan', 'r1'],
+      ['r1', 'isp'],
+    ],
+    steps: [
+      {
+        no: 1,
+        instruction:
+          'Confirm internal LAN connectivity to the local file server and default gateway, then test external IP reachability.',
+        overlayText:
+          'Local file server (192.168.10.50) and gateway (192.168.10.1) reply immediately, but external ping to 8.8.8.8 fails at R1.',
+        commands: ['ping 192.168.10.50', 'ping 192.168.10.1', 'ping 8.8.8.8'],
+        sampleOutput:
+          'Reply from 192.168.10.50: bytes=32 time<1ms TTL=128\nReply from 192.168.10.1: bytes=32 time=1ms TTL=255\nPinging 8.8.8.8:\nReply from 192.168.10.1: Destination net unreachable.',
+        guidance:
+          '"Destination net unreachable" returned directly by 192.168.10.1 proves the LAN is healthy and the fault sits at or beyond Edge Router R1.',
+        badge: 'request',
+        tagTitle: 'LAN OK · WAN DEAD',
+        tagDetail: 'R1: Net Unreachable',
+        fromNodeId: 'lan',
+        toNodeId: 'r1',
+      },
+      {
+        no: 2,
+        instruction:
+          'Check WAN interface physical/protocol status on Edge Router R1 with show ip interface brief.',
+        overlayText:
+          'Primary ISP handoff Gi0/1 (203.0.113.2) is down/down due to an upstream ISP fiber/modem outage, while Standby ISP2 on Gi0/2 is up/up!',
+        commands: ['show ip interface brief', 'show interfaces g0/1 | include line protocol'],
+        sampleOutput:
+          'Interface              IP-Address      OK? Method Status                Protocol\nGigabitEthernet0/0     192.168.10.1    YES NVRAM  up                    up\nGigabitEthernet0/1     203.0.113.2     YES NVRAM  down                  down\nGigabitEthernet0/2     198.51.100.2    YES NVRAM  up                    up',
+        guidance:
+          'Gi0/1 lost Layer 1/Layer 2 carrier from the primary ISP ONT/modem, automatically removing its static route from the routing table.',
+        badge: 'dns',
+        tagTitle: 'ISP1 LINK DOWN',
+        tagDetail: 'Gi0/1 down/down',
+        fromNodeId: 'r1',
+        toNodeId: 'isp',
+      },
+      {
+        no: 3,
+        instruction:
+          'Inspect R1\'s routing table to check whether a Gateway of Last Resort (0.0.0.0/0) is installed.',
+        overlayText:
+          'Gateway of last resort is not set! No backup default route was configured for Secondary ISP2 on Gi0/2.',
+        commands: ['show ip route | include Gateway|0.0.0.0', 'show running-config | include ip route'],
+        sampleOutput:
+          'Gateway of last resort is not set\n\n! Running-config:\nip route 0.0.0.0 0.0.0.0 GigabitEthernet0/1 203.0.113.1',
+        guidance:
+          'Because Gi0/1 went down/down and no floating backup default route existed via Gi0/2 (198.51.100.1), R1 has zero routes to the internet.',
+        badge: 'tcp',
+        tagTitle: 'NO DEFAULT ROUTE',
+        tagDetail: 'Gateway Not Set',
+        fromNodeId: 'r1',
+        toNodeId: 'lan',
+      },
+      {
+        no: 4,
+        instruction:
+          'Configure a floating backup default route via ISP2 (198.51.100.1) with NAT overload while ISP1 repairs the primary circuit.',
+        overlayText:
+          'Gateway of Last Resort now points to 198.51.100.1 (ISP2) — websites and cloud email load immediately across the office!',
+        commands: [
+          'configure terminal',
+          ' ip route 0.0.0.0 0.0.0.0 198.51.100.1 10',
+          ' ip nat inside source list LAN-NAT interface g0/2 overload',
+          ' end',
+          'show ip route 0.0.0.0',
+        ],
+        sampleOutput:
+          'Gateway of last resort is 198.51.100.1 to network 0.0.0.0\nS*    0.0.0.0/0 [10/0] via 198.51.100.1, GigabitEthernet0/2\nPing 8.8.8.8: !!!!! (100% success)',
+        guidance:
+          'With AD 10, the backup ISP2 default route takes over immediately while Gi0/1 is down and automatically yields back to ISP1 (AD 1) once carrier returns.',
+        badge: 'response',
+        tagTitle: 'WAN RESTORED',
+        tagDetail: 'Failover Default Active',
+        fromNodeId: 'lan',
+        toNodeId: 'isp',
+        pathNodeIds: ['lan', 'r1', 'isp'],
+      },
+    ],
+    sequenceFlow: {
+      id: 's36-f1',
+      stepNo: 1,
+      prompt: 'Do Local LAN File Servers & Gateway 192.168.10.1 Respond?',
+      detail: 'Separate an internal LAN outage from an edge/ISP outage.',
+      commands: ['ping 192.168.10.50', 'ping 192.168.10.1'],
+      branches: {
+        no: {
+          label: 'NO',
+          node: {
+            id: 's36-f2-no',
+            stepNo: 1,
+            prompt: 'Troubleshoot Core LAN Switch / Gateway Failure',
+            detail: 'Check switch uplinks, SVIs, and DHCP scope.',
+            commands: ['show interfaces status'],
+          },
+        },
+        yes: {
+          label: 'YES',
+          node: {
+            id: 's36-f2-yes',
+            stepNo: 2,
+            prompt: 'Is Primary WAN Interface Gi0/1 UP/UP With a Default Route?',
+            detail: 'Check ISP handoff carrier and Gateway of Last Resort.',
+            commands: ['show ip interface brief', 'show ip route 0.0.0.0'],
+            branches: {
+              no: {
+                label: 'NO (WAN Down)',
+                node: {
+                  id: 's36-f3-no',
+                  stepNo: 4,
+                  prompt: 'Restore ISP Modem Carrier or Fail Over to Backup WAN',
+                  detail: 'Add floating default route (AD 10) via backup ISP2.',
+                  commands: ['ip route 0.0.0.0 0.0.0.0 198.51.100.1 10'],
+                },
+              },
+              yes: {
+                label: 'YES',
+                node: {
+                  id: 's36-f3-yes',
+                  stepNo: 3,
+                  prompt: 'Check ISP Next-Hop Ping, NAT Translations & DNS',
+                  detail: 'Verify upstream ISP routing beyond the local handoff.',
+                  commands: ['ping 203.0.113.1', 'show ip nat statistics'],
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+
+  // =========================================================================
+  // SCENARIO 37 (4 STEPS — Hidden title: Overloaded 2.4 GHz AP channel & co-channel interference)
+  // =========================================================================
+  {
+    id: 'scenario-37',
+    number: 37,
+    hiddenTitle: 'Overloaded 2.4 GHz AP channel & co-channel interference',
+    symptom:
+      'Laptops in the conference room lose their internet connection or buffer constantly during big team meetings, even though the Wi-Fi icon shows full bars.',
+    diagnosis:
+      'Wi-Fi "bars" only display beacon signal strength (RSSI), not airtime capacity. The conference room AP has its 5 GHz radio administratively disabled, forcing all 48 meeting laptops onto a single 20 MHz 2.4 GHz channel (Channel 6) at 91% airtime utilization and severe co-channel contention.',
+    fix: 'Enable the 802.11a/n/ac/ax 5 GHz radio on the conference room AP, enable Band Select so dual-band laptops prefer 5 GHz, and enable RRM Dynamic Channel Assignment (DCA) and Client Load Balancing on the WLC.',
+    verify: 'show ap summary; show ap auto-rf 802.11a Conf-AP01; show client summary.',
+    nodes: [
+      { id: 'laptops', label: '48 Meeting Laptops', ip: 'RSSI -50 dBm (Full Bars)', kind: 'client', x: 105, y: 270 },
+      { id: 'ap1', label: 'Conf-AP01', ip: '2.4G Ch 6 (91% Util)', kind: 'switch', x: 315, y: 220 },
+      { id: 'wlc', label: 'Cisco WLC-2504', ip: '10.10.99.5', kind: 'router', x: 515, y: 220 },
+      { id: 'net', label: 'Corp / Cloud Apps', ip: 'Video & Web', kind: 'cloud', x: 675, y: 255 },
+    ],
+    links: [
+      ['laptops', 'ap1'],
+      ['ap1', 'wlc'],
+      ['wlc', 'net'],
+    ],
+    steps: [
+      {
+        no: 1,
+        instruction:
+          'Check wireless client distribution and radio association counts on the Wireless LAN Controller (WLC).',
+        overlayText:
+          'All 48 meeting-room laptops are piled onto Conf-AP01\'s 802.11b/g/n (2.4 GHz) slot, with zero clients on 5 GHz!',
+        commands: ['show ap summary', 'show client summary'],
+        sampleOutput:
+          'AP Name      Slots  AP Model   Ethernet MAC       Location          Clients\nConf-AP01     2     9120AXI    68ca.e411.2290     Boardroom-2F      48 (2.4G: 48 | 5G: 0)\nHall-AP02     2     9120AXI    68ca.e411.2310     Hallway-2F        4  (2.4G: 1  | 5G: 3)',
+        guidance:
+          'Full signal bars only mean the AP\'s transmitter is close by—48 high-throughput laptops sharing one half-duplex 2.4 GHz radio causes massive CSMA/CA airtime contention.',
+        badge: 'request',
+        tagTitle: '48 CLIENTS ON 2.4G',
+        tagDetail: '0 Clients on 5 GHz',
+        fromNodeId: 'laptops',
+        toNodeId: 'ap1',
+      },
+      {
+        no: 2,
+        instruction:
+          'Inspect 2.4 GHz channel utilization and co-channel interference metrics on Conf-AP01.',
+        overlayText:
+          'Channel 6 shows 91% channel utilization and high retry/noise levels from neighboring APs and Bluetooth devices.',
+        commands: ['show ap auto-rf 802.11b Conf-AP01'],
+        sampleOutput:
+          'RF Parameters for Conf-AP01 (802.11b/g/n 2.4 GHz):\n  Current Channel............... 6 (Static - DCA Disabled)\n  Channel Utilization........... 91% (RX: 64%, TX: 21%, Interference: 6%)\n  Frame Retry Rate.............. 43%',
+        guidance:
+          'Once 802.11 airtime utilization exceeds ~65–70%, collisions and retransmissions spike exponentially, causing constant video buffering and drops.',
+        badge: 'dns',
+        tagTitle: '91% AIRTIME UTIL',
+        tagDetail: 'Ch 6 Saturated (43% Retry)',
+        fromNodeId: 'ap1',
+        toNodeId: 'wlc',
+      },
+      {
+        no: 3,
+        instruction:
+          'Check the 5 GHz (802.11a/n/ac/ax) radio operational state and WLAN Band Select policy on the WLC.',
+        overlayText:
+          'Conf-AP01\'s 5 GHz radio is Administratively Disabled, and WLAN Band Select / Load Balancing are turned off!',
+        commands: ['show ap config 802.11a Conf-AP01 | include Admin|Operational', 'show wlan 1 | include Band|Load'],
+        sampleOutput:
+          'Admin State...................................... Disabled\nOperational State................................ Down\nBand Select...................................... Disabled\nClient Load Balancing............................ Disabled',
+        guidance:
+          'With 5 GHz disabled on Conf-AP01, every laptop in the room was forced onto the narrow 2.4 GHz spectrum.',
+        badge: 'tcp',
+        tagTitle: '5 GHZ RADIO OFF',
+        tagDetail: 'Admin State: Disabled',
+        fromNodeId: 'wlc',
+        toNodeId: 'ap1',
+      },
+      {
+        no: 4,
+        instruction:
+          'Enable the 5 GHz radio on Conf-AP01, turn on RRM auto channel assignment, and enable Band Select and Load Balancing on WLAN 1.',
+        overlayText:
+          '42 dual-band laptops steer cleanly onto 5 GHz (Ch 36/149) and overflow balances to Hall-AP02 — airtime drops to 24%!',
+        commands: [
+          'config 802.11a enable Conf-AP01',
+          'config 802.11b channel global auto',
+          'config wlan band-select allow enable 1',
+          'config wlan load-balance allow enable 1',
+        ],
+        sampleOutput:
+          'Conf-AP01 Clients: 36 total (2.4G: 3 [Util 18%] | 5G Ch 36: 33 [Util 24%])\nHall-AP02 Clients: 16 total (Load-balanced overflow)\nMeeting latency: 4 ms · 0% packet loss',
+        guidance:
+          '5 GHz provides abundant non-overlapping channels and far higher capacity, eliminating conference-room airtime starvation.',
+        badge: 'response',
+        tagTitle: '5 GHZ & RRM ACTIVE',
+        tagDetail: 'Airtime Util 24% · Smooth',
+        fromNodeId: 'laptops',
+        toNodeId: 'net',
+        pathNodeIds: ['laptops', 'ap1', 'wlc', 'net'],
+      },
+    ],
+    sequenceFlow: {
+      id: 's37-f1',
+      stepNo: 1,
+      prompt: 'Are Too Many Clients Crowded Onto One AP Radio (2.4 GHz)?',
+      detail: 'Full Wi-Fi bars only measure RSSI, not channel airtime!',
+      commands: ['show ap summary', 'show ap auto-rf 802.11b Conf-AP01'],
+      branches: {
+        no: {
+          label: 'NO (<20% Util)',
+          node: {
+            id: 's37-f2-no',
+            stepNo: 1,
+            prompt: 'Check Switch Uplink Speed/Duplex or WAN Bandwidth',
+            detail: 'Inspect AP PoE switchport errors and WAN saturation.',
+            commands: ['show interfaces g1/0/5'],
+          },
+        },
+        yes: {
+          label: 'YES (91% Util)',
+          node: {
+            id: 's37-f2-yes',
+            stepNo: 3,
+            prompt: 'Is the 5 GHz Radio Enabled With Band Select & Load Balancing?',
+            detail: 'Check 802.11a radio admin state and WLAN steering.',
+            commands: ['show ap config 802.11a Conf-AP01'],
+            branches: {
+              no: {
+                label: 'NO (5 GHz Off)',
+                node: {
+                  id: 's37-f3-no',
+                  stepNo: 4,
+                  prompt: 'Enable 5 GHz Radio, Band Select, DCA & Load Balancing',
+                  detail: 'Steer dual-band laptops onto clean 5 GHz channels.',
+                  commands: [
+                    'config 802.11a enable Conf-AP01',
+                    'config wlan band-select allow enable 1',
+                  ],
+                },
+              },
+              yes: {
+                label: 'YES',
+                node: {
+                  id: 's37-f3-yes',
+                  stepNo: 4,
+                  prompt: 'Add Secondary High-Density AP & Lower Tx Power',
+                  detail: 'Split large boardroom into smaller 5 GHz cells.',
+                  commands: ['config 802.11a txPower global auto'],
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+
+  // =========================================================================
+  // SCENARIO 38 (5 STEPS — Hidden title: IPsec VPN IKE Phase 1/2 mismatch & pre-shared key error)
+  // =========================================================================
+  {
+    id: 'scenario-38',
+    number: 38,
+    hiddenTitle: 'IPsec VPN IKE Phase 1/2 mismatch & pre-shared key error',
+    symptom:
+      "Remote employees working from home can browse normal websites, but they cannot open the company's internal payroll or file system.",
+    diagnosis:
+      'Split-tunnel internet traffic routes directly out the remote worker\'s home ISP, while corporate traffic (10.20.0.0/16) requires the IPsec VPN tunnel to HQ-VPN-R1 (203.0.113.1). After a password rotation, the IKE pre-shared key (PSK) on the HQ gateway did not match the remote peer/profile, causing IKE Phase 1 negotiation to fail in MM_KEY_EXCH.',
+    fix: 'Align the IKE pre-shared key (or certificate profile) and Phase 2 transform-set on the VPN headend router, clear stale IKE/IPsec SAs, and verify QM_IDLE ACTIVE with incrementing encaps/decaps counters.',
+    verify: 'show crypto isakmp sa; show crypto ipsec sa; ping 10.20.10.25 source 10.99.0.10.',
+    nodes: [
+      { id: 'remote', label: 'Remote Worker', ip: 'VPN Pool 10.99.0.10', kind: 'client', x: 105, y: 270 },
+      { id: 'inet', label: 'Public Internet', ip: 'Split-Tunnel Web OK', kind: 'cloud', x: 300, y: 180 },
+      { id: 'hqr1', label: 'HQ VPN Gateway', ip: '203.0.113.1', kind: 'router', x: 495, y: 225 },
+      { id: 'payroll', label: 'Payroll & File Srv', ip: '10.20.10.25', kind: 'server', x: 675, y: 265 },
+    ],
+    links: [
+      ['remote', 'inet'],
+      ['inet', 'hqr1'],
+      ['hqr1', 'payroll'],
+    ],
+    steps: [
+      {
+        no: 1,
+        instruction:
+          'Verify public internet connectivity and confirm the HQ VPN Gateway public IP (203.0.113.1) is reachable across the internet.',
+        overlayText:
+          'Public websites load fine via split tunneling and 203.0.113.1 responds to ping, isolating the fault to the VPN tunnel.',
+        commands: ['ping 203.0.113.1', 'ping 10.20.10.25'],
+        sampleOutput:
+          'Pinging 203.0.113.1: Reply bytes=32 time=18ms TTL=248\nPinging 10.20.10.25 (Internal Payroll): Request timed out.',
+        guidance:
+          'Split-tunnel clients only encrypt internal corporate subnets (10.20.0.0/16); public web browsing working proves the user\'s home Wi-Fi is fine.',
+        badge: 'request',
+        tagTitle: 'PUBLIC IP OK',
+        tagDetail: '203.0.113.1 Reachable',
+        fromNodeId: 'remote',
+        toNodeId: 'hqr1',
+        pathNodeIds: ['remote', 'inet', 'hqr1'],
+      },
+      {
+        no: 2,
+        instruction:
+          'Check IKE Phase 1 Security Associations on HQ VPN Gateway with show crypto isakmp sa.',
+        overlayText:
+          'IKE Phase 1 never reaches QM_IDLE — sessions repeatedly stall in MM_KEY_EXCH / MM_NO_STATE and tear down!',
+        commands: ['show crypto isakmp sa'],
+        sampleOutput:
+          'IPv4 Crypto ISAKMP SA\ndst             src             state          conn-id status\n203.0.113.1     198.51.100.44   MM_KEY_EXCH       1042 ACTIVE (deleted)',
+        guidance:
+          'Healthy IKEv1 Phase 1 tunnels must reach state QM_IDLE. Stalling at MM_KEY_EXCH points directly to a pre-shared key or DH group mismatch.',
+        badge: 'dns',
+        tagTitle: 'IKE PHASE 1 FAIL',
+        tagDetail: 'Stuck in MM_KEY_EXCH',
+        fromNodeId: 'hqr1',
+        toNodeId: 'inet',
+      },
+      {
+        no: 3,
+        instruction:
+          'Inspect HQ router crypto syslog messages and IKE keyring configuration to pinpoint why Phase 1 failed.',
+        overlayText:
+          'Syslog reports "%CRYPTO-4-IKMP_BAD_MESSAGE: Sanity check failed" due to a mistyped pre-shared key after yesterday\'s rotation.',
+        commands: ['show logging | include CRYPTO|IKMP', 'show running-config | section crypto isakmp'],
+        sampleOutput:
+          '%CRYPTO-6-IKMP_MODE_FAILURE: Processing of Main mode failed with peer at 198.51.100.44 (Pre-shared key mismatch)\n!\ncrypto isakmp key CorpVPN#2025!Old address 0.0.0.0 0.0.0.0',
+        guidance:
+          'When pre-shared keys differ, hash authentication fails during Main Mode messages 5/6 (`MM_KEY_EXCH`), preventing Phase 2 IPsec SAs from ever building.',
+        badge: 'tcp',
+        tagTitle: 'PSK MISMATCH',
+        tagDetail: 'Stale IKE Key on HQ-R1',
+        fromNodeId: 'hqr1',
+        toNodeId: 'remote',
+        pathNodeIds: ['hqr1', 'inet', 'remote'],
+      },
+      {
+        no: 4,
+        instruction:
+          'Update the matching pre-shared key on HQ VPN Gateway and clear hung crypto Security Associations.',
+        overlayText:
+          'Updating the IKE keyring to the current rotated secret and clearing stale half-open ISAKMP sessions.',
+        commands: [
+          'configure terminal',
+          ' no crypto isakmp key CorpVPN#2025!Old address 0.0.0.0 0.0.0.0',
+          ' crypto isakmp key CorpVPN#2026!Prod address 0.0.0.0 0.0.0.0',
+          ' end',
+          'clear crypto isakmp',
+        ],
+        sampleOutput:
+          'ISAKMP SA table cleared — renegotiating Phase 1 and Phase 2 with remote peers...',
+        guidance:
+          'Both VPN peers must share the exact same pre-shared secret (or trust the same PKI CA certificate) as well as matching encryption, hash, and DH group.',
+        badge: 'request',
+        tagTitle: 'PSK UPDATED',
+        tagDetail: 'Renegotiating IKE/IPsec',
+        fromNodeId: 'remote',
+        toNodeId: 'hqr1',
+        pathNodeIds: ['remote', 'inet', 'hqr1'],
+      },
+      {
+        no: 5,
+        instruction:
+          'Verify Phase 1 (QM_IDLE) and Phase 2 IPsec encapsulation/decapsulation counters while opening the internal payroll server.',
+        overlayText:
+          'Phase 1 is QM_IDLE ACTIVE and show crypto ipsec sa shows incrementing encrypted ESP packets to 10.20.10.25!',
+        commands: ['show crypto isakmp sa', 'show crypto ipsec sa | include ident|pkts encaps|pkts decaps'],
+        sampleOutput:
+          '203.0.113.1     198.51.100.44   QM_IDLE           1048 ACTIVE\n   local  ident (addr/mask/prot/port): (10.20.0.0/255.255.0.0/0/0)\n   #pkts encaps: 184, #pkts encrypt: 184, #pkts decaps: 181, #pkts decrypt: 181',
+        guidance:
+          'Both #pkts encaps and #pkts decaps incrementing together confirms bidirectional ESP tunnel traffic is flowing cleanly to the internal servers.',
+        badge: 'response',
+        tagTitle: 'TUNNEL ESTABLISHED',
+        tagDetail: 'QM_IDLE · ESP Encaps/Decaps',
+        fromNodeId: 'remote',
+        toNodeId: 'payroll',
+        pathNodeIds: ['remote', 'inet', 'hqr1', 'payroll'],
+      },
+    ],
+    sequenceFlow: {
+      id: 's38-f1',
+      stepNo: 1,
+      prompt: 'Is HQ VPN Gateway Public IP (203.0.113.1) Reachable on UDP 500/4500?',
+      detail: 'Confirm ISP transport before debugging IPsec parameters.',
+      commands: ['ping 203.0.113.1'],
+      branches: {
+        no: {
+          label: 'NO',
+          node: {
+            id: 's38-f2-no',
+            stepNo: 1,
+            prompt: 'Fix Upstream Firewall Blocking UDP 500 / 4500 / ESP',
+            detail: 'Permit ISAKMP and NAT-T on perimeter edge ACL.',
+            commands: ['permit udp any host 203.0.113.1 eq isakmp non500-isakmp'],
+          },
+        },
+        yes: {
+          label: 'YES',
+          node: {
+            id: 's38-f2-yes',
+            stepNo: 2,
+            prompt: 'Does IKE Phase 1 Reach QM_IDLE (ACTIVE)?',
+            detail: 'Check MM_KEY_EXCH or MM_NO_STATE failures.',
+            commands: ['show crypto isakmp sa', 'show logging | include IKMP'],
+            branches: {
+              no: {
+                label: 'NO (MM_KEY_EXCH)',
+                node: {
+                  id: 's38-f3-no',
+                  stepNo: 4,
+                  prompt: 'Align Pre-Shared Key & Phase 1 Policy (AES/SHA/DH)',
+                  detail: 'Match PSK on HQ headend and clear crypto isakmp.',
+                  commands: ['crypto isakmp key <secret> address ...', 'clear crypto isakmp'],
+                },
+              },
+              yes: {
+                label: 'YES (Phase 1 OK)',
+                node: {
+                  id: 's38-f3-yes',
+                  stepNo: 5,
+                  prompt: 'Verify Phase 2 Transform-Set, Crypto ACL & NAT Exemption',
+                  detail: 'Confirm #pkts encaps and #pkts decaps both increment.',
+                  commands: ['show crypto ipsec sa'],
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+
+  // =========================================================================
+  // SCENARIO 39 (4 STEPS — Hidden title: Damaged Cat6 patch cable / faulty wall-jack termination (Layer 1))
+  // =========================================================================
+  {
+    id: 'scenario-39',
+    number: 39,
+    hiddenTitle: 'Damaged Cat6 patch cable / faulty wall-jack termination (Layer 1)',
+    symptom:
+      'One employee\'s desk computer says "No Internet," while the coworker sitting right next to them works completely fine.',
+    diagnosis:
+      'Because the neighboring desk on the same switch and VLAN works normally, DHCP, routing, and WAN connectivity are healthy. Physical Layer 1 inspection and Cisco IOS TDR (Time Domain Reflectometry) on switchport Gi1/0/12 reveal an open/broken copper pair 3 meters from the wall jack caused by a rolling desk chair crushing the user\'s Cat6 patch cord.',
+    fix: 'Replace the damaged Cat6 desk patch cable (or re-punch the loose RJ-45 keystone wall jack), clear interface error counters, and confirm Gi1/0/12 negotiates 1000Mb/s Full-duplex with zero CRC/input errors.',
+    verify: 'show interfaces g1/0/12 status; test cable-diagnostics tdr interface g1/0/12; show interfaces g1/0/12.',
+    nodes: [
+      { id: 'desk12', label: 'Affected Desk PC', ip: 'Wall Jack #12 (No Link)', kind: 'client', x: 105, y: 210 },
+      { id: 'desk11', label: 'Neighbor Desk PC', ip: '192.168.10.41 (Online)', kind: 'client', x: 115, y: 325 },
+      { id: 'sw1', label: 'Floor Switch SW1', ip: 'Gi1/0/12 vs Gi1/0/11', kind: 'switch', x: 395, y: 245 },
+      { id: 'r1', label: 'Core Router / WAN', ip: '192.168.10.1', kind: 'router', x: 660, y: 245 },
+    ],
+    links: [
+      ['desk12', 'sw1'],
+      ['desk11', 'sw1'],
+      ['sw1', 'r1'],
+    ],
+    steps: [
+      {
+        no: 1,
+        instruction:
+          'Compare switchport status between the working neighbor (Gi1/0/11) and the affected desk (Gi1/0/12) on Floor Switch SW1.',
+        overlayText:
+          'Neighbor port Gi1/0/11 is connected at a-1000/a-full in VLAN 10, while affected port Gi1/0/12 is flapping notconnect!',
+        commands: ['show interfaces status | include Gi1/0/11|Gi1/0/12'],
+        sampleOutput:
+          'Port         Name               Status       Vlan       Duplex  Speed Type\nGi1/0/11     Desk-204A          connected    10         a-full  a-1000 10/100/1000BaseTX\nGi1/0/12     Desk-204B          notconnect   10           auto   auto 10/100/1000BaseTX',
+        guidance:
+          'Both ports share identical VLAN 10 configuration and no err-disabled flags—pointing straight to a Layer 1 physical cable, wall jack, or NIC fault.',
+        badge: 'request',
+        tagTitle: 'LAYER 1 NOTCONNECT',
+        tagDetail: 'Gi1/0/12 No Carrier',
+        fromNodeId: 'desk12',
+        toNodeId: 'sw1',
+      },
+      {
+        no: 2,
+        instruction:
+          'Inspect physical error counters and link flap history on Gi1/0/12 with show interfaces g1/0/12.',
+        overlayText:
+          'Before dropping completely, Gi1/0/12 accumulated 14,820 input errors, 9,412 CRCs, and 38 carrier transitions.',
+        commands: ['show interfaces g1/0/12 | include line protocol|input errors|CRC'],
+        sampleOutput:
+          'GigabitEthernet1/0/12 is down, line protocol is down (notconnect)\n  14820 input errors, 9412 CRC, 318 frame, 0 overrun, 0 ignored',
+        guidance:
+          'High CRC errors paired with carrier drops on an auto/auto Gigabit port indicate damaged copper twisted pairs or loose punch-down pins.',
+        badge: 'dns',
+        tagTitle: '9,412 CRC ERRORS',
+        tagDetail: 'Damaged Copper Pair',
+        fromNodeId: 'sw1',
+        toNodeId: 'desk12',
+      },
+      {
+        no: 3,
+        instruction:
+          'Run Cisco IOS Time Domain Reflectometry (TDR) cable diagnostics on Gi1/0/12 to pinpoint where the copper break sits.',
+        overlayText:
+          'TDR measures 42 meters to the desk wall jack and detects Pair B "Open" near the far end (crushed desk patch cord)!',
+        commands: [
+          'test cable-diagnostics tdr interface g1/0/12',
+          'show cable-diagnostics tdr interface g1/0/12',
+        ],
+        sampleOutput:
+          'Interface   Speed   Local Pair  Pair Length    Remote Pair  Pair Status\n---------   -----   ----------  -------------  -----------  -----------\nGi1/0/12    auto    Pair A      45   +/- 2 m   Pair B       Normal\n                    Pair B      42   +/- 2 m   N/A          Open\n                    Pair C      45   +/- 2 m   Pair D       Normal\n                    Pair D      45   +/- 2 m   Pair C       Normal',
+        guidance:
+          '1000BASE-T requires all 4 twisted pairs (A, B, C, D). An Open fault 42m out (just past the 40m horizontal wall run) isolates the break to the user\'s 3m desk patch cable.',
+        badge: 'tcp',
+        tagTitle: 'TDR: PAIR B OPEN',
+        tagDetail: 'Break at 42m (Desk Cord)',
+        fromNodeId: 'sw1',
+        toNodeId: 'desk12',
+      },
+      {
+        no: 4,
+        instruction:
+          'Swap in a certified Cat6 desk patch cable, clear interface counters on Gi1/0/12, and confirm full Gigabit link and DHCP/web access.',
+        overlayText:
+          'Gi1/0/12 comes up immediately at 1000Mb/s Full-duplex with 0 CRC errors — employee PC gets IP 192.168.10.42 and is back online!',
+        commands: [
+          'clear counters g1/0/12',
+          'show interfaces g1/0/12 status',
+          'show interfaces g1/0/12 | include line protocol|CRC',
+        ],
+        sampleOutput:
+          'Gi1/0/12     Desk-204B          connected    10         a-full  a-1000 10/100/1000BaseTX\nGigabitEthernet1/0/12 is up, line protocol is up (connected)\n  0 input errors, 0 CRC, 0 frame',
+        guidance:
+          'Always start single-user outages at Layer 1 (patch cord, wall jack, switchport LED, and TDR) before changing any router or VLAN settings.',
+        badge: 'response',
+        tagTitle: '1000/FULL RESTORED',
+        tagDetail: '0 CRC · Desk PC Online',
+        fromNodeId: 'desk12',
+        toNodeId: 'r1',
+        pathNodeIds: ['desk12', 'sw1', 'r1'],
+      },
+    ],
+    sequenceFlow: {
+      id: 's39-f1',
+      stepNo: 1,
+      prompt: 'Is Affected Switchport Gi1/0/12 Connected (UP/UP) Like Neighbor Gi1/0/11?',
+      detail: 'Compare against working coworker port on the same switch.',
+      commands: ['show interfaces status | include Gi1/0/11|Gi1/0/12'],
+      branches: {
+        no: {
+          label: 'NO (notconnect / CRCs)',
+          node: {
+            id: 's39-f2-no',
+            stepNo: 3,
+            prompt: 'Run IOS TDR Cable Test & Inspect Desk Patch Cord / Wall Jack',
+            detail: 'Locate Open or Shorted copper pair distance in meters.',
+            commands: [
+              'test cable-diagnostics tdr interface g1/0/12',
+              'show cable-diagnostics tdr interface g1/0/12',
+            ],
+            next: {
+              id: 's39-f3-fix',
+              stepNo: 4,
+              prompt: 'Replace Damaged Cat6 Patch Cable & Clear Counters',
+              detail: 'Confirm a-full / a-1000 and 0 CRC errors.',
+              commands: ['clear counters g1/0/12', 'show interfaces g1/0/12 status'],
+            },
+          },
+        },
+        yes: {
+          label: 'YES (Link UP/UP)',
+          node: {
+            id: 's39-f2-yes',
+            stepNo: 2,
+            prompt: 'Check Access VLAN Assignment & Host IP / Static DNS Settings',
+            detail: 'Verify switchport access vlan 10 and ipconfig /all.',
+            commands: ['show interfaces g1/0/12 switchport', 'ipconfig /all'],
+          },
+        },
+      },
+    },
+  },
+
+  // =========================================================================
+  // SCENARIO 40 (5 STEPS — Hidden title: WAN uplink congestion without LLQ QoS priority queuing)
+  // =========================================================================
+  {
+    id: 'scenario-40',
+    number: 40,
+    hiddenTitle: 'WAN uplink congestion without LLQ QoS priority queuing',
+    symptom:
+      'Video meetings freeze and voices sound robotic every afternoon, even though regular web pages eventually load.',
+    diagnosis:
+      'A scheduled 2:00 PM cloud backup saturates the 100 Mbps WAN uplink (txload 255/255) on Edge Router R1. Because Gi0/1 uses default FIFO queuing with no QoS service-policy attached, real-time RTP voice (DSCP EF) and video (DSCP AF41) packets suffer >180 ms queuing jitter and heavy tail drops alongside bulk TCP backup traffic.',
+    fix: 'Configure an MQC QoS policy with Low Latency Queuing (priority percent 30) for DSCP EF/AF41 real-time voice/video and bandwidth policing/scavenger queuing for bulk backup traffic, then apply service-policy output WAN-QOS on the WAN interface.',
+    verify: 'show policy-map interface g0/1; show interfaces g0/1 | include txload|drops.',
+    nodes: [
+      { id: 'conf', label: 'Video Call Room', ip: 'RTP Voice/Video (EF/AF41)', kind: 'client', x: 105, y: 210 },
+      { id: 'nas', label: 'Backup NAS Server', ip: '192.168.10.200 (98 Mbps)', kind: 'server', x: 115, y: 325 },
+      { id: 'r1', label: 'Edge Router R1', ip: 'G0/1 FIFO Drops!', kind: 'router', x: 405, y: 235 },
+      { id: 'cloud', label: 'Zoom/Teams & Cloud', ip: '100 Mbps WAN', kind: 'cloud', x: 665, y: 245 },
+    ],
+    links: [
+      ['conf', 'r1'],
+      ['nas', 'r1'],
+      ['r1', 'cloud'],
+    ],
+    steps: [
+      {
+        no: 1,
+        instruction:
+          'Check WAN interface transmit utilization (txload) and output queue drops during the afternoon slowdown.',
+        overlayText:
+          'Edge Router R1\'s 100 Mbps WAN uplink Gi0/1 is pegged at txload 255/255 (100% saturated) with 52,410 output queue drops!',
+        commands: ['show interfaces g0/1 | include reliability|Output queue|5 minute output'],
+        sampleOutput:
+          '     reliability 255/255, txload 255/255, rxload 42/255\n  Output queue: 40/40 (size/max) — Total output drops: 52410\n  5 minute output rate 99482000 bits/sec, 8420 packets/sec',
+        guidance:
+          'TCP web pages survive packet drops via retransmission, whereas real-time UDP voice/video turns robotic and freezes whenever latency exceeds 150 ms or loss exceeds 1%.',
+        badge: 'request',
+        tagTitle: 'WAN 100% SATURATED',
+        tagDetail: 'txload 255/255 · 52k Drops',
+        fromNodeId: 'nas',
+        toNodeId: 'r1',
+      },
+      {
+        no: 2,
+        instruction:
+          'Inspect NetFlow top talkers on R1 to identify what traffic is saturating the WAN every afternoon.',
+        overlayText:
+          'Backup NAS 192.168.10.200 kicks off an unthrottled 96 Mbps offsite cloud backup at 14:00 daily.',
+        commands: ['show ip cache flow | include 192.168.10.200'],
+        sampleOutput:
+          'SrcIf         SrcIPaddress    DstIf         DstIPaddress    Pr SrcP DstP  Pkts    Bytes/Sec\nGi0/0         192.168.10.200  Gi0/1         198.51.100.50   06 C412 01BB  984K    12,100,000 (~96.8 Mbps)',
+        guidance:
+          'Greedy multi-stream TCP uploads fill the router\'s FIFO buffer completely ("bufferbloat"), starving interactive voice and video packets.',
+        badge: 'dns',
+        tagTitle: 'TOP TALKER FOUND',
+        tagDetail: 'NAS Backup Taking 97 Mbps',
+        fromNodeId: 'nas',
+        toNodeId: 'cloud',
+        pathNodeIds: ['nas', 'r1', 'cloud'],
+      },
+      {
+        no: 3,
+        instruction:
+          'Check queueing strategy and attached QoS service policies on WAN interface Gi0/1.',
+        overlayText:
+          'Gi0/1 runs pure FIFO (First-In, First-Out) queuing with zero QoS policy-map protecting EF/AF41 real-time traffic!',
+        commands: ['show interfaces g0/1 | include Queueing', 'show policy-map interface g0/1'],
+        sampleOutput:
+          '  Queueing strategy: fifo\n! show policy-map interface g0/1: (No service-policy attached)',
+        guidance:
+          'Under FIFO, a tiny 160-byte VoIP RTP packet must wait behind dozens of 1500-byte NAS backup frames or gets tail-dropped when the queue hits 40/40.',
+        badge: 'tcp',
+        tagTitle: 'FIFO · NO QOS',
+        tagDetail: 'Voice Queued Behind Backup',
+        fromNodeId: 'conf',
+        toNodeId: 'r1',
+      },
+      {
+        no: 4,
+        instruction:
+          'Create an LLQ QoS policy-map (priority queue for DSCP EF/AF41, scavenger bandwidth limit for bulk backups) and attach it outbound on Gi0/1.',
+        overlayText:
+          'Applying Low Latency Queuing (LLQ) on Gi0/1 so voice and video packets bypass bulk backup queues immediately.',
+        commands: [
+          'class-map match-any REALTIME-MEDIA',
+          ' match dscp ef af41 cs4',
+          'policy-map WAN-QOS',
+          ' class REALTIME-MEDIA',
+          '  priority percent 30',
+          ' class class-default',
+          '  fair-queue',
+          'interface g0/1',
+          ' service-policy output WAN-QOS',
+        ],
+        sampleOutput:
+          'Service-policy output: WAN-QOS attached to GigabitEthernet0/1 (Queueing strategy: Class-based queueing)',
+        guidance:
+          'LLQ (priority percent 30) gives real-time voice/video a strict hardware priority queue up to 30 Mbps while fair-queue smoothly shares remaining bandwidth.',
+        badge: 'request',
+        tagTitle: 'LLQ QOS APPLIED',
+        tagDetail: 'EF/AF41 Priority 30%',
+        fromNodeId: 'r1',
+        toNodeId: 'cloud',
+      },
+      {
+        no: 5,
+        instruction:
+          'Verify priority-queue packet matches and confirm zero voice/video packet drops during active backup transfers.',
+        overlayText:
+          'REALTIME-MEDIA priority queue shows 0 packet drops and <6 ms jitter even while the NAS backup runs in the background!',
+        commands: ['show policy-map interface g0/1 | include Class-map|Priority|pkts matched|drops'],
+        sampleOutput:
+          '    Class-map: REALTIME-MEDIA (match-any)\n      48210 packets, 14820400 bytes\n      Priority: 30% (30000 kbps), burst bytes 750000, (total drops) 0\n    Class-map: class-default (match-any) — Fair-queue active',
+        guidance:
+          'Voice and video calls stay crystal clear all afternoon while bulk backups safely utilize unused WAN capacity without causing bufferbloat.',
+        badge: 'response',
+        tagTitle: '0 MEDIA DROPS',
+        tagDetail: 'Calls Smooth · Backup Runs',
+        fromNodeId: 'conf',
+        toNodeId: 'cloud',
+        pathNodeIds: ['conf', 'r1', 'cloud'],
+      },
+    ],
+    sequenceFlow: {
+      id: 's40-f1',
+      stepNo: 1,
+      prompt: 'Is the WAN Uplink Saturated (txload 255/255) With Output Drops?',
+      detail: 'Check 5-minute output rate and output queue tail drops.',
+      commands: ['show interfaces g0/1 | include txload|drops'],
+      branches: {
+        no: {
+          label: 'NO',
+          node: {
+            id: 's40-f2-no',
+            stepNo: 1,
+            prompt: 'Check Wi-Fi Interference or ISP Upstream Jitter',
+            detail: 'Run pathping / MTR to isolate ISP hop latency.',
+            commands: ['traceroute 8.8.8.8'],
+          },
+        },
+        yes: {
+          label: 'YES (Saturated)',
+          node: {
+            id: 's40-f2-yes',
+            stepNo: 3,
+            prompt: 'Is an Outbound LLQ QoS Policy Attached to Gi0/1?',
+            detail: 'Identify bulk top-talker and check show policy-map interface.',
+            commands: ['show ip cache flow', 'show policy-map interface g0/1'],
+            branches: {
+              no: {
+                label: 'NO (FIFO Only)',
+                node: {
+                  id: 's40-f3-no',
+                  stepNo: 4,
+                  prompt: 'Attach LLQ QoS Policy (priority percent 30 for EF/AF41)',
+                  detail: 'Prioritize real-time RTP media and reschedule/shape backups.',
+                  commands: [
+                    'priority percent 30',
+                    'service-policy output WAN-QOS',
+                  ],
+                },
+              },
+              yes: {
+                label: 'YES',
+                node: {
+                  id: 's40-f3-yes',
+                  stepNo: 5,
+                  prompt: 'Verify DSCP Trust Boundary on Access Switchports',
+                  detail: 'Ensure switchports are not remarking EF packets to DSCP 0.',
+                  commands: ['mls qos trust dscp'],
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+
+  // =========================================================================
+  // SCENARIO 41 (4 STEPS — Hidden title: Duplicate IPv4 address conflict inside active DHCP pool)
+  // =========================================================================
+  {
+    id: 'scenario-41',
+    number: 41,
+    hiddenTitle: 'Duplicate IPv4 address conflict inside active DHCP pool',
+    symptom:
+      'Two coworkers keep getting randomly kicked off the network every few minutes with a warning pop-up on their screens.',
+    diagnosis:
+      'An admin or user manually configured static IP 192.168.10.55 on Desk PC-B right inside the router\'s active DHCP pool (192.168.10.1–192.168.10.254) without adding an ip dhcp excluded-address range. When the DHCP server leased 192.168.10.55 to Desk PC-A, both hosts fought over the same IP via Gratuitous ARP, poisoning the gateway\'s ARP cache.',
+    fix: 'Configure ip dhcp excluded-address 192.168.10.1 192.168.10.60 on the DHCP server to reserve static space, switch Desk PC-B back to automatic DHCP (or move its static IP into the excluded block), and clear ARP/DHCP conflict tables.',
+    verify: 'show ip dhcp conflict; show ip arp 192.168.10.55; show ip dhcp binding.',
+    nodes: [
+      { id: 'pca', label: 'Coworker PC-A (DHCP)', ip: '192.168.10.55 · 0050.7966.6801', kind: 'client', x: 105, y: 205 },
+      { id: 'pcb', label: 'Coworker PC-B (Static)', ip: '192.168.10.55 · 000c.29ab.4412', kind: 'client', x: 115, y: 325 },
+      { id: 'sw1', label: 'Access Switch SW1', ip: 'Fa0/8 & Fa0/19', kind: 'switch', x: 395, y: 245 },
+      { id: 'r1', label: 'Gateway / DHCP R1', ip: '192.168.10.1', kind: 'router', x: 660, y: 245 },
+    ],
+    links: [
+      ['pca', 'sw1'],
+      ['pcb', 'sw1'],
+      ['sw1', 'r1'],
+    ],
+    steps: [
+      {
+        no: 1,
+        instruction:
+          'Check router syslog warnings, ARP cache entries, and DHCP conflict records to identify the colliding IP and MAC addresses.',
+        overlayText:
+          'Gateway R1 sees 192.168.10.55 flipping in ARP between MAC 0050.7966.6801 and MAC 000c.29ab.4412!',
+        commands: ['show ip dhcp conflict', 'show ip arp 192.168.10.55', 'show logging | include DUPADDR|DHCPD'],
+        sampleOutput:
+          'IP address        Detection method   Detection time\n192.168.10.55     Gratuitous ARP     Dec 22 2026 11:14 AM\n\nInternet  192.168.10.55   0   000c.29ab.4412  ARPA   GigabitEthernet0/0 (was 0050.7966.6801)',
+        guidance:
+          'Whenever either computer sends an ARP frame, switches and routers overwrite the ARP entry for 192.168.10.55, cutting off the other coworker mid-session.',
+        badge: 'request',
+        tagTitle: 'DUPLICATE IP .55',
+        tagDetail: '2 MACs Claiming .55',
+        fromNodeId: 'pcb',
+        toNodeId: 'r1',
+        pathNodeIds: ['pcb', 'sw1', 'r1'],
+      },
+      {
+        no: 2,
+        instruction:
+          'Trace both colliding MAC addresses to their exact switchports on Access Switch SW1.',
+        overlayText:
+          'SW1 MAC table maps 0050.7966.6801 to Fa0/8 (DHCP lease) and 000c.29ab.4412 to Fa0/19 (hardcoded static IP).',
+        commands: [
+          'show mac address-table address 0050.7966.6801',
+          'show mac address-table address 000c.29ab.4412',
+        ],
+        sampleOutput:
+          'Vlan    Mac Address       Type        Ports\n----    -----------       --------    -----\n  10    0050.7966.6801    DYNAMIC     Fa0/8   (Coworker PC-A)\n  10    000c.29ab.4412    DYNAMIC     Fa0/19  (Coworker PC-B)',
+        guidance:
+          'Matching the router\'s ARP MACs against the switch\'s MAC address table immediately locates the exact two wall jacks involved.',
+        badge: 'dns',
+        tagTitle: 'PORTS LOCATED',
+        tagDetail: 'Fa0/8 vs Fa0/19 Static',
+        fromNodeId: 'sw1',
+        toNodeId: 'pcb',
+      },
+      {
+        no: 3,
+        instruction:
+          'Inspect the router\'s DHCP pool configuration and excluded-address statements.',
+        overlayText:
+          'Only 192.168.10.1 was excluded! Static IPs (.2 to .60) were never excluded from the OFFICE_LAN DHCP pool.',
+        commands: ['show running-config | include excluded-address', 'show running-config | section ip dhcp pool'],
+        sampleOutput:
+          'ip dhcp excluded-address 192.168.10.1\n!\nip dhcp pool OFFICE_LAN\n network 192.168.10.0 255.255.255.0\n default-router 192.168.10.1',
+        guidance:
+          'Any static IP configured inside a DHCP network subnet without a matching ip dhcp excluded-address statement is a ticking duplicate-IP time bomb.',
+        badge: 'tcp',
+        tagTitle: 'MISSING EXCLUSION',
+        tagDetail: '.2–.60 Not Excluded',
+        fromNodeId: 'r1',
+        toNodeId: 'sw1',
+      },
+      {
+        no: 4,
+        instruction:
+          'Configure ip dhcp excluded-address 192.168.10.1 192.168.10.60 on R1, set PC-B to automatic DHCP, and clear conflict/ARP caches.',
+        overlayText:
+          'PC-A receives clean lease 192.168.10.61 and PC-B receives 192.168.10.62 — zero ARP conflicts and both coworkers stay online!',
+        commands: [
+          'configure terminal',
+          ' ip dhcp excluded-address 192.168.10.1 192.168.10.60',
+          ' end',
+          'clear ip dhcp conflict *',
+          'clear arp-cache',
+          '! On PC-B: netsh interface ip set address "Ethernet" dhcp',
+        ],
+        sampleOutput:
+          'show ip dhcp binding:\n192.168.10.61    0100.5079.6668.01    Automatic   Active\n192.168.10.62    0100.0c29.ab44.12    Automatic   Active\nshow ip dhcp conflict: (empty)',
+        guidance:
+          'Reserving .1–.60 exclusively for infrastructure while letting employee workstations use automatic DHCP eliminates duplicate IP collisions permanently.',
+        badge: 'response',
+        tagTitle: 'CONFLICT RESOLVED',
+        tagDetail: 'Unique Leases .61 & .62',
+        fromNodeId: 'pca',
+        toNodeId: 'r1',
+        pathNodeIds: ['pca', 'sw1', 'r1'],
+      },
+    ],
+    sequenceFlow: {
+      id: 's41-f1',
+      stepNo: 1,
+      prompt: 'Are Two Different MAC Addresses Claiming the Same IP in ARP / DHCP Conflict?',
+      detail: 'Check show ip dhcp conflict and show ip arp <ip>.',
+      commands: ['show ip dhcp conflict', 'show ip arp 192.168.10.55'],
+      branches: {
+        no: {
+          label: 'NO',
+          node: {
+            id: 's41-f2-no',
+            stepNo: 1,
+            prompt: 'Check Wi-Fi Roaming Drop or Faulty Switchport Cable',
+            detail: 'Inspect interface link flaps and err-disable logs.',
+            commands: ['show interfaces status'],
+          },
+        },
+        yes: {
+          label: 'YES (2 MACs)',
+          node: {
+            id: 's41-f2-yes',
+            stepNo: 2,
+            prompt: 'Trace Rogue Static-IP Host Port & Check DHCP Excluded Range',
+            detail: 'Locate switchport via show mac address-table and check exclusions.',
+            commands: [
+              'show mac address-table address 000c.29ab.4412',
+              'show running-config | include excluded-address',
+            ],
+            next: {
+              id: 's41-f3-fix',
+              stepNo: 4,
+              prompt: 'Exclude Static Range (.1–.60), Switch PC to DHCP & Clear Cache',
+              detail: 'Prevent DHCP pool from handing out static addresses.',
+              commands: [
+                'ip dhcp excluded-address 192.168.10.1 192.168.10.60',
+                'clear ip dhcp conflict *',
+              ],
+            },
+          },
+        },
+      },
+    },
+  },
+
+  // =========================================================================
+  // SCENARIO 42 (4 STEPS — Hidden title: Expired X.509 TLS certificate on internal HTTPS portal)
+  // =========================================================================
+  {
+    id: 'scenario-42',
+    number: 42,
+    hiddenTitle: 'Expired X.509 TLS certificate on internal HTTPS portal',
+    symptom:
+      'Staff get a scary red "Your connection is not private" warning whenever they try to log in to the company\'s internal web portal.',
+    diagnosis:
+      'DNS resolves portal.corp.local cleanly to 10.20.10.40 and device clocks are accurately synchronized via NTP, ruling out DNS hijacking or client clock drift. However, the internal web portal\'s X.509 TLS server certificate expired (`notAfter` date passed without automated PKI renewal), causing browsers to abort the TLS handshake with `NET::ERR_CERT_DATE_INVALID`.',
+    fix: 'Renew and install a fresh enterprise CA-signed X.509 TLS certificate (matching SAN `portal.corp.local`) on the internal HTTPS server/load-balancer, reload the TLS listener, and enable automated certificate expiry monitoring.',
+    verify: 'show clock detail; openssl s_client -connect portal.corp.local:443; curl -I https://portal.corp.local.',
+    nodes: [
+      { id: 'staff', label: 'Employee Browser', ip: '192.168.10.25', kind: 'client', x: 105, y: 270 },
+      { id: 'r1', label: 'Core Router / NTP', ip: 'Clock Synced UTC', kind: 'router', x: 315, y: 220 },
+      { id: 'ca', label: 'Internal PKI / DNS', ip: '10.0.50.53', kind: 'dns', x: 495, y: 155 },
+      { id: 'portal', label: 'Internal Web Portal', ip: '10.20.10.40 :443', kind: 'server', x: 665, y: 265 },
+    ],
+    links: [
+      ['staff', 'r1'],
+      ['r1', 'ca'],
+      ['r1', 'portal'],
+    ],
+    steps: [
+      {
+        no: 1,
+        instruction:
+          'Verify that portal.corp.local resolves to the legitimate internal IP (10.20.10.40) and not an unexpected/spoofed host.',
+        overlayText:
+          'Internal DNS resolves portal.corp.local cleanly to 10.20.10.40 — ruling out DNS spoofing or a captive-portal intercept.',
+        commands: ['nslookup portal.corp.local'],
+        sampleOutput:
+          'Server:  dc01.corp.local\nAddress:  10.0.50.53\n\nName:    portal.corp.local\nAddress:  10.20.10.40',
+        guidance:
+          'Always verify DNS resolution first when investigating TLS warnings, since captive portals or wrong A-records present a mismatched certificate.',
+        badge: 'dns',
+        tagTitle: 'DNS VERIFIED',
+        tagDetail: 'portal -> 10.20.10.40',
+        fromNodeId: 'staff',
+        toNodeId: 'ca',
+        pathNodeIds: ['staff', 'r1', 'ca'],
+      },
+      {
+        no: 2,
+        instruction:
+          'Check NTP clock accuracy on workstations, core network gear, and the server to rule out clock drift breaking certificate validation.',
+        overlayText:
+          'Client, router, and server clocks are all synchronized within 2 ms of authoritative UTC time via NTP.',
+        commands: ['show clock detail', 'show ntp status | include Clock is'],
+        sampleOutput:
+          '16:40:12.418 UTC Tue Dec 22 2026\nTime source is NTP\nClock is synchronized, stratum 2, reference is 10.0.50.10',
+        guidance:
+          'If a client or server CMOS battery dies and resets the clock to 1970 or 2099, even valid TLS certificates fail date checks. Accurate NTP rules out clock drift.',
+        badge: 'tcp',
+        tagTitle: 'CLOCKS SYNCED',
+        tagDetail: 'NTP Stratum 2 Accurate',
+        fromNodeId: 'r1',
+        toNodeId: 'portal',
+      },
+      {
+        no: 3,
+        instruction:
+          'Inspect the X.509 TLS certificate dates and Subject Alternative Name (SAN) presented by 10.20.10.40:443.',
+        overlayText:
+          'TLS handshake inspection reveals the server certificate expired 7 days ago (notAfter: Dec 15 23:59:59 2026 GMT)!',
+        commands: [
+          'curl -vkI https://portal.corp.local 2>&1 | findstr "subject expire SSL"',
+        ],
+        sampleOutput:
+          '*  subject: CN=portal.corp.local\n*  start date: Dec 15 00:00:00 2025 GMT\n*  expire date: Dec 15 23:59:59 2026 GMT\n*  SSL certificate problem: certificate has expired (ERR_CERT_DATE_INVALID)',
+        guidance:
+          'Modern browsers strictly enforce X.509 validity lifetimes (<= 398 days) and block expired certificates with a full-screen privacy warning.',
+        badge: 'request',
+        tagTitle: 'CERT EXPIRED',
+        tagDetail: 'notAfter Passed 7d Ago',
+        fromNodeId: 'portal',
+        toNodeId: 'staff',
+        pathNodeIds: ['portal', 'r1', 'staff'],
+      },
+      {
+        no: 4,
+        instruction:
+          'Issue and bind a renewed enterprise CA certificate for portal.corp.local on the web server and verify a clean HTTPS 200 handshake.',
+        overlayText:
+          'Renewed TLS certificate installed (valid through Dec 2027) — browser padlock turns secure with zero warnings!',
+        commands: [
+          '! Issue & install renewed Corp-Enterprise-CA cert on 10.20.10.40:',
+          'certbot renew / certreq -accept portal-2027.cer',
+          'curl -I https://portal.corp.local',
+        ],
+        sampleOutput:
+          '*  SSL certificate verify ok. (Issuer: CN=Corp-Enterprise-Root-CA, Expire: Dec 22 2027 GMT)\nHTTP/1.1 200 OK\nStrict-Transport-Security: max-age=31536000',
+        guidance:
+          'Pairing automated ACME/auto-enrollment renewal with 30-day SNMP/NMS certificate expiry alerts prevents unexpected portal lockouts.',
+        badge: 'response',
+        tagTitle: 'TLS CERT RENEWED',
+        tagDetail: 'HTTPS 200 · Verify OK',
+        fromNodeId: 'staff',
+        toNodeId: 'portal',
+        pathNodeIds: ['staff', 'r1', 'portal'],
+      },
+    ],
+    sequenceFlow: {
+      id: 's42-f1',
+      stepNo: 1,
+      prompt: 'Do DNS Resolution & System Clocks Match Expected Values?',
+      detail: 'Rule out DNS hijacking and local clock drift first.',
+      commands: ['nslookup portal.corp.local', 'show clock detail'],
+      branches: {
+        no: {
+          label: 'NO (Clock / DNS Off)',
+          node: {
+            id: 's42-f2-no',
+            stepNo: 2,
+            prompt: 'Sync Device Clock With NTP or Fix Spoofed DNS Record',
+            detail: 'Correct date/time so X.509 validity window evaluates accurately.',
+            commands: ['ntp server 10.0.50.10', 'w32tm /resync'],
+          },
+        },
+        yes: {
+          label: 'YES (DNS & Clock OK)',
+          node: {
+            id: 's42-f2-yes',
+            stepNo: 3,
+            prompt: 'Is Server TLS Certificate Expired, Untrusted, or Missing SAN?',
+            detail: 'Inspect X.509 notAfter date, SAN hostname, and CA chain.',
+            commands: ['curl -vkI https://portal.corp.local'],
+            next: {
+              id: 's42-f3-fix',
+              stepNo: 4,
+              prompt: 'Install Renewed Enterprise CA Certificate & Reload HTTPS',
+              detail: 'Verify SSL certificate verify ok and HTTP/1.1 200 OK.',
+              commands: ['curl -I https://portal.corp.local'],
+            },
+          },
+        },
+      },
+    },
+  },
+
+  // =========================================================================
+  // SCENARIO 43 (5 STEPS — Hidden title: Missing Guest VLAN inter-VLAN ACL & P2P client isolation)
+  // =========================================================================
+  {
+    id: 'scenario-43',
+    number: 43,
+    hiddenTitle: 'Missing Guest VLAN inter-VLAN ACL & P2P client isolation',
+    symptom:
+      'A visitor on the free guest Wi-Fi says they can see the office printer and shared staff computers on their laptop.',
+    diagnosis:
+      'Although Guest Wi-Fi users are placed in Guest VLAN 99 (192.168.99.0/24), the Layer 3 switch routes freely between all connected SVIs by default (`ip routing`), and `interface Vlan99` has no inbound Extended ACL blocking RFC 1918 corporate subnets (192.168.10.0/24). In addition, WLC Peer-to-Peer (P2P) client isolation is disabled on the Guest SSID.',
+    fix: 'Apply an inbound Extended ACL on `interface Vlan99` permitting only DHCP/DNS infrastructure and blocking all RFC 1918 corporate subnets before `permit ip any any` (internet-only), and enable P2P client blocking on the Guest WLAN.',
+    verify: 'show ip interface vlan 99; show access-lists GUEST_ISOLATION; ping 192.168.10.50 source 192.168.99.20 (must fail) & ping 8.8.8.8 (must pass).',
+    nodes: [
+      { id: 'guest', label: 'Guest Wi-Fi Laptop', ip: 'VLAN 99 · 192.168.99.20', kind: 'client', x: 105, y: 270 },
+      { id: 'l3sw', label: 'Core L3 Switch / WLC', ip: 'SVI 99 & SVI 10 Open!', kind: 'switch', x: 355, y: 225 },
+      { id: 'corp', label: 'Office Printer & PCs', ip: 'VLAN 10 · 192.168.10.50', kind: 'server', x: 595, y: 315 },
+      { id: 'inet', label: 'Public Internet', ip: '8.8.8.8 / Web', kind: 'cloud', x: 655, y: 155 },
+    ],
+    links: [
+      ['guest', 'l3sw'],
+      ['l3sw', 'corp'],
+      ['l3sw', 'inet'],
+    ],
+    steps: [
+      {
+        no: 1,
+        instruction:
+          'Verify which VLAN and subnet the Guest Wi-Fi SSID maps to, and reproduce the reachability from VLAN 99 to the corporate printer (192.168.10.50).',
+        overlayText:
+          'Guest Wi-Fi sits in VLAN 99 (192.168.99.0/24), yet pings and SMB/IPP scans reach Corporate VLAN 10 (192.168.10.50) unimpeded!',
+        commands: ['ping 192.168.10.50 source vlan 99'],
+        sampleOutput:
+          'Type escape sequence to abort.\nSending 5, 100-byte ICMP Echos to 192.168.10.50, timeout is 2 seconds:\nPacket sent with a source address of 192.168.99.1\n!!!!!\nSuccess rate is 100 percent (5/5)  ! <-- Guest reaches Corp LAN!',
+        guidance:
+          'Putting guests in a separate VLAN isolates Layer 2 broadcasts, but as soon as a Layer 3 router or SVI exists for both VLANs, Layer 3 routes between them unless an ACL blocks it!',
+        badge: 'request',
+        tagTitle: 'BREACH CONFIRMED',
+        tagDetail: 'VLAN 99 -> VLAN 10 Open',
+        fromNodeId: 'guest',
+        toNodeId: 'corp',
+        pathNodeIds: ['guest', 'l3sw', 'corp'],
+      },
+      {
+        no: 2,
+        instruction:
+          'Inspect interface Vlan99 on the Core Layer 3 Switch to check whether an inbound security ACL is applied.',
+        overlayText:
+          'SVI Vlan99 has "Inbound access list is not set" — routing every guest packet straight into internal corporate VLANs!',
+        commands: ['show ip interface vlan 99 | include Internet address|access list'],
+        sampleOutput:
+          '  Internet address is 192.168.99.1/24\n  Outgoing access list is not set\n  Inbound  access list is not set',
+        guidance:
+          'Without an inbound ACL on SVI Vlan99, `ip routing` treats Guest VLAN 99 identically to any trusted internal employee department.',
+        badge: 'dns',
+        tagTitle: 'NO INBOUND ACL',
+        tagDetail: 'SVI Vlan99 Unfiltered',
+        fromNodeId: 'l3sw',
+        toNodeId: 'guest',
+      },
+      {
+        no: 3,
+        instruction:
+          'Check the Guest WLAN profile on the WLC to verify whether Peer-to-Peer (P2P) client isolation is enabled between guests.',
+        overlayText:
+          'WLC shows P2P Blocking Action is Disabled on Guest WLAN 2, allowing visitors to scan other visitors\' laptops too.',
+        commands: ['show wlan 2 | include Profile|P2P'],
+        sampleOutput:
+          'Profile Name..................................... Guest-WiFi\nPeer-to-Peer Blocking Action..................... Disabled',
+        guidance:
+          'Guest Wi-Fi best practice requires both L3 inter-VLAN ACL blocking (guest-to-corporate) and WLC P2P blocking (guest-to-guest).',
+        badge: 'tcp',
+        tagTitle: 'P2P BLOCKING OFF',
+        tagDetail: 'Guests See Other Guests',
+        fromNodeId: 'l3sw',
+        toNodeId: 'guest',
+      },
+      {
+        no: 4,
+        instruction:
+          'Configure Extended ACL GUEST_ISOLATION (permit DNS/DHCP, deny all RFC 1918 internal networks, permit internet), bind it inbound on Vlan99, and enable WLC P2P drop.',
+        overlayText:
+          'Applying GUEST_ISOLATION inbound on Vlan99 and enabling Peer-to-Peer Drop on Guest WLAN 2.',
+        commands: [
+          'ip access-list extended GUEST_ISOLATION',
+          ' 10 permit udp any any eq bootps',
+          ' 20 permit udp any host 8.8.8.8 eq domain',
+          ' 30 deny   ip any 192.168.0.0 0.0.255.255',
+          ' 40 deny   ip any 10.0.0.0 0.255.255.255',
+          ' 50 deny   ip any 172.16.0.0 0.15.255.255',
+          ' 60 permit ip any any',
+          'interface Vlan99',
+          ' ip access-group GUEST_ISOLATION in',
+          '! On WLC: config wlan peer-blocking drop 2',
+        ],
+        sampleOutput:
+          'Inbound access list is GUEST_ISOLATION\nWLC Guest-WiFi: Peer-to-Peer Blocking Action = Drop',
+        guidance:
+          'Blocking all three RFC 1918 private blocks (10/8, 172.16/12, 192.168/16) guarantees guests stay isolated even when new internal corporate VLANs are added in the future.',
+        badge: 'request',
+        tagTitle: 'GUEST ACL BOUND',
+        tagDetail: 'RFC 1918 Denied Inbound',
+        fromNodeId: 'guest',
+        toNodeId: 'l3sw',
+      },
+      {
+        no: 5,
+        instruction:
+          'Verify that Guest VLAN 99 traffic to the office printer (192.168.10.50) is blocked while external internet access (8.8.8.8) works.',
+        overlayText:
+          'Corporate printer and staff PCs are completely invisible to guests (100% blocked), while guest web browsing works seamlessly!',
+        commands: [
+          'ping 192.168.10.50 source 192.168.99.20',
+          'ping 8.8.8.8 source 192.168.99.20',
+          'show access-lists GUEST_ISOLATION',
+        ],
+        sampleOutput:
+          'Ping 192.168.10.50: U.U.U (Success rate is 0 percent — Administratively prohibited)\nPing 8.8.8.8:       !!!!! (Success rate is 100 percent)\n30 deny ip any 192.168.0.0 0.0.255.255 (15 matches)\n60 permit ip any any (240 matches)',
+        guidance:
+          'Hit counters on sequence 30 (deny corporate) and sequence 60 (permit internet) prove strict guest segmentation is enforced.',
+        badge: 'response',
+        tagTitle: 'CORP LAN ISOLATED',
+        tagDetail: 'Corp Blocked · Web OK',
+        fromNodeId: 'guest',
+        toNodeId: 'inet',
+        pathNodeIds: ['guest', 'l3sw', 'inet'],
+      },
+    ],
+    sequenceFlow: {
+      id: 's43-f1',
+      stepNo: 1,
+      prompt: 'Is Guest SSID Mapped to Dedicated Guest VLAN 99 (Not Corp VLAN 10)?',
+      detail: 'Confirm Layer 2 VLAN separation before checking Layer 3.',
+      commands: ['show wlan 2', 'show vlan brief'],
+      branches: {
+        no: {
+          label: 'NO (Same VLAN)',
+          node: {
+            id: 's43-f2-no',
+            stepNo: 1,
+            prompt: 'Map Guest WLAN Interface to Dedicated Guest VLAN 99',
+            detail: 'Never bridge guest Wi-Fi directly onto corporate VLAN 10.',
+            commands: ['config wlan interface 2 guest-vlan99'],
+          },
+        },
+        yes: {
+          label: 'YES (VLAN 99)',
+          node: {
+            id: 's43-f2-yes',
+            stepNo: 2,
+            prompt: 'Does SVI Vlan99 Have an Inbound ACL Blocking RFC 1918 Subnets?',
+            detail: 'Layer 3 switches route between all SVIs unless filtered!',
+            commands: ['show ip interface vlan 99'],
+            branches: {
+              no: {
+                label: 'NO (No ACL)',
+                node: {
+                  id: 's43-f3-no',
+                  stepNo: 4,
+                  prompt: 'Apply GUEST_ISOLATION Inbound on Vlan99 & Enable WLC P2P Drop',
+                  detail: 'Deny 10/8, 172.16/12, 192.168/16; permit internet.',
+                  commands: [
+                    'ip access-group GUEST_ISOLATION in',
+                    'config wlan peer-blocking drop 2',
+                  ],
+                },
+              },
+              yes: {
+                label: 'YES',
+                node: {
+                  id: 's43-f3-yes',
+                  stepNo: 5,
+                  prompt: 'Check ACL Sequence Order (Broad Permit Above Deny)',
+                  detail: 'Ensure deny RFC 1918 lines sit above permit ip any any.',
+                  commands: ['show access-lists GUEST_ISOLATION'],
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+
+  // =========================================================================
+  // SCENARIO 44 (4 STEPS — Hidden title: Switch PoE power budget exhaustion (ILPOWER Power Denied))
+  // =========================================================================
+  {
+    id: 'scenario-44',
+    number: 44,
+    hiddenTitle: 'Switch PoE power budget exhaustion (ILPOWER Power Denied)',
+    symptom:
+      "After the company installed three new security cameras and desk phones in the hallway, the newest devices won't turn on at all.",
+    diagnosis:
+      'Hallway Switch SW2 has a 370W total PoE power budget with 358W already consumed by existing access points, phones, and cameras. When three new 30W IEEE 802.3at (PoE+ Class 4) PTZ cameras were plugged into Gi1/0/22–24, only 12W remained—forcing SW2 to deny inline power (`err-disable / power-deny`) on the newest ports.',
+    fix: 'Rebalance high-wattage Class 4 PoE+ cameras onto the adjacent underutilized PoE+ switch (or install a secondary redundant PoE PSU), set `power inline port priority high` on critical voice/security ports, and recover any power-denied ports.',
+    verify: 'show power inline; show power inline g1/0/22 detail; show logging | include ILPOWER.',
+    nodes: [
+      { id: 'oldpoe', label: '22 Existing APs/Phones', ip: 'Using 358.0W PoE', kind: 'client', x: 110, y: 205 },
+      { id: 'newcam', label: 'New Hallway Cameras', ip: 'Gi1/0/22-24 (30W ea)', kind: 'client', x: 115, y: 325 },
+      { id: 'sw2', label: 'Hallway PoE SW2', ip: '370W Budget Exhausted!', kind: 'switch', x: 405, y: 245 },
+      { id: 'nvr', label: 'Security NVR & CUCM', ip: '10.30.0.15', kind: 'server', x: 665, y: 245 },
+    ],
+    links: [
+      ['oldpoe', 'sw2'],
+      ['newcam', 'sw2'],
+      ['sw2', 'nvr'],
+    ],
+    steps: [
+      {
+        no: 1,
+        instruction:
+          'Check switch syslog messages on Hallway Switch SW2 to see why the newly plugged-in hallway cameras and phones stay dark.',
+        overlayText:
+          'SW2 logs "%ILPOWER-5-ILPOWER_POWER_DENY: Interface Gi1/0/23: inline power denied (Insufficient power available)"!',
+        commands: ['show logging | include ILPOWER'],
+        sampleOutput:
+          '%ILPOWER-7-DETECT: Interface Gi1/0/23: Power Device detected: IEEE PD (Class 4 - 30.0W)\n%ILPOWER-5-ILPOWER_POWER_DENY: Interface Gi1/0/23: inline power denied\n%PM-4-ERR_DISABLE: inline-power error detected on Gi1/0/23, putting Gi1/0/23 in err-disable state',
+        guidance:
+          'Unlike Scenario 23 (where PoE was administratively turned off on one port), `ILPOWER_POWER_DENY` means the switch tried to power the device but ran out of total chassis wattage.',
+        badge: 'request',
+        tagTitle: 'POE POWER DENIED',
+        tagDetail: 'Insufficient Chassis Watts',
+        fromNodeId: 'newcam',
+        toNodeId: 'sw2',
+      },
+      {
+        no: 2,
+        instruction:
+          'Run show power inline on SW2 to inspect total Available, Used, and Remaining PoE wattage across the switch.',
+        overlayText:
+          'Out of 370.0W total PoE capacity, 358.4W is already allocated — leaving only 11.6W for devices requesting 30.0W each!',
+        commands: ['show power inline | include Module|Available|1     |Gi1/0/22|Gi1/0/23|Gi1/0/24'],
+        sampleOutput:
+          'Module   Available     Used     Remaining\n          (Watts)     (Watts)    (Watts)\n------   ---------   --------   ---------\n1           370.0      358.4       11.6\n\nInterface Admin  Oper       Power   Device              Class Max\nGi1/0/22  auto   power-deny 0.0     n/a                 4     30.0\nGi1/0/23  auto   power-deny 0.0     n/a                 4     30.0\nGi1/0/24  auto   power-deny 0.0     n/a                 3     15.4',
+        guidance:
+          'IEEE 802.3at Class 4 devices reserve up to 30.0W from the switch budget during negotiation; with 11.6W left, even a 15.4W Class 3 desk phone on Gi1/0/24 is denied.',
+        badge: 'dns',
+        tagTitle: '358.4 / 370W USED',
+        tagDetail: 'Only 11.6W Remaining',
+        fromNodeId: 'sw2',
+        toNodeId: 'oldpoe',
+      },
+      {
+        no: 3,
+        instruction:
+          'Audit PoE allocation across closet switches to locate available PoE+ headroom (or secondary PSU capacity).',
+        overlayText:
+          'Adjacent Closet Switch SW3 (740W PoE+ budget) is using only 140W (600W free), and 4 unused static-allocation ports on SW2 were hoarding 120W!',
+        commands: ['show power inline consumption', 'show power inline police'],
+        sampleOutput:
+          '! SW2 Ports Gi1/0/15-18 had manual "power inline static max 30000" reserving 120W with non-PoE PCs attached!\n! Closet Switch SW3: Available 740.0W | Used 140.0W | Remaining 600.0W',
+        guidance:
+          '`power inline static` reserves the full 30W from the switch budget even if no PoE device is drawing power, whereas `power inline auto` dynamically allocates based on actual IEEE class/CDP negotiation.',
+        badge: 'tcp',
+        tagTitle: '120W HOARDED STATIC',
+        tagDetail: 'Gi1/0/15-18 Static 30W',
+        fromNodeId: 'sw2',
+        toNodeId: 'newcam',
+      },
+      {
+        no: 4,
+        instruction:
+          'Return Gi1/0/15–18 to dynamic `power inline auto`, set `power inline port priority high` on security cameras, and bounce Gi1/0/22–24.',
+        overlayText:
+          'Reclaiming 120W of unused static reservation frees 131.6W — all three new cameras and phones power on and register with NVR/CUCM!',
+        commands: [
+          'interface range g1/0/15 - 18',
+          ' power inline auto',
+          'interface range g1/0/22 - 24',
+          ' power inline port priority high',
+          ' shutdown',
+          ' no shutdown',
+          'show power inline | include 1     |Gi1/0/22|Gi1/0/23|Gi1/0/24',
+        ],
+        sampleOutput:
+          '1           370.0      313.8       56.2\nGi1/0/22  auto   on         22.4    IP-Camera-PTZ       4     30.0\nGi1/0/23  auto   on         22.4    IP-Camera-PTZ       4     30.0\nGi1/0/24  auto   on         10.4    Cisco-IP-Phone-8841 3     15.4',
+        guidance:
+          'All hallway cameras and phones now draw clean PoE+ power with 56.2W safety headroom remaining on SW2.',
+        badge: 'response',
+        tagTitle: 'ALL POE DEVICES ON',
+        tagDetail: '56.2W Remaining Headroom',
+        fromNodeId: 'newcam',
+        toNodeId: 'nvr',
+        pathNodeIds: ['newcam', 'sw2', 'nvr'],
+      },
+    ],
+    sequenceFlow: {
+      id: 's44-f1',
+      stepNo: 1,
+      prompt: 'Does show power inline Report power-deny & Exhausted Remaining Watts?',
+      detail: 'Check chassis PoE wattage budget (Available vs Used).',
+      commands: ['show logging | include ILPOWER', 'show power inline'],
+      branches: {
+        no: {
+          label: 'NO (Budget Free)',
+          node: {
+            id: 's44-f2-no',
+            stepNo: 1,
+            prompt: 'Check Per-Port power inline never or Broken Patch Cable',
+            detail: 'Verify Admin state is auto and test cable pairs via TDR.',
+            commands: ['show power inline g1/0/23 detail'],
+          },
+        },
+        yes: {
+          label: 'YES (11.6W Left)',
+          node: {
+            id: 's44-f2-yes',
+            stepNo: 3,
+            prompt: 'Reclaim Hoarded Static PoE Ports or Patch Into Secondary PoE+ Switch?',
+            detail: 'Check power inline static waste or expand PSU capacity.',
+            commands: ['show running-config | include power inline'],
+            next: {
+              id: 's44-f3-fix',
+              stepNo: 4,
+              prompt: 'Free PoE Budget, Prioritize Security/Voice & Bounce Ports',
+              detail: 'Confirm Oper: on and safe Remaining wattage.',
+              commands: [
+                'power inline auto',
+                'shutdown / no shutdown',
+              ],
+            },
+          },
+        },
+      },
+    },
+  },
+
+  // =========================================================================
+  // SCENARIO 45 (5 STEPS — Hidden title: Layer 2 bridging loop / broadcast storm (STP disabled on unmanaged switch))
+  // =========================================================================
+  {
+    id: 'scenario-45',
+    number: 45,
+    hiddenTitle: 'Layer 2 bridging loop / broadcast storm (STP disabled on unmanaged switch)',
+    symptom:
+      'Suddenly the entire office network becomes completely unusable and switch lights are blinking rapidly at the same time.',
+    diagnosis:
+      'Someone in Team Room B plugged both ends of a loose Ethernet patch cord into two ports of an unmanaged 8-port desk switch uplinked to `Gi1/0/18`. Because `Gi1/0/18` was misconfigured with `spanning-tree bpdufilter enable` instead of `bpduguard enable`, Spanning Tree BPDUs were stripped, allowing Ethernet broadcasts (ARP/DHCP) to loop infinitely at wire speed, pegging switch CPU at 99% and thrashing MAC address tables across the entire VLAN.',
+    fix: 'Immediately `shutdown` the looping edge port (`Gi1/0/18`), remove the looped cable/unmanaged hub, replace `bpdufilter` with `spanning-tree portfast`, `spanning-tree bpduguard enable`, and `storm-control broadcast level 10.00`, then re-enable the port.',
+    verify: 'show processes cpu sorted; show interfaces counters storm-control; show spanning-tree interface g1/0/18 detail.',
+    nodes: [
+      { id: 'hub', label: 'Looped Desk Hub', ip: 'Both Ends Plugged In!', kind: 'switch', x: 105, y: 270 },
+      { id: 'sw1', label: 'Floor Switch SW1', ip: 'Gi1/0/18 · CPU 99%', kind: 'switch', x: 355, y: 225 },
+      { id: 'core', label: 'Core Switch CSW1', ip: 'MAC Table Thrashing', kind: 'router', x: 585, y: 215 },
+      { id: 'staff', label: 'All Office PCs', ip: 'VLAN 10 Frozen', kind: 'client', x: 595, y: 330 },
+    ],
+    links: [
+      ['hub', 'sw1'],
+      ['sw1', 'core'],
+      ['core', 'staff'],
+    ],
+    steps: [
+      {
+        no: 1,
+        instruction:
+          'Connect via local console cable (since SSH is unresponsive) and check switch CPU utilization and MAC flapping logs.',
+        overlayText:
+          'Floor Switch SW1 CPU is pinned at 99% and syslog floods with MACFLAP_NOTIF warnings swinging onto port Gi1/0/18!',
+        commands: ['show processes cpu | include CPU utilization', 'show logging | include MACFLAP'],
+        sampleOutput:
+          'CPU utilization for five seconds: 99%/84%; one minute: 98%; five minutes: 95%\n%SW_MATM-4-MACFLAP_NOTIF: Host 0050.7966.6801 in vlan 10 is flapping between port Gi1/0/1 and port Gi1/0/18',
+        guidance:
+          'Ethernet headers have no TTL (Time-To-Live) field! A single Layer 2 bridging loop multiplies broadcast frames endlessly at line rate while reflecting source MACs back onto the looped port.',
+        badge: 'request',
+        tagTitle: '99% CPU · MAC FLAP',
+        tagDetail: 'Broadcast Storm on Gi1/0/18',
+        fromNodeId: 'hub',
+        toNodeId: 'sw1',
+      },
+      {
+        no: 2,
+        instruction:
+          'Check broadcast packet counters across switch interfaces to confirm Gi1/0/18 is injecting the broadcast storm.',
+        overlayText:
+          'Gi1/0/18 has received over 84 million broadcast frames in minutes at 940 Mbps inbound!',
+        commands: ['show interfaces g1/0/18 | include 30 second input|broadcasts'],
+        sampleOutput:
+          '  30 second input rate 942180000 bits/sec, 1384200 packets/sec\n     84912440 broadcasts (0 IP multicasts)',
+        guidance:
+          'Every LED blinking rapidly in unison across the switch faceplate is the classic physical signature of a Layer 2 broadcast storm.',
+        badge: 'dns',
+        tagTitle: '84M BROADCASTS',
+        tagDetail: 'Gi1/0/18 1.38M pps In',
+        fromNodeId: 'sw1',
+        toNodeId: 'core',
+      },
+      {
+        no: 3,
+        instruction:
+          'Immediately shut down Gi1/0/18 to break the storm and restore the office network, then inspect Gi1/0/18\'s Spanning Tree config.',
+        overlayText:
+          'Shutting down Gi1/0/18 drops switch CPU from 99% to 4% instantly! Config shows bpdufilter was enabled instead of bpduguard.',
+        commands: [
+          'configure terminal',
+          ' interface g1/0/18',
+          '  shutdown',
+          '  end',
+          'show running-config interface g1/0/18',
+        ],
+        sampleOutput:
+          'interface GigabitEthernet1/0/18\n switchport mode access\n switchport access vlan 10\n spanning-tree portfast\n spanning-tree bpdufilter enable   ! <-- Stopped BPDUs from catching self-loop!',
+        guidance:
+          'Interface-level `bpdufilter enable` silently disables STP BPDU transmission and reception on that port—so when an unmanaged hub looped frames back to Gi1/0/18, SW1 never saw its own BPDUs come back!',
+        badge: 'tcp',
+        tagTitle: 'BPDUFILTER CULPRIT',
+        tagDetail: 'STP Blinded on Gi1/0/18',
+        fromNodeId: 'sw1',
+        toNodeId: 'hub',
+      },
+      {
+        no: 4,
+        instruction:
+          'Remove bpdufilter on Gi1/0/18, enable BPDU Guard and Broadcast Storm-Control (10%), remove the looped desk hub, and re-enable the port.',
+        overlayText:
+          'Hardening Gi1/0/18 with spanning-tree bpduguard enable and storm-control broadcast level 10.00 before bringing the wall jack up.',
+        commands: [
+          'configure terminal',
+          ' interface g1/0/18',
+          '  no spanning-tree bpdufilter enable',
+          '  spanning-tree portfast',
+          '  spanning-tree bpduguard enable',
+          '  storm-control broadcast level 10.00',
+          '  storm-control action trap',
+          '  no shutdown',
+        ],
+        sampleOutput:
+          'Gi1/0/18 hardened: PortFast + BPDU Guard Enabled + Broadcast Storm-Control 10.00%',
+        guidance:
+          'With `bpduguard enable` (and without `bpdufilter`), if anyone ever loops an unmanaged switch on that wall jack again, SW1 hears its own BPDU return and err-disables ONLY Gi1/0/18 in milliseconds.',
+        badge: 'request',
+        tagTitle: 'BPDUGUARD & STORM-CTL',
+        tagDetail: 'Edge Loop Protection On',
+        fromNodeId: 'sw1',
+        toNodeId: 'core',
+      },
+      {
+        no: 5,
+        instruction:
+          'Verify low switch CPU, stable MAC address table, and normal office LAN responsiveness across all floors.',
+        overlayText:
+          'Switch CPU holds steady at 4%, storm-control shows 0% broadcast load, and every employee workstation is back online!',
+        commands: [
+          'show processes cpu | include CPU utilization',
+          'show interfaces counters storm-control',
+          'show spanning-tree interface g1/0/18 portfast',
+        ],
+        sampleOutput:
+          'CPU utilization for five seconds: 4%/1%; one minute: 5%; five minutes: 9%\nPort        UcastSupp %  McastSupp %  BcastSupp %  TotalSuppDiscards\nGi1/0/18    --           --           10.00        0\nVLAN0010            enabled (BPDU Guard active)',
+        guidance:
+          'Enabling `spanning-tree portfast bpduguard default` globally on all user access ports protects the entire campus from accidental desk-cable loops.',
+        badge: 'response',
+        tagTitle: 'CAMPUS STABLE · 4% CPU',
+        tagDetail: 'Loop Broken & Protected',
+        fromNodeId: 'staff',
+        toNodeId: 'core',
+      },
+    ],
+    sequenceFlow: {
+      id: 's45-f1',
+      stepNo: 1,
+      prompt: 'Is Switch CPU ~99% With MACFLAP Logs & Unison Blinking LEDs?',
+      detail: 'Classic signature of a Layer 2 broadcast storm.',
+      commands: ['show processes cpu', 'show logging | include MACFLAP'],
+      branches: {
+        no: {
+          label: 'NO',
+          node: {
+            id: 's45-f2-no',
+            stepNo: 1,
+            prompt: 'Check Core Router WAN Outage or DHCP Server Failure',
+            detail: 'Inspect Layer 3 gateway reachability and uplink trunks.',
+            commands: ['show ip interface brief'],
+          },
+        },
+        yes: {
+          label: 'YES (Storm Active)',
+          node: {
+            id: 's45-f2-yes',
+            stepNo: 2,
+            prompt: 'Isolate & Immediately Shutdown the Broadcast-Flooding Port (Gi1/0/18)',
+            detail: 'Break the loop first so the campus recovers within seconds!',
+            commands: [
+              'show interfaces | include line protocol|broadcasts',
+              'interface g1/0/18 → shutdown',
+            ],
+            next: {
+              id: 's45-f3-fix',
+              stepNo: 4,
+              prompt: 'Remove bpdufilter, Enable BPDU Guard + Storm-Control & Unloop Cable',
+              detail: 'Auto-err-disable future self-loops and cap broadcast rate at 10%.',
+              commands: [
+                'no spanning-tree bpdufilter enable',
+                'spanning-tree bpduguard enable',
+                'storm-control broadcast level 10.00',
+              ],
             },
           },
         },
