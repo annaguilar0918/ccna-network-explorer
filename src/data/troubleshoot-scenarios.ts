@@ -4265,4 +4265,1603 @@ export const TROUBLESHOOT_SCENARIOS: TroubleshootScenario[] = [
       },
     },
   },
+
+  // =========================================================================
+  // SCENARIO 26 (4 STEPS — Hidden title: Internal DNS A-record / domain-suffix mismatch)
+  // =========================================================================
+  {
+    id: 'scenario-26',
+    number: 26,
+    hiddenTitle: 'Internal DNS A-record / domain-suffix mismatch',
+    symptom:
+      'An internal server is reachable by IP address, and external websites resolve fine, but users cannot reach the internal app by its hostname.',
+    diagnosis:
+      'External resolution works because public queries forward cleanly, while internal hostname lookups fail because the internal DNS zone holds a stale A-record pointing intranet.corp.local to a retired server IP (10.20.5.14 instead of 10.20.5.40) and/or the DHCP scope lacks domain-name corp.local for short-hostname lookups.',
+    fix: 'Update the internal DNS A-record (or IOS DNS host entry) for intranet.corp.local to 10.20.5.40, configure domain-name corp.local in the DHCP pool, and flush the client DNS cache (ipconfig /flushdns).',
+    verify: 'nslookup intranet.corp.local; show hosts; ipconfig /flushdns && ping intranet.corp.local.',
+    nodes: [
+      { id: 'pc', label: 'Employee PC', ip: '192.168.10.30', kind: 'client', x: 105, y: 275 },
+      { id: 'r1', label: 'Core Router', ip: '192.168.10.1', kind: 'router', x: 305, y: 230 },
+      { id: 'dns', label: 'Internal DNS', ip: '10.0.50.53', kind: 'dns', x: 545, y: 120 },
+      { id: 'app', label: 'Intranet App', ip: '10.20.5.40', kind: 'server', x: 655, y: 270 },
+    ],
+    links: [
+      ['pc', 'r1'],
+      ['r1', 'dns'],
+      ['r1', 'app'],
+    ],
+    steps: [
+      {
+        no: 1,
+        instruction:
+          'Verify direct IP reachability to the internal server (10.20.5.40) and confirm external domains resolve normally.',
+        overlayText:
+          'Employee PC pings 10.20.5.40 directly and resolves public domains, isolating the issue to the internal hostname record.',
+        commands: ['ping 10.20.5.40', 'nslookup example.com'],
+        sampleOutput:
+          'Reply from 10.20.5.40: bytes=32 time=2ms TTL=63\n\nServer:  dns01.corp.local (10.0.50.53)\nName:    example.com\nAddress: 93.184.216.34',
+        guidance:
+          'Direct IP access to 10.20.5.40 works and the internal DNS server (10.0.50.53) is online and forwarding public queries — so the fault is specific to the internal zone record or DNS suffix.',
+        badge: 'tcp',
+        tagTitle: 'IP & EXT DNS OK',
+        tagDetail: '10.20.5.40 Reachable',
+        fromNodeId: 'pc',
+        toNodeId: 'app',
+        pathNodeIds: ['pc', 'r1', 'app'],
+      },
+      {
+        no: 2,
+        instruction:
+          'Query the internal DNS server for the application FQDN and short hostname to inspect the returned A-record and search suffix.',
+        overlayText:
+          'Querying 10.0.50.53 for intranet.corp.local returns stale IP 10.20.5.14, and DHCP clients lack domain-name corp.local!',
+        commands: ['nslookup intranet.corp.local 10.0.50.53', 'ipconfig /all'],
+        sampleOutput:
+          'Server:  dns01.corp.local\nAddress: 10.0.50.53\n\nName:    intranet.corp.local\nAddress: 10.20.5.14   ! <-- Stale A-record (real server is 10.20.5.40!)\nConnection-specific DNS Suffix  . : (blank)',
+        guidance:
+          'Two issues appear: (1) the A-record still points to old IP 10.20.5.14 after a server migration, and (2) blank DNS suffix prevents short names like "http://intranet" from appending corp.local.',
+        badge: 'request',
+        tagTitle: 'STALE A-RECORD',
+        tagDetail: 'Returns .14 Not .40',
+        fromNodeId: 'pc',
+        toNodeId: 'dns',
+        pathNodeIds: ['pc', 'r1', 'dns'],
+      },
+      {
+        no: 3,
+        instruction:
+          'Update the internal DNS A-record to 10.20.5.40 and add domain-name corp.local to the router DHCP pool.',
+        overlayText:
+          'Correcting the A-record on Internal DNS (10.20.5.40) and adding domain-name corp.local to the DHCP scope.',
+        commands: [
+          '! Update DNS zone record / IOS DNS table:',
+          'ip host intranet.corp.local 10.20.5.40',
+          'ip dhcp pool LAN_VLAN10',
+          ' domain-name corp.local',
+        ],
+        sampleOutput:
+          'Core-R1(config)# ip host intranet.corp.local 10.20.5.40\nCore-R1(dhcp-config)# domain-name corp.local',
+        guidance:
+          'Updating the authoritative A-record fixes FQDN lookups while DHCP Option 15 (domain-name) lets users type short hostnames cleanly.',
+        badge: 'dns',
+        tagTitle: 'UPDATE RECORD',
+        tagDetail: 'intranet → 10.20.5.40',
+        fromNodeId: 'r1',
+        toNodeId: 'dns',
+      },
+      {
+        no: 4,
+        instruction:
+          'Flush the workstation DNS resolver cache, renew DHCP options, and verify hostname access.',
+        overlayText:
+          'After flushing cached negative/stale entries, Employee PC resolves intranet.corp.local to 10.20.5.40 and connects.',
+        commands: ['ipconfig /flushdns', 'ipconfig /renew', 'ping intranet'],
+        sampleOutput:
+          'Successfully flushed the DNS Resolver Cache.\nPinging intranet.corp.local [10.20.5.40] with 32 bytes of data:\nReply from 10.20.5.40: bytes=32 time=2ms TTL=63',
+        guidance:
+          'Always flush the local DNS cache after changing an A-record so clients do not wait for the old TTL to expire.',
+        badge: 'response',
+        tagTitle: 'HOSTNAME OK',
+        tagDetail: 'intranet → 10.20.5.40',
+        fromNodeId: 'pc',
+        toNodeId: 'app',
+        pathNodeIds: ['pc', 'r1', 'app'],
+      },
+    ],
+    sequenceFlow: {
+      id: 's26-f1',
+      stepNo: 1,
+      prompt: 'Can Host Reach Server IP (10.20.5.40) & Resolve Public Domains?',
+      detail: 'Confirm L3 routing and DNS server reachability first.',
+      commands: ['ping 10.20.5.40', 'nslookup example.com'],
+      branches: {
+        no: {
+          label: 'NO',
+          node: {
+            id: 's26-f2-no',
+            stepNo: 1,
+            prompt: 'Troubleshoot Routing or DNS Server Outage',
+            detail: 'Check IP route to server or UDP 53 reachability.',
+            commands: ['tracert 10.20.5.40'],
+          },
+        },
+        yes: {
+          label: 'YES',
+          node: {
+            id: 's26-f2-yes',
+            stepNo: 2,
+            prompt: 'Does nslookup Return the Correct A-Record (10.20.5.40)?',
+            detail: 'Check authoritative internal zone record & DNS suffix.',
+            commands: ['nslookup intranet.corp.local 10.0.50.53'],
+            branches: {
+              no: {
+                label: 'NO',
+                node: {
+                  id: 's26-f3-no',
+                  stepNo: 3,
+                  prompt: 'Fix Internal A-Record & DHCP domain-name',
+                  detail: 'Update record to 10.20.5.40 and flush client cache.',
+                  commands: [
+                    'ip host intranet.corp.local 10.20.5.40',
+                    'ipconfig /flushdns && ping intranet',
+                  ],
+                },
+              },
+              yes: {
+                label: 'YES',
+                node: {
+                  id: 's26-f3-yes',
+                  stepNo: 4,
+                  prompt: 'Flush Stale Local Cache / Hosts File',
+                  detail: 'Clear client resolver cache and check local hosts file.',
+                  commands: ['ipconfig /flushdns'],
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+
+  // =========================================================================
+  // SCENARIO 27 (4 STEPS — Hidden title: Asymmetric routing stateful firewall drop)
+  // =========================================================================
+  {
+    id: 'scenario-27',
+    number: 27,
+    hiddenTitle: 'Asymmetric routing stateful firewall drop',
+    symptom:
+      'TCP sessions between two branch offices establish briefly and then drop, while ICMP pings work intermittently.',
+    diagnosis:
+      'Outbound TCP SYN packets from Branch A travel via Primary Firewall R1, but Branch B sends return SYN-ACK packets back through Secondary Router R2 (higher OSPF cost mismatch). Because R2/Firewall never saw the initial TCP SYN in its stateful session table, it drops out-of-state TCP packets.',
+    fix: 'Align OSPF interface costs (ip ospf cost 10 on primary transit, ip ospf cost 100 on backup transit on BOTH sides) so forward and return traffic traverse the exact same symmetric path.',
+    verify: 'traceroute <branch-b-ip>; show ip ospf interface; show ip route ospf.',
+    nodes: [
+      { id: 'ba', label: 'Branch A Host', ip: '10.10.1.20', kind: 'client', x: 105, y: 270 },
+      { id: 'fw1', label: 'Primary FW-R1', ip: 'Stateful Inspect', kind: 'router', x: 375, y: 140 },
+      { id: 'r2', label: 'Secondary R2', ip: 'Backup WAN Path', kind: 'router', x: 375, y: 300 },
+      { id: 'bb', label: 'Branch B Server', ip: '10.20.1.50', kind: 'server', x: 650, y: 245 },
+    ],
+    links: [
+      ['ba', 'fw1'],
+      ['fw1', 'bb'],
+      ['ba', 'r2'],
+      ['r2', 'bb'],
+    ],
+    steps: [
+      {
+        no: 1,
+        instruction:
+          'Run traceroute from Branch A to Branch B, then run traceroute in reverse from Branch B to Branch A.',
+        overlayText:
+          'Forward traffic exits via Primary FW-R1 (10.0.1.1), while return traffic comes back via Secondary R2 (10.0.2.2)!',
+        commands: [
+          '! From Branch A: traceroute 10.20.1.50',
+          '! From Branch B: traceroute 10.10.1.20',
+        ],
+        sampleOutput:
+          '! Branch A -> B:  1  10.0.1.1 (FW-R1)   2  10.20.1.50\n! Branch B -> A:  1  10.0.2.2 (Sec-R2)  2  10.10.1.20  ! <-- Asymmetric path!',
+        guidance:
+          'Asymmetric routing is harmless on stateless routers, but breaks TCP whenever a stateful firewall or ZBFW sits on only one leg of the path.',
+        badge: 'request',
+        tagTitle: 'ASYMMETRIC PATH',
+        tagDetail: 'Fwd FW-R1 ≠ Ret R2',
+        fromNodeId: 'bb',
+        toNodeId: 'ba',
+        pathNodeIds: ['bb', 'r2', 'ba'],
+      },
+      {
+        no: 2,
+        instruction:
+          'Check stateful inspection drop logs on the firewall/router to confirm out-of-state TCP resets or drops.',
+        overlayText:
+          'Stateful inspection drops TCP ACK/DATA packets because FW-R1 saw SYN without SYN-ACK.',
+        commands: ['show logging | include Invalid|DROP|SESSION'],
+        sampleOutput:
+          '%FW-6-DROP_PKT: Dropping tcp session 10.10.1.20:52411 -> 10.20.1.50:443 due to Half-Open / Asymmetric Invalid ACK',
+        guidance:
+          'Because FW-R1 saw the outbound SYN but never saw the return SYN-ACK (which bypassed it via R2), FW-R1 tears down the half-open TCP session.',
+        badge: 'dns',
+        tagTitle: 'STATEFUL DROP',
+        tagDetail: 'Half-Open TCP Dropped',
+        fromNodeId: 'ba',
+        toNodeId: 'fw1',
+      },
+      {
+        no: 3,
+        instruction:
+          'Compare OSPF interface costs on both ends of the Primary and Secondary WAN links.',
+        overlayText:
+          'Branch B left Secondary R2 link at OSPF cost 1 while Primary FW-R1 link had cost 10, pulling return traffic onto R2.',
+        commands: ['show ip ospf interface brief', 'show ip route 10.10.1.0'],
+        sampleOutput:
+          '! Branch B Routing Table:\nInterface    PID   Area   IP Address/Mask    Cost  State\nGi0/1 (FW1)  1     0      10.0.1.2/30        10    P2P\nGi0/2 (R2)   1     0      10.0.2.1/30        1     P2P   ! <-- Lower cost pulls return path!',
+        guidance:
+          'Branch A prefers FW-R1 (cost 10 vs 100), while Branch B prefers R2 (cost 1 vs 10). OSPF metrics must be tuned symmetrically on both ends.',
+        badge: 'tcp',
+        tagTitle: 'COST MISMATCH',
+        tagDetail: 'Branch B Cost 1 on R2',
+        fromNodeId: 'bb',
+        toNodeId: 'r2',
+      },
+      {
+        no: 4,
+        instruction:
+          'Raise the OSPF cost on Branch B\'s backup link (ip ospf cost 100) so both forward and return paths traverse FW-R1.',
+        overlayText:
+          'Both directions now route symmetrically through Primary FW-R1 — TCP 3-way handshakes and sessions stay rock solid.',
+        commands: [
+          '! On Branch B Backup Interface Gi0/2:',
+          'interface g0/2',
+          ' ip ospf cost 100',
+          'traceroute 10.10.1.20',
+        ],
+        sampleOutput:
+          '! Branch B -> A:  1  10.0.1.1 (FW-R1)   2  10.10.1.20  (Symmetric!)\nTCP 443 Session State: ESTABLISHED',
+        guidance:
+          'Forward and return traffic now share the primary firewall path symmetrically while keeping R2 (cost 100) ready as an automatic failover path.',
+        badge: 'response',
+        tagTitle: 'SYMMETRIC PATH',
+        tagDetail: 'TCP Sessions Stable',
+        fromNodeId: 'ba',
+        toNodeId: 'bb',
+        pathNodeIds: ['ba', 'fw1', 'bb'],
+      },
+    ],
+    sequenceFlow: {
+      id: 's27-f1',
+      stepNo: 1,
+      prompt: 'Do Forward & Reverse Traceroutes Take the Same Hop Path?',
+      detail: 'Compare traceroute A→B against B→A.',
+      commands: ['traceroute 10.20.1.50', 'traceroute 10.10.1.20'],
+      branches: {
+        yes: {
+          label: 'YES',
+          node: {
+            id: 's27-f2-yes',
+            stepNo: 2,
+            prompt: 'Check TCP MSS / PMTUD Blackhole',
+            detail: 'Test df-bit ping and ip tcp adjust-mss 1360.',
+            commands: ['ping 10.20.1.50 size 1472 df-bit'],
+          },
+        },
+        no: {
+          label: 'NO (Asymmetric)',
+          node: {
+            id: 's27-f2-no',
+            stepNo: 2,
+            prompt: 'Is Stateful Firewall Dropping Half-Open Return Packets?',
+            detail: 'Inspect firewall logs and OSPF link costs on both sides.',
+            commands: [
+              'show logging | include DROP',
+              'show ip ospf interface brief',
+            ],
+            next: {
+              id: 's27-f3-fix',
+              stepNo: 4,
+              prompt: 'Align Symmetric OSPF Costs on Backup Link',
+              detail: 'Set ip ospf cost 100 on both ends of backup path.',
+              commands: ['interface g0/2 → ip ospf cost 100'],
+            },
+          },
+        },
+      },
+    },
+  },
+
+  // =========================================================================
+  // SCENARIO 28 (5 STEPS — Hidden title: DHCP Snooping untrusted uplink)
+  // =========================================================================
+  {
+    id: 'scenario-28',
+    number: 28,
+    hiddenTitle: 'DHCP Snooping untrusted uplink',
+    symptom:
+      'Hosts in a newly hardened access switch VLAN stop receiving IPv4 leases right after Layer 2 security features are enabled.',
+    diagnosis:
+      'When ip dhcp snooping was enabled on VLAN 10, every switchport defaulted to untrusted. Because the uplink port (Gi0/1) toward the legitimate DHCP server/router was left untrusted (and/or Option 82 insertion lacked giaddr), the switch drops all incoming DHCP Offer and ACK packets from the server.',
+    fix: 'Configure ip dhcp snooping trust on the legitimate uplink trunk/router port (Gi0/1) only, leaving all end-host access ports untrusted (and run no ip dhcp snooping information option if the IOS DHCP server drops zero-giaddr Option 82 packets).',
+    verify: 'show ip dhcp snooping; show ip dhcp snooping binding; ipconfig /renew.',
+    nodes: [
+      { id: 'pc', label: 'VLAN 10 Client', ip: '0.0.0.0 → APIPA', kind: 'client', x: 105, y: 275 },
+      { id: 'sw', label: 'Hardened SW1', ip: 'Gi0/1 Untrusted!', kind: 'switch', x: 375, y: 225 },
+      { id: 'dhcp', label: 'DHCP Router', ip: '192.168.10.1', kind: 'router', x: 640, y: 250 },
+    ],
+    links: [
+      ['pc', 'sw'],
+      ['sw', 'dhcp'],
+    ],
+    steps: [
+      {
+        no: 1,
+        instruction:
+          'Attempt ipconfig /renew on a VLAN 10 host and check switch logs for dropped server DHCP responses.',
+        overlayText:
+          'Client sends DHCP Discover, DHCP Router replies with DHCP Offer, and Hardened SW1 drops the Offer at Gi0/1!',
+        commands: ['ipconfig /renew', 'show logging | include DHCP_SNOOPING'],
+        sampleOutput:
+          '%DHCP_SNOOPING-5-DHCP_SNOOPING_UNTRUSTED_PORT: DHCP_SNOOPING drop message on untrusted port GigabitEthernet0/1, message type: DHCPOFFER',
+        guidance:
+          'DHCP Snooping blocks server-to-client messages (DHCPOFFER, DHCPACK, DHCPNAK) arriving on any untrusted port to stop rogue DHCP servers.',
+        badge: 'request',
+        tagTitle: 'OFFER DROPPED',
+        tagDetail: 'Gi0/1 Untrusted Drop',
+        fromNodeId: 'dhcp',
+        toNodeId: 'sw',
+      },
+      {
+        no: 2,
+        instruction:
+          'Run show ip dhcp snooping to inspect active VLANs, Option 82 status, and which interfaces are trusted.',
+        overlayText:
+          'show ip dhcp snooping reveals ZERO trusted interfaces — uplink Gi0/1 defaulted to untrusted!',
+        commands: ['show ip dhcp snooping'],
+        sampleOutput:
+          'Switch DHCP snooping is enabled\nDHCP snooping is configured on following VLANs: 10\nInsertion of option 82 is enabled\nInterface                  Trusted    Allow option    Rate limit (pps)\n-----------------------    -------    ------------    ----------------\n! (No interfaces listed as Trusted — all ports are untrusted!)',
+        guidance:
+          'By default, enabling DHCP Snooping marks every port on the switch untrusted until you explicitly trust the uplink facing the legitimate DHCP server.',
+        badge: 'dns',
+        tagTitle: 'ZERO TRUSTED',
+        tagDetail: 'All Ports Untrusted',
+        fromNodeId: 'sw',
+        toNodeId: 'dhcp',
+      },
+      {
+        no: 3,
+        instruction:
+          'Verify via CDP/LLDP that Gi0/1 is indeed the legitimate uplink connected to the DHCP Router.',
+        overlayText:
+          'Confirming Gi0/1 connects directly to DHCP Router R1 before granting DHCP Snooping trust.',
+        commands: ['show cdp neighbors'],
+        sampleOutput:
+          'Device ID        Local Intrfce     Holdtme    Capability  Platform  Port ID\nCore-DHCP-R1     Gig 0/1           152        R S I       ISR4321   Gig 0/0',
+        guidance:
+          'Never trust access ports! Always confirm physical uplink topology with CDP/LLDP so only genuine infrastructure uplinks are marked trusted.',
+        badge: 'tcp',
+        tagTitle: 'VERIFY UPLINK',
+        tagDetail: 'Gi0/1 → Core-DHCP-R1',
+        fromNodeId: 'sw',
+        toNodeId: 'dhcp',
+      },
+      {
+        no: 4,
+        instruction:
+          'Configure ip dhcp snooping trust on uplink Gi0/1 (and disable Option 82 if using a local IOS DHCP router without relay).',
+        overlayText:
+          'Marking Gi0/1 trusted permits DHCPOFFER and DHCPACK messages from Core-DHCP-R1 while keeping access ports protected.',
+        commands: [
+          'interface g0/1',
+          ' ip dhcp snooping trust',
+          'exit',
+          'no ip dhcp snooping information option',
+        ],
+        sampleOutput:
+          'Interface                  Trusted    Allow option    Rate limit (pps)\n-----------------------    -------    ------------    ----------------\nGigabitEthernet0/1         yes        yes             unlimited',
+        guidance:
+          'Disabling Option 82 (no ip dhcp snooping information option) prevents local Cisco IOS DHCP servers from rejecting un-relayed packets carrying zero-giaddr Option 82.',
+        badge: 'tcp',
+        tagTitle: 'TRUST UPLINK',
+        tagDetail: 'Gi0/1 Trusted: yes',
+        fromNodeId: 'dhcp',
+        toNodeId: 'sw',
+      },
+      {
+        no: 5,
+        instruction:
+          'Renew the client IPv4 lease and verify the switch populates its DHCP Snooping Binding Database.',
+        overlayText:
+          'VLAN 10 Client receives 192.168.10.25 and SW1 records the MAC-to-IP binding for DAI and IP Source Guard!',
+        commands: ['ipconfig /renew', 'show ip dhcp snooping binding'],
+        sampleOutput:
+          'MacAddress          IpAddress        Lease(sec)  Type           VLAN  Interface\n------------------  ---------------  ----------  -------------  ----  ---------\nA4:BB:6D:12:04:E2   192.168.10.25    86400       dhcp-snooping   10    FastEthernet0/3',
+        guidance:
+          'The host receives its lease cleanly and SW1 builds the Snooping Binding table needed by Dynamic ARP Inspection.',
+        badge: 'response',
+        tagTitle: 'BINDING RECORDED',
+        tagDetail: '192.168.10.25 Bound',
+        fromNodeId: 'dhcp',
+        toNodeId: 'pc',
+        pathNodeIds: ['dhcp', 'sw', 'pc'],
+      },
+    ],
+    sequenceFlow: {
+      id: 's28-f1',
+      stepNo: 2,
+      prompt: 'Is the Uplink Toward the DHCP Server Marked Trusted?',
+      detail: 'Run show ip dhcp snooping on the access switch.',
+      commands: ['show ip dhcp snooping'],
+      branches: {
+        no: {
+          label: 'NO',
+          node: {
+            id: 's28-f2-no',
+            stepNo: 4,
+            prompt: 'Trust Legitimate Uplink Port (Gi0/1)',
+            detail: 'Allow server DHCPOFFER/DHCPACK frames inbound.',
+            commands: ['interface g0/1 → ip dhcp snooping trust'],
+          },
+        },
+        yes: {
+          label: 'YES',
+          node: {
+            id: 's28-f2-yes',
+            stepNo: 4,
+            prompt: 'Is Local IOS DHCP Dropping Option 82 (Zero giaddr)?',
+            detail: 'Local IOS DHCP servers drop Option 82 unless disabled/trusted.',
+            commands: ['show logging | include DHCP'],
+            branches: {
+              yes: {
+                label: 'YES',
+                node: {
+                  id: 's28-f3-yes',
+                  stepNo: 4,
+                  prompt: 'Disable Option 82 Insertion on Access Switch',
+                  detail: 'Run no ip dhcp snooping information option.',
+                  commands: ['no ip dhcp snooping information option'],
+                },
+              },
+              no: {
+                label: 'NO',
+                node: {
+                  id: 's28-f3-no',
+                  stepNo: 5,
+                  prompt: 'Verify Rate Limit & Binding Table',
+                  detail: 'Ensure access rate-limit did not err-disable port.',
+                  commands: ['show ip dhcp snooping binding'],
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+
+  // =========================================================================
+  // SCENARIO 29 (4 STEPS — Hidden title: Dynamic ARP Inspection (DAI) blocking static-IP server)
+  // =========================================================================
+  {
+    id: 'scenario-29',
+    number: 29,
+    hiddenTitle: 'Dynamic ARP Inspection (DAI) blocking static-IP server',
+    symptom:
+      'A server with a statically assigned IP address loses all LAN connectivity right after ARP security is enabled on the access switch, while DHCP clients keep working.',
+    diagnosis:
+      'Dynamic ARP Inspection (DAI) validates ARP packets on untrusted ports against the DHCP Snooping Binding Database. Because the file server (192.168.10.50) uses a static IP rather than DHCP, it has no DHCP snooping entry—causing DAI to drop all its ARP Replies unless an ARP access-list is configured.',
+    fix: 'Create a static arp access-list mapping the server\'s IP (192.168.10.50) and MAC address, and apply ip arp inspection filter <acl> vlan 10 on the switch.',
+    verify: 'show ip arp inspection vlan 10; show arp access-list; show ip arp inspection statistics.',
+    nodes: [
+      { id: 'srv', label: 'Static-IP Server', ip: '192.168.10.50 (Static)', kind: 'server', x: 110, y: 270 },
+      { id: 'sw', label: 'Access SW1 (DAI)', ip: 'VLAN 10 · DAI Active', kind: 'switch', x: 375, y: 225 },
+      { id: 'pc', label: 'DHCP Workstation', ip: '192.168.10.25 (Works)', kind: 'client', x: 645, y: 260 },
+    ],
+    links: [
+      ['srv', 'sw'],
+      ['sw', 'pc'],
+    ],
+    steps: [
+      {
+        no: 1,
+        instruction:
+          'Check switch syslog messages and DAI drop statistics on VLAN 10 when pinging the static-IP server.',
+        overlayText:
+          'Access SW1 logs %SW_DAI-4-DHCP_SNOOPING_DENY and drops ARP packets from Static-IP Server 192.168.10.50!',
+        commands: ['show logging | include SW_DAI', 'show ip arp inspection statistics vlan 10'],
+        sampleOutput:
+          '%SW_DAI-4-DHCP_SNOOPING_DENY: 1 Invalid ARPs (Res) on Fa0/10, vlan 10.([0050.56aa.2050/192.168.10.50/a4bb.6d12.04e2/192.168.10.25])\n Vlan      Forwarded        Dropped     DHCP Drops      ACL Drops\n ----      ---------        -------     ----------      ---------\n   10            418             27             27              0',
+        guidance:
+          '27 "DHCP Drops" confirm DAI rejected ARP responses from Fa0/10 (192.168.10.50 / 0050.56aa.2050) because that IP/MAC pair is missing from DHCP Snooping.',
+        badge: 'request',
+        tagTitle: 'DAI ARP DROP',
+        tagDetail: '27 Invalid ARPs Fa0/10',
+        fromNodeId: 'srv',
+        toNodeId: 'sw',
+      },
+      {
+        no: 2,
+        instruction:
+          'Inspect the DHCP Snooping Binding Database to confirm why DHCP clients work while the static server is missing.',
+        overlayText:
+          'Workstation .25 appears in show ip dhcp snooping binding, while Static-IP Server .50 never requested DHCP.',
+        commands: ['show ip dhcp snooping binding'],
+        sampleOutput:
+          'MacAddress          IpAddress        Lease(sec)  Type           VLAN  Interface\n------------------  ---------------  ----------  -------------  ----  ---------\nA4:BB:6D:12:04:E2   192.168.10.25    84120       dhcp-snooping   10    FastEthernet0/3\n! (192.168.10.50 is absent because it uses a static IP!)',
+        guidance:
+          'Static hosts never run DORA, so DAI requires an explicit ARP Access-List filter (never mark an end-server port as "ip arp inspection trust" unnecessarily, or a compromised server could ARP-spoof the VLAN!).',
+        badge: 'dns',
+        tagTitle: 'NO DHCP ENTRY',
+        tagDetail: '.50 Missing in Table',
+        fromNodeId: 'sw',
+        toNodeId: 'pc',
+      },
+      {
+        no: 3,
+        instruction:
+          'Configure a static ARP access-list for 192.168.10.50 and bind it to VLAN 10 with ip arp inspection filter.',
+        overlayText:
+          'Creating arp access-list STATIC_SERVERS for 192.168.10.50 -> 0050.56aa.2050 and applying it to VLAN 10 DAI.',
+        commands: [
+          'arp access-list STATIC_SERVERS',
+          ' permit ip host 192.168.10.50 mac host 0050.56aa.2050',
+          'exit',
+          'ip arp inspection filter STATIC_SERVERS vlan 10',
+        ],
+        sampleOutput:
+          'ARP access list STATIC_SERVERS\n    permit ip host 192.168.10.50 mac host 0050.56aa.2050',
+        guidance:
+          'DAI checks ARP ACLs BEFORE checking the DHCP Snooping table (note: do NOT add the "static" keyword at the end of filter command unless you want to block DHCP fallback for the whole VLAN!).',
+        badge: 'tcp',
+        tagTitle: 'ARP ACL FILTER',
+        tagDetail: 'Permit .50 + MAC',
+        fromNodeId: 'sw',
+        toNodeId: 'srv',
+      },
+      {
+        no: 4,
+        instruction:
+          'Verify ACL-permitted ARP counters increment and confirm workstations can ping the static-IP server.',
+        overlayText:
+          'DAI permits ARP replies for 192.168.10.50 via STATIC_SERVERS while continuing to protect all DHCP hosts.',
+        commands: ['show ip arp inspection vlan 10', 'ping 192.168.10.50'],
+        sampleOutput:
+          'Vlan     Configuration    Operation   ACL Match          Static ACL\n----     -------------    ---------   ---------          ----------\n  10     Enabled          Active      STATIC_SERVERS     No\nReply from 192.168.10.50: bytes=32 time<1ms TTL=128',
+        guidance:
+          'Static ACL = No confirms DAI checks STATIC_SERVERS first and still falls back to DHCP Snooping bindings for all dynamic workstations.',
+        badge: 'response',
+        tagTitle: 'DAI VERIFIED',
+        tagDetail: 'Static + DHCP Both OK',
+        fromNodeId: 'srv',
+        toNodeId: 'pc',
+        pathNodeIds: ['srv', 'sw', 'pc'],
+      },
+    ],
+    sequenceFlow: {
+      id: 's29-f1',
+      stepNo: 1,
+      prompt: 'Are %SW_DAI-4-DHCP_SNOOPING_DENY Drops Logged on the Server Port?',
+      detail: 'Inspect DAI statistics and syslog on VLAN 10.',
+      commands: ['show ip arp inspection statistics vlan 10'],
+      branches: {
+        no: {
+          label: 'NO',
+          node: {
+            id: 's29-f2-no',
+            stepNo: 1,
+            prompt: 'Check VLAN / IP Conflict / Firewall',
+            detail: 'Verify server NIC, access VLAN, and host firewall.',
+            commands: ['show interfaces status'],
+          },
+        },
+        yes: {
+          label: 'YES',
+          node: {
+            id: 's29-f2-yes',
+            stepNo: 2,
+            prompt: 'Does Server Use a Static IP (Absent From Snooping Table)?',
+            detail: 'Static hosts have no DHCP snooping binding entry.',
+            commands: ['show ip dhcp snooping binding'],
+            branches: {
+              yes: {
+                label: 'YES',
+                node: {
+                  id: 's29-f3-yes',
+                  stepNo: 3,
+                  prompt: 'Create ARP ACL & Bind DAI Filter (Without static Flag)',
+                  detail: 'Permit exact IP + MAC pair while preserving DHCP check.',
+                  commands: [
+                    'arp access-list STATIC_SERVERS',
+                    'permit ip host 192.168.10.50 mac host 0050.56aa.2050',
+                    'ip arp inspection filter STATIC_SERVERS vlan 10',
+                  ],
+                },
+              },
+              no: {
+                label: 'NO',
+                node: {
+                  id: 's29-f3-no',
+                  stepNo: 4,
+                  prompt: 'Trust Inter-Switch Uplink Trunk for DAI',
+                  detail: 'Run ip arp inspection trust on switch-to-switch trunks.',
+                  commands: ['interface g0/1 → ip arp inspection trust'],
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+
+  // =========================================================================
+  // SCENARIO 30 (4 STEPS — Hidden title: Port Security sticky MAC mismatch (Restrict mode))
+  // =========================================================================
+  {
+    id: 'scenario-30',
+    number: 30,
+    hiddenTitle: 'Port Security sticky MAC mismatch (Restrict mode)',
+    symptom:
+      'A user swaps their desk PC for a replacement laptop and the wall jack stops passing traffic while logging security counter increments.',
+    diagnosis:
+      'Switch port Fa0/8 is configured with switchport port-security mac-address sticky (maximum 1) and violation restrict. Unlike Shutdown mode (which err-disables the port), Restrict mode keeps the link UP/UP while silently dropping all frames from the new laptop MAC and incrementing violation/syslog counters.',
+    fix: 'Remove the retired PC\'s sticky MAC from the interface running-config (no switchport port-security mac-address sticky <old-mac>) and clear port-security sticky so the switch learns the replacement laptop\'s MAC.',
+    verify: 'show port-security interface fa0/8; show port-security address; ping 192.168.10.1.',
+    nodes: [
+      { id: 'laptop', label: 'New Laptop', ip: 'MAC d89e.f344.1120', kind: 'client', x: 110, y: 275 },
+      { id: 'sw', label: 'Access SW1', ip: 'Fa0/8 · Restrict Drop', kind: 'switch', x: 380, y: 225 },
+      { id: 'r1', label: 'LAN Gateway', ip: '192.168.10.1', kind: 'router', x: 645, y: 250 },
+    ],
+    links: [
+      ['laptop', 'sw'],
+      ['sw', 'r1'],
+    ],
+    steps: [
+      {
+        no: 1,
+        instruction:
+          'Check physical link state and syslog alerts on Fa0/8 — notice the port stays connected (not err-disabled) yet drops frames.',
+        overlayText:
+          'Fa0/8 shows UP/connected, yet SW1 logs %PORT_SECURITY-2-PSECURE_VIOLATION and drops every frame from New Laptop.',
+        commands: ['show interfaces status | include Fa0/8', 'show logging | include PSECURE'],
+        sampleOutput:
+          'Fa0/8   Cubicle-08    connected    10   a-full  a-1000 10/100/1000BaseTX\n%PORT_SECURITY-2-PSECURE_VIOLATION: Security violation occurred, caused by MAC address d89e.f344.1120 on port FastEthernet0/8.',
+        guidance:
+          'Because the port is still "connected" while logging PSECURE_VIOLATION, the port is using Violation Mode: Restrict (Protect drops silently without syslog; Shutdown err-disables the port).',
+        badge: 'request',
+        tagTitle: 'RESTRICT DROP',
+        tagDetail: 'Link Up · Frames Dropped',
+        fromNodeId: 'laptop',
+        toNodeId: 'sw',
+      },
+      {
+        no: 2,
+        instruction:
+          'Inspect Port Security settings and sticky MAC bindings on Fa0/8.',
+        overlayText:
+          'show port-security interface fa0/8 shows Violation Mode: Restrict, Max MAC: 1, and old PC sticky MAC locked in config.',
+        commands: ['show port-security interface fa0/8', 'show running-config interface fa0/8'],
+        sampleOutput:
+          'Port Status                : Secure-up\nViolation Mode             : Restrict\nMaximum MAC Addresses      : 1\nSticky MAC Addresses       : 1\nLast Source Address:Vlan   : d89e.f344.1120:10\nSecurity Violation Count   : 64\n!\n switchport port-security mac-address sticky 001c.b399.4401',
+        guidance:
+          'Sticky learning wrote the old desk PC\'s MAC (001c.b399.4401) directly into running-config, so unplugging the old PC does NOT age that MAC out.',
+        badge: 'dns',
+        tagTitle: 'OLD STICKY MAC',
+        tagDetail: 'Locked to 001c.b399.4401',
+        fromNodeId: 'sw',
+        toNodeId: 'laptop',
+      },
+      {
+        no: 3,
+        instruction:
+          'Remove the retired PC\'s sticky MAC from Fa0/8 configuration so Port Security can dynamically learn the new laptop MAC.',
+        overlayText:
+          'Deleting old sticky MAC 001c.b399.4401 from Fa0/8 frees the single secure slot for New Laptop.',
+        commands: [
+          'interface fa0/8',
+          ' no switchport port-security mac-address sticky 001c.b399.4401',
+          'end',
+          'clear port-security sticky interface fa0/8',
+        ],
+        sampleOutput:
+          'SW1# show port-security address | include Fa0/8\n  10    d89e.f344.1120    SecureSticky             Fa0/8        -',
+        guidance:
+          'Once the old sticky MAC is removed from running-config, the first frame from the authorized replacement laptop binds d89e.f344.1120 as the new SecureSticky address (remember copy run start!).',
+        badge: 'tcp',
+        tagTitle: 'RE-BIND STICKY',
+        tagDetail: 'Learned d89e.f344.1120',
+        fromNodeId: 'laptop',
+        toNodeId: 'sw',
+      },
+      {
+        no: 4,
+        instruction:
+          'Save configuration to NVRAM and confirm violation counters stop incrementing while gateway ping succeeds.',
+        overlayText:
+          'New Laptop passes Port Security cleanly on Fa0/8 and communicates with LAN Gateway 192.168.10.1.',
+        commands: [
+          'copy running-config startup-config',
+          'show port-security interface fa0/8',
+        ],
+        sampleOutput:
+          'Port Status                : Secure-up\nSticky MAC Addresses       : 1 (d89e.f344.1120)\nSecurity Violation Count   : 64 (No new increments — ping 192.168.10.1 OK)',
+        guidance:
+          'Saving to startup-config ensures the new sticky MAC persists across switch reboots without locking out the user.',
+        badge: 'response',
+        tagTitle: 'LAPTOP ONLINE',
+        tagDetail: 'Sticky Updated & Saved',
+        fromNodeId: 'laptop',
+        toNodeId: 'r1',
+        pathNodeIds: ['laptop', 'sw', 'r1'],
+      },
+    ],
+    sequenceFlow: {
+      id: 's30-f1',
+      stepNo: 1,
+      prompt: 'Is Port UP Yet Logging %PORT_SECURITY-2-PSECURE_VIOLATION?',
+      detail: 'Restrict mode keeps link UP while dropping unauthorized MACs.',
+      commands: ['show port-security interface fa0/8'],
+      branches: {
+        no: {
+          label: 'NO',
+          node: {
+            id: 's30-f2-no',
+            stepNo: 1,
+            prompt: 'Check Shutdown Mode (err-disabled) or VLAN',
+            detail: 'Inspect err-disabled status if link went completely dark.',
+            commands: ['show interfaces status err-disabled'],
+          },
+        },
+        yes: {
+          label: 'YES',
+          node: {
+            id: 's30-f2-yes',
+            stepNo: 2,
+            prompt: 'Is Retired PC Sticky MAC Hardcoded in Running-Config?',
+            detail: 'Sticky MACs do not age out automatically on cable swap.',
+            commands: ['show running-config interface fa0/8'],
+            next: {
+              id: 's30-f3-fix',
+              stepNo: 3,
+              prompt: 'Remove Old Sticky MAC, Learn New Laptop & Save Config',
+              detail: 'Clear old entry and run copy run start.',
+              commands: [
+                'no switchport port-security mac-address sticky 001c.b399.4401',
+                'copy running-config startup-config',
+              ],
+            },
+          },
+        },
+      },
+    },
+  },
+
+  // =========================================================================
+  // SCENARIO 31 (5 STEPS — Hidden title: Router-on-a-Stick 802.1Q encapsulation VLAN mismatch)
+  // =========================================================================
+  {
+    id: 'scenario-31',
+    number: 31,
+    hiddenTitle: 'Router-on-a-Stick 802.1Q encapsulation VLAN mismatch',
+    symptom:
+      'Hosts in VLAN 10 can reach VLAN 10 devices, and hosts in VLAN 20 can reach VLAN 20 devices, but neither VLAN can reach its default gateway or the other VLAN.',
+    diagnosis:
+      'In this Router-on-a-Stick setup, the router subinterfaces swapped their 802.1Q VLAN tags (G0/0.10 was configured with encapsulation dot1Q 20 while holding 192.168.10.1, and G0/0.20 had encapsulation dot1Q 10 with 192.168.20.1), and/or the parent physical interface / switch uplink trunk was misconfigured.',
+    fix: 'Re-assign matching 802.1Q VLAN IDs and gateway IPs on each subinterface (encapsulation dot1Q 10 with 192.168.10.1/24 on G0/0.10, and encapsulation dot1Q 20 with 192.168.20.1/24 on G0/0.20) and ensure switch port Gi0/1 is an 802.1Q trunk.',
+    verify: 'show vlans; show ip interface brief; show interfaces trunk; ping 192.168.20.10.',
+    nodes: [
+      { id: 'v10', label: 'VLAN 10 Host', ip: '192.168.10.10/24', kind: 'client', x: 105, y: 155 },
+      { id: 'v20', label: 'VLAN 20 Host', ip: '192.168.20.10/24', kind: 'client', x: 105, y: 295 },
+      { id: 'sw', label: 'Switch SW1', ip: 'Gi0/1 802.1Q Trunk', kind: 'switch', x: 355, y: 230 },
+      { id: 'r1', label: 'ROAS Router R1', ip: 'G0/0.10 & G0/0.20', kind: 'router', x: 635, y: 230 },
+    ],
+    links: [
+      ['v10', 'sw'],
+      ['v20', 'sw'],
+      ['sw', 'r1'],
+    ],
+    steps: [
+      {
+        no: 1,
+        instruction:
+          'Verify intra-VLAN pings succeed while pinging each VLAN\'s Default Gateway (192.168.10.1 and 192.168.20.1) fails.',
+        overlayText:
+          'Same-VLAN Layer 2 switching works on SW1, but tagged frames sent to Router R1 gateways receive no ARP reply.',
+        commands: ['ping 192.168.10.1', 'ping 192.168.20.1'],
+        sampleOutput:
+          'Pinging 192.168.10.1: Request timed out.\nPinging 192.168.20.1: Request timed out.',
+        guidance:
+          'When intra-VLAN traffic works on both VLANs yet neither gateway responds, focus immediately on the switch-to-router trunk link and Router-on-a-Stick subinterfaces.',
+        badge: 'request',
+        tagTitle: 'GATEWAYS DOWN',
+        tagDetail: '.10.1 & .20.1 Timeout',
+        fromNodeId: 'v10',
+        toNodeId: 'r1',
+        pathNodeIds: ['v10', 'sw', 'r1'],
+      },
+      {
+        no: 2,
+        instruction:
+          'Confirm the switch uplink to the router (Gi0/1) is an active 802.1Q trunk permitting VLANs 10 and 20.',
+        overlayText:
+          'Checking SW1 show interfaces trunk — Gi0/1 is trunking 802.1q and allows VLANs 10 and 20.',
+        commands: ['show interfaces trunk'],
+        sampleOutput:
+          'Port        Mode         Encapsulation  Status        Native vlan\nGi0/1       on           802.1q         trunking      99\nVlans allowed and active in management domain: 10,20,99',
+        guidance:
+          'The switch trunk is healthy and tagging VLANs 10 and 20 properly, isolating the fault to Router R1.',
+        badge: 'dns',
+        tagTitle: 'SW TRUNK OK',
+        tagDetail: 'VLANs 10 & 20 Active',
+        fromNodeId: 'sw',
+        toNodeId: 'r1',
+      },
+      {
+        no: 3,
+        instruction:
+          'Check parent interface G0/0 and subinterface status on Router R1, then inspect 802.1Q VLAN mappings with show vlans.',
+        overlayText:
+          'Inspecting show vlans on R1 — G0/0.10 (192.168.10.1) is tagged with dot1Q VLAN 20, and G0/0.20 is tagged with VLAN 10!',
+        commands: [
+          'show ip interface brief',
+          'show running-config | section interface GigabitEthernet0/0',
+        ],
+        sampleOutput:
+          'interface GigabitEthernet0/0.10\n encapsulation dot1Q 20      ! <-- Wrong! Tagged for VLAN 20 instead of 10!\n ip address 192.168.10.1 255.255.255.0\n!\ninterface GigabitEthernet0/0.20\n encapsulation dot1Q 10      ! <-- Wrong! Tagged for VLAN 10 instead of 20!\n ip address 192.168.20.1 255.255.255.0',
+        guidance:
+          'Subinterface numbers (.10, .20) are only local labels — Cisco IOS uses the "encapsulation dot1Q <vlan-id>" command to match actual 802.1Q tags! Swapped dot1Q IDs drop ARP requests on both VLANs.',
+        badge: 'request',
+        tagTitle: 'DOT1Q SWAPPED',
+        tagDetail: '.10→VID 20 · .20→VID 10',
+        fromNodeId: 'r1',
+        toNodeId: 'sw',
+      },
+      {
+        no: 4,
+        instruction:
+          'Correct the encapsulation dot1Q VLAN IDs and IP addresses on G0/0.10 and G0/0.20.',
+        overlayText:
+          'Aligning encapsulation dot1Q 10 with 192.168.10.1/24 and encapsulation dot1Q 20 with 192.168.20.1/24 on R1.',
+        commands: [
+          'interface g0/0.10',
+          ' no ip address',
+          ' encapsulation dot1Q 10',
+          ' ip address 192.168.10.1 255.255.255.0',
+          'interface g0/0.20',
+          ' no ip address',
+          ' encapsulation dot1Q 20',
+          ' ip address 192.168.20.1 255.255.255.0',
+        ],
+        sampleOutput:
+          'Virtual LAN ID:  10 (IEEE 802.1Q Encapsulation) -> GigabitEthernet0/0.10 (192.168.10.1)\nVirtual LAN ID:  20 (IEEE 802.1Q Encapsulation) -> GigabitEthernet0/0.20 (192.168.20.1)',
+        guidance:
+          'Note that IOS requires setting encapsulation dot1Q BEFORE assigning the ip address on a subinterface.',
+        badge: 'tcp',
+        tagTitle: 'FIX DOT1Q TAGS',
+        tagDetail: 'VID 10=.10.1 · 20=.20.1',
+        fromNodeId: 'r1',
+        toNodeId: 'sw',
+      },
+      {
+        no: 5,
+        instruction:
+          'Verify gateway pings and full inter-VLAN routing between VLAN 10 Host and VLAN 20 Host.',
+        overlayText:
+          'VLAN 10 Host frames cross SW1 trunk to R1 G0/0.10, route to G0/0.20, and reach VLAN 20 Host cleanly!',
+        commands: ['show vlans', 'ping 192.168.20.10'],
+        sampleOutput:
+          'Reply from 192.168.20.10: bytes=32 time=1ms TTL=127',
+        guidance:
+          'TTL=127 (decremented by 1 at R1) confirms packets routed cleanly across the Router-on-a-Stick subinterfaces.',
+        badge: 'response',
+        tagTitle: 'INTER-VLAN OK',
+        tagDetail: 'VLAN 10 ↔ VLAN 20 OK',
+        fromNodeId: 'v10',
+        toNodeId: 'v20',
+        pathNodeIds: ['v10', 'sw', 'r1', 'sw', 'v20'],
+      },
+    ],
+    sequenceFlow: {
+      id: 's31-f1',
+      stepNo: 2,
+      prompt: 'Is Switch Uplink to Router Trunking 802.1Q & Parent G0/0 UP?',
+      detail: 'Check show interfaces trunk (SW1) & show ip int brief (R1).',
+      commands: ['show interfaces trunk', 'show ip interface brief'],
+      branches: {
+        no: {
+          label: 'NO',
+          node: {
+            id: 's31-f2-no',
+            stepNo: 2,
+            prompt: 'Enable Switch Trunk & no shut Parent G0/0',
+            detail: 'ROAS requires an 802.1Q switch trunk (not access port).',
+            commands: [
+              'SW1 Gi0/1 → switchport mode trunk',
+              'R1 G0/0 → no shutdown',
+            ],
+          },
+        },
+        yes: {
+          label: 'YES',
+          node: {
+            id: 's31-f2-yes',
+            stepNo: 3,
+            prompt: 'Does Each Subinterface encapsulation dot1Q Match Its Subnet VLAN?',
+            detail: 'Subinterface number (.10) does NOT set the VLAN tag!',
+            commands: ['show running-config | section interface GigabitEthernet0/0'],
+            branches: {
+              no: {
+                label: 'NO',
+                node: {
+                  id: 's31-f3-no',
+                  stepNo: 4,
+                  prompt: 'Align encapsulation dot1Q 10 & 20 With Subnets',
+                  detail: 'Match VID 10 → 192.168.10.1 and VID 20 → 192.168.20.1.',
+                  commands: [
+                    'G0/0.10 → encapsulation dot1Q 10 + 192.168.10.1',
+                    'G0/0.20 → encapsulation dot1Q 20 + 192.168.20.1',
+                  ],
+                },
+              },
+              yes: {
+                label: 'YES',
+                node: {
+                  id: 's31-f3-yes',
+                  stepNo: 5,
+                  prompt: 'Verify Host Default Gateways & Inter-VLAN Ping',
+                  detail: 'Confirm hosts point to .10.1 and .20.1 respectively.',
+                  commands: ['show vlans', 'ping 192.168.20.10'],
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+
+  // =========================================================================
+  // SCENARIO 32 (4 STEPS — Hidden title: NTP MD5/SHA authentication key mismatch)
+  // =========================================================================
+  {
+    id: 'scenario-32',
+    number: 32,
+    hiddenTitle: 'NTP MD5/SHA authentication key mismatch',
+    symptom:
+      'A core router fails to synchronize its clock with the local time server even though it can ping the server IP with zero packet loss.',
+    diagnosis:
+      'IP reachability and UDP 123 work, and NTP packets arrive (reach = 377), but ntp authenticate is enforced on the core router with a mismatched MD5 key string (or missing ntp trusted-key 1 / missing key 1 binding on the ntp server line), causing all server replies to fail cryptographic authentication.',
+    fix: 'Configure the exact matching ntp authentication-key 1 md5 <secret>, mark it trusted with ntp trusted-key 1, and bind key 1 on the ntp server 10.0.50.123 key 1 command.',
+    verify: 'show ntp associations detail; show ntp status; show running-config | include ntp.',
+    nodes: [
+      { id: 'core', label: 'Core Router', ip: '10.0.0.1 · Key Fail', kind: 'router', x: 120, y: 265 },
+      { id: 'sw', label: 'Mgmt Switch', ip: 'Ping 100% OK', kind: 'switch', x: 375, y: 225 },
+      { id: 'ntp', label: 'Stratum 1 NTP', ip: '10.0.50.123 · Key 1', kind: 'server', x: 640, y: 250 },
+    ],
+    links: [
+      ['core', 'sw'],
+      ['sw', 'ntp'],
+    ],
+    steps: [
+      {
+        no: 1,
+        instruction:
+          'Confirm Layer 3 reachability to 10.0.50.123 via ping, then inspect show ntp status and show ntp associations.',
+        overlayText:
+          'Ping succeeds (5/5) and NTP reach is 377 (packets received!), yet clock stays unsynchronized without an asterisk (*).',
+        commands: ['ping 10.0.50.123', 'show ntp status', 'show ntp associations'],
+        sampleOutput:
+          'Success rate is 100 percent (5/5)\nClock is unsynchronized, stratum 16, no reference clock\n  address         ref clock       st   when   poll reach  delay  offset   disp\n ~10.0.50.123     .GPS.            1     18     64   377  1.120  -4.812   2.10',
+        guidance:
+          'Crucial clue: "reach 377" proves UDP 123 packets are travelling back and forth! When reach is 377 yet the router refuses to sync, NTP authentication is failing.',
+        badge: 'dns',
+        tagTitle: 'REACH 377 · UNSYNC',
+        tagDetail: 'Replies Rejected',
+        fromNodeId: 'core',
+        toNodeId: 'ntp',
+        pathNodeIds: ['core', 'sw', 'ntp'],
+      },
+      {
+        no: 2,
+        instruction:
+          'Run show ntp associations detail to check the authentication and sanity flags for peer 10.0.50.123.',
+        overlayText:
+          'show ntp associations detail flags peer 10.0.50.123 as "unauthenticated" / failed auth check.',
+        commands: ['show ntp associations detail'],
+        sampleOutput:
+          '10.0.50.123 configured, our_master, insane, invalid, unsynced, stratum 1\nref ID .GPS., authentication failed (untrusted or mismatched key)',
+        guidance:
+          'Cisco IOS requires all 4 NTP auth commands to match: (1) ntp authenticate, (2) ntp authentication-key <id> md5 <pass>, (3) ntp trusted-key <id>, and (4) ntp server <ip> key <id>.',
+        badge: 'request',
+        tagTitle: 'AUTH FAILED',
+        tagDetail: 'Untrusted / Wrong Key',
+        fromNodeId: 'ntp',
+        toNodeId: 'core',
+        pathNodeIds: ['ntp', 'sw', 'core'],
+      },
+      {
+        no: 3,
+        instruction:
+          'Audit the running NTP configuration and fix the missing ntp trusted-key 1 and mismatched key binding.',
+        overlayText:
+          'Running-config is missing "ntp trusted-key 1" and "key 1" on the server statement — adding both with the matching secret.',
+        commands: [
+          'show running-config | include ntp',
+          'ntp authenticate',
+          'ntp authentication-key 1 md5 C1sc0NtpKey!',
+          'ntp trusted-key 1',
+          'ntp server 10.0.50.123 key 1',
+        ],
+        sampleOutput:
+          '! Before fix:\nntp authenticate\nntp authentication-key 1 md5 WrongKey\nntp server 10.0.50.123   ! <-- Missing ntp trusted-key 1 and key 1!',
+        guidance:
+          'Even with the right password, omitting "ntp trusted-key 1" causes IOS to treat key 1 as untrusted and reject authenticated Stratum 1 replies.',
+        badge: 'tcp',
+        tagTitle: 'FIX KEY & TRUST',
+        tagDetail: 'trusted-key 1 Bound',
+        fromNodeId: 'core',
+        toNodeId: 'ntp',
+        pathNodeIds: ['core', 'sw', 'ntp'],
+      },
+      {
+        no: 4,
+        instruction:
+          'Verify authenticated NTP synchronization (*~ peer flag, authenticated status, Stratum 2).',
+        overlayText:
+          'Core Router validates MD5 Key 1 from 10.0.50.123 and locks clock synchronization at Stratum 2.',
+        commands: ['show ntp associations detail', 'show ntp status'],
+        sampleOutput:
+          '10.0.50.123 configured, authenticated, our_master, sane, valid, stratum 1\nClock is synchronized, stratum 2, reference is 10.0.50.123',
+        guidance:
+          'The peer now displays "authenticated, sane, valid" and Core Router is synchronized at Stratum 2.',
+        badge: 'response',
+        tagTitle: 'AUTH SYNCED (*)',
+        tagDetail: 'Authenticated · St 2',
+        fromNodeId: 'ntp',
+        toNodeId: 'core',
+        pathNodeIds: ['ntp', 'sw', 'core'],
+      },
+    ],
+    sequenceFlow: {
+      id: 's32-f1',
+      stepNo: 1,
+      prompt: 'Is NTP Reach > 0 (e.g. 377) While Clock Stays Unsynchronized?',
+      detail: 'Ping works and reach=377 means UDP 123 packets arrive.',
+      commands: ['show ntp associations', 'show ntp status'],
+      branches: {
+        no: {
+          label: 'NO (Reach = 0)',
+          node: {
+            id: 's32-f2-no',
+            stepNo: 1,
+            prompt: 'Check UDP 123 ACL or NTP Source Interface',
+            detail: 'Verify ACL permits UDP 123 and ntp source is routable.',
+            commands: ['show access-lists'],
+          },
+        },
+        yes: {
+          label: 'YES (Reach = 377)',
+          node: {
+            id: 's32-f2-yes',
+            stepNo: 2,
+            prompt: 'Does show ntp associations detail Report Auth Failed?',
+            detail: 'Verify all 4 NTP authentication commands.',
+            commands: [
+              'show ntp associations detail',
+              'show running-config | include ntp',
+            ],
+            next: {
+              id: 's32-f3-fix',
+              stepNo: 3,
+              prompt: 'Match MD5 Key, Add ntp trusted-key 1 & Bind key 1',
+              detail: 'Confirm "authenticated, sane, valid" in detail output.',
+              commands: [
+                'ntp trusted-key 1',
+                'ntp server 10.0.50.123 key 1',
+              ],
+            },
+          },
+        },
+      },
+    },
+  },
+
+  // =========================================================================
+  // SCENARIO 33 (5 STEPS — Hidden title: OSPF passive-interface misconfiguration on transit link)
+  // =========================================================================
+  {
+    id: 'scenario-33',
+    number: 33,
+    hiddenTitle: 'OSPF passive-interface misconfiguration on transit link',
+    symptom:
+      'Two routers on the same Ethernet segment are UP/UP with matching subnets and areas, yet neither discovers the other or forms a routing adjacency.',
+    diagnosis:
+      'An administrator hardened the router with passive-interface default under router ospf 1 to suppress Hellos on user LANs, but forgot to exclude the router-to-router transit interface (no passive-interface g0/0). Passive OSPF interfaces advertise their connected subnet if another adjacency exists, but neither send nor process 224.0.0.5 OSPF Hellos.',
+    fix: 'Enter router ospf 1 and configure no passive-interface g0/0 on the router-to-router transit link while keeping end-user LAN interfaces passive.',
+    verify: 'show ip protocols; show ip ospf interface g0/0; show ip ospf neighbor.',
+    nodes: [
+      { id: 'r1', label: 'Core R1', ip: 'G0/0 · 10.0.12.1/30', kind: 'router', x: 130, y: 265 },
+      { id: 'sw', label: 'Transit VLAN', ip: 'No 224.0.0.5 Hellos', kind: 'switch', x: 380, y: 225 },
+      { id: 'r2', label: 'Branch R2', ip: 'G0/0 · 10.0.12.2/30', kind: 'router', x: 635, y: 250 },
+    ],
+    links: [
+      ['r1', 'sw'],
+      ['sw', 'r2'],
+    ],
+    steps: [
+      {
+        no: 1,
+        instruction:
+          'Verify Layer 3 reachability across the Ethernet segment and confirm show ip ospf neighbor is completely blank.',
+        overlayText:
+          'Core R1 pings Branch R2 (10.0.12.2) with 0% loss, yet show ip ospf neighbor returns zero neighbors (not even INIT).',
+        commands: ['ping 10.0.12.2', 'show ip ospf neighbor'],
+        sampleOutput:
+          'Success rate is 100 percent (5/5), round-trip min/avg/max = 1/1/2 ms\nCore-R1# show ip ospf neighbor\n! (Empty output — zero OSPF neighbors detected!)',
+        guidance:
+          'A completely empty neighbor table (not even stuck in INIT or EXSTART) means OSPF Hellos are either not being sent, blocked, or dropped due to Area/subnet/auth mismatch.',
+        badge: 'dns',
+        tagTitle: 'EMPTY NEIGHBORS',
+        tagDetail: 'Ping OK · 0 Neighbors',
+        fromNodeId: 'r1',
+        toNodeId: 'r2',
+        pathNodeIds: ['r1', 'sw', 'r2'],
+      },
+      {
+        no: 2,
+        instruction:
+          'Confirm OSPF includes G0/0 in the right Area using show ip ospf interface g0/0 and check Hello status.',
+        overlayText:
+          'show ip ospf interface g0/0 reveals "No Hellos (Passive interface)" — R1 is suppressing all 224.0.0.5 Hellos!',
+        commands: ['show ip ospf interface g0/0'],
+        sampleOutput:
+          'GigabitEthernet0/0 is up, line protocol is up\n  Internet Address 10.0.12.1/30, Area 0, Attached via Network Statement\n  Process ID 1, Router ID 1.1.1.1, Network Type BROADCAST, Cost: 1\n  No Hellos (Passive interface)',
+        guidance:
+          '"No Hellos (Passive interface)" is the smoking gun: OSPF owns the interface in Area 0, but refuses to send or accept Hello packets on G0/0.',
+        badge: 'request',
+        tagTitle: 'PASSIVE LINK',
+        tagDetail: 'No Hellos Sent/Accepted',
+        fromNodeId: 'r1',
+        toNodeId: 'sw',
+      },
+      {
+        no: 3,
+        instruction:
+          'Run show ip protocols (and inspect router ospf 1) to see how passive interfaces were configured.',
+        overlayText:
+          'Auditing show ip protocols confirms passive-interface default was applied globally under router ospf 1.',
+        commands: ['show ip protocols', 'show running-config | section router ospf'],
+        sampleOutput:
+          'Routing Protocol is "ospf 1"\n  Passive Interface(s):\n    GigabitEthernet0/0\n    GigabitEthernet0/1\n!\nrouter ospf 1\n passive-interface default\n network 10.0.0.0 0.255.255.255 area 0',
+        guidance:
+          'Using passive-interface default is a security best practice for LAN ports, but every transit interface facing another OSPF router must be explicitly un-passived.',
+        badge: 'tcp',
+        tagTitle: 'PASSIVE DEFAULT',
+        tagDetail: 'G0/0 Left Passive',
+        fromNodeId: 'r1',
+        toNodeId: 'sw',
+      },
+      {
+        no: 4,
+        instruction:
+          'Un-passive the transit interface (no passive-interface g0/0) under router ospf 1 while keeping user LANs passive.',
+        overlayText:
+          'Enabling OSPF Hellos on G0/0 immediately multicasts 224.0.0.5 Hellos toward Branch R2.',
+        commands: [
+          'router ospf 1',
+          ' no passive-interface g0/0',
+        ],
+        sampleOutput:
+          '%OSPF-5-ADJCHG: Process 1, Nbr 2.2.2.2 on GigabitEthernet0/0 from LOADING to FULL, Loading Done',
+        guidance:
+          'As soon as no passive-interface g0/0 is entered (check both routers!), OSPF multicast Hellos resume and adjacency forms.',
+        badge: 'tcp',
+        tagTitle: 'HELLOS ACTIVE',
+        tagDetail: '224.0.0.5 Resumed',
+        fromNodeId: 'r1',
+        toNodeId: 'r2',
+        pathNodeIds: ['r1', 'sw', 'r2'],
+      },
+      {
+        no: 5,
+        instruction:
+          'Verify FULL neighbor adjacency and confirm learned OSPF routes populate the routing table.',
+        overlayText:
+          'Core R1 and Branch R2 reach FULL adjacency and exchange OSPF routes cleanly across G0/0.',
+        commands: ['show ip ospf neighbor', 'show ip route ospf'],
+        sampleOutput:
+          'Neighbor ID   Pri  State     Dead Time   Address     Interface\n2.2.2.2         1  FULL/BDR  00:00:38    10.0.12.2   GigabitEthernet0/0\nO     192.168.50.0/24 [110/2] via 10.0.12.2, 00:00:12, GigabitEthernet0/0',
+        guidance:
+          'Transit G0/0 is FULL while end-user LAN ports safely remain passive.',
+        badge: 'response',
+        tagTitle: 'ADJACENCY FULL',
+        tagDetail: 'Nbr 2.2.2.2 FULL/BDR',
+        fromNodeId: 'r2',
+        toNodeId: 'r1',
+        pathNodeIds: ['r2', 'sw', 'r1'],
+      },
+    ],
+    sequenceFlow: {
+      id: 's33-f1',
+      stepNo: 1,
+      prompt: 'Is Direct Ping Working While show ip ospf neighbor Is Blank?',
+      detail: 'Confirm L3 connectivity and check if any neighbor state exists.',
+      commands: ['ping 10.0.12.2', 'show ip ospf neighbor'],
+      branches: {
+        no: {
+          label: 'NO',
+          node: {
+            id: 's33-f2-no',
+            stepNo: 1,
+            prompt: 'Fix L3 IP/Mask or Stuck State (MTU/Network Type)',
+            detail: 'Troubleshoot physical link or EXSTART/2-WAY state.',
+            commands: ['show ip interface brief'],
+          },
+        },
+        yes: {
+          label: 'YES',
+          node: {
+            id: 's33-f2-yes',
+            stepNo: 2,
+            prompt: 'Does show ip ospf interface g0/0 Say "Passive interface"?',
+            detail: 'Check show ip protocols Passive Interface(s) list.',
+            commands: ['show ip ospf interface g0/0', 'show ip protocols'],
+            branches: {
+              yes: {
+                label: 'YES',
+                node: {
+                  id: 's33-f3-yes',
+                  stepNo: 4,
+                  prompt: 'Run no passive-interface g0/0 & Verify FULL',
+                  detail: 'Keep user LANs passive; un-passive router links.',
+                  commands: [
+                    'router ospf 1 → no passive-interface g0/0',
+                    'show ip ospf neighbor',
+                  ],
+                },
+              },
+              no: {
+                label: 'NO',
+                node: {
+                  id: 's33-f3-no',
+                  stepNo: 3,
+                  prompt: 'Check Timers, Area ID, or Auth Key Mismatch',
+                  detail: 'Compare Hello/Dead intervals and Area numbers.',
+                  commands: ['show ip ospf interface g0/0'],
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+
+  // =========================================================================
+  // SCENARIO 34 (4 STEPS — Hidden title: SNMPv3 authPriv credential / ACL mismatch)
+  // =========================================================================
+  {
+    id: 'scenario-34',
+    number: 34,
+    hiddenTitle: 'SNMPv3 authPriv credential / ACL mismatch',
+    symptom:
+      'The network monitoring dashboard shows a core switch as unreachable for polling and alerts, even though SSH management to the same device works normally.',
+    diagnosis:
+      'Management IP reachability works (SSH TCP 22 is up), but SNMPv3 polling on UDP 161 fails because the switch SNMPv3 group ACL (SNMP_NMS) blocks the new NMS server IP (10.10.99.80) and/or the SNMPv3 user lacks matching SHA/AES-128 authPriv security level and trap host settings.',
+    fix: 'Permit the NMS IP (10.10.99.80) in the SNMP_NMS access-list, ensure snmp-server group/user match authPriv (SHA + AES 128), and configure snmp-server host 10.10.99.80 version 3 priv <user>.',
+    verify: 'show snmp user; show snmp group; show access-lists SNMP_NMS; show snmp.',
+    nodes: [
+      { id: 'nms', label: 'NMS Poller', ip: '10.10.99.80 · UDP 161/162', kind: 'server', x: 115, y: 270 },
+      { id: 'r1', label: 'Mgmt Router', ip: 'VLAN 99 Routed', kind: 'router', x: 375, y: 225 },
+      { id: 'sw', label: 'Core Switch', ip: '10.10.10.2 · SSH OK', kind: 'switch', x: 640, y: 250 },
+    ],
+    links: [
+      ['nms', 'r1'],
+      ['r1', 'sw'],
+    ],
+    steps: [
+      {
+        no: 1,
+        instruction:
+          'SSH into the core switch and inspect SNMP packet statistics and active SNMPv3 group/user definitions.',
+        overlayText:
+          'SSH works cleanly to 10.10.10.2; checking show snmp user and show snmp group on Core Switch.',
+        commands: ['show snmp', 'show snmp user', 'show snmp group'],
+        sampleOutput:
+          'User name: nmsadmin\nSecurity level: auth nopriv   ! <-- NMS expects authPriv (AES-128 privacy)!\nGroup-name: CORP_V3  security model:v3 priv  access-list: SNMP_NMS',
+        guidance:
+          'Two clues stand out immediately: (1) group CORP_V3 requires "v3 priv" (authPriv) while user nmsadmin was created without a privacy encryption key ("auth nopriv"), and (2) ACL SNMP_NMS restricts poller IPs!',
+        badge: 'dns',
+        tagTitle: 'AUTH NOPRIV',
+        tagDetail: 'Group Needs Priv + ACL',
+        fromNodeId: 'nms',
+        toNodeId: 'sw',
+        pathNodeIds: ['nms', 'r1', 'sw'],
+      },
+      {
+        no: 2,
+        instruction:
+          'Inspect the SNMP_NMS access-list and trap host lines in running-config.',
+        overlayText:
+          'SNMP_NMS permits old poller 10.10.99.20 while dropping new NMS 10.10.99.80, and trap host points to .20!',
+        commands: [
+          'show access-lists SNMP_NMS',
+          'show running-config | include snmp-server',
+        ],
+        sampleOutput:
+          'Standard IP access list SNMP_NMS\n    10 permit 10.10.99.20   ! <-- Old NMS IP (new NMS 10.10.99.80 is blocked!)\nsnmp-server host 10.10.99.20 version 3 priv nmsadmin',
+        guidance:
+          'Note that snmp-server user passwords are hidden from show running-config by design — always use show snmp user to audit SNMPv3 users.',
+        badge: 'request',
+        tagTitle: 'NMS IP BLOCKED',
+        tagDetail: '.80 Missing in SNMP_NMS',
+        fromNodeId: 'sw',
+        toNodeId: 'nms',
+        pathNodeIds: ['sw', 'r1', 'nms'],
+      },
+      {
+        no: 3,
+        instruction:
+          'Permit 10.10.99.80 in SNMP_NMS, recreate the SNMPv3 user with auth sha and priv aes 128, and update the trap host.',
+        overlayText:
+          'Configuring SNMPv3 authPriv (SHA + AES-128), permitting 10.10.99.80, and pointing UDP 162 traps to NMS.',
+        commands: [
+          'ip access-list standard SNMP_NMS',
+          ' 20 permit 10.10.99.80',
+          'exit',
+          'no snmp-server user nmsadmin CORP_V3 v3',
+          'snmp-server user nmsadmin CORP_V3 v3 auth sha AuthKey#99 priv aes 128 PrivKey#99',
+          'snmp-server host 10.10.99.80 version 3 priv nmsadmin',
+        ],
+        sampleOutput:
+          'User name: nmsadmin\nAuthentication Protocol: SHA\nPrivacy Protocol: AES128\nGroup-name: CORP_V3',
+        guidance:
+          'SNMPv3 authPriv encrypts and authenticates every MIB poll (UDP 161) and asynchronous trap (UDP 162).',
+        badge: 'tcp',
+        tagTitle: 'SNMPV3 AUTHPRIV',
+        tagDetail: 'SHA + AES-128 + .80 OK',
+        fromNodeId: 'nms',
+        toNodeId: 'sw',
+        pathNodeIds: ['nms', 'r1', 'sw'],
+      },
+      {
+        no: 4,
+        instruction:
+          'Verify SNMP packet counters increment on the switch and confirm the NMS dashboard polls MIB OIDs and receives traps.',
+        overlayText:
+          'NMS Poller queries UDP 161 and receives encrypted SNMPv3 responses and UDP 162 traps from Core Switch.',
+        commands: ['show snmp', 'show snmp user'],
+        sampleOutput:
+          '48 SNMP packets input\n    0 Illegal operation for community name supplied\n48 SNMP packets output (0 errors) — NMS Status: UP (Green)',
+        guidance:
+          'Rising input/output SNMP packet counters with 0 errors confirm encrypted SNMPv3 polling and trap delivery are healthy.',
+        badge: 'response',
+        tagTitle: 'NMS GREEN',
+        tagDetail: 'UDP 161 Poll & 162 Trap',
+        fromNodeId: 'sw',
+        toNodeId: 'nms',
+        pathNodeIds: ['sw', 'r1', 'nms'],
+      },
+    ],
+    sequenceFlow: {
+      id: 's34-f1',
+      stepNo: 1,
+      prompt: 'Does show snmp user Match Group Security Level (authPriv SHA/AES)?',
+      detail: 'SSH works (L3 OK) — audit SNMPv3 user, group, and ACL.',
+      commands: ['show snmp user', 'show snmp group'],
+      branches: {
+        no: {
+          label: 'NO',
+          node: {
+            id: 's34-f2-no',
+            stepNo: 3,
+            prompt: 'Recreate SNMPv3 User With SHA + AES-128 Priv',
+            detail: 'Match exact auth and privacy algorithms/keys with NMS.',
+            commands: [
+              'snmp-server user nmsadmin CORP_V3 v3 auth sha <key> priv aes 128 <key>',
+            ],
+          },
+        },
+        yes: {
+          label: 'YES',
+          node: {
+            id: 's34-f2-yes',
+            stepNo: 2,
+            prompt: 'Does SNMP ACL Permit NMS IP & Trap Host Point to .80?',
+            detail: 'Inspect SNMP_NMS ACL and snmp-server host lines.',
+            commands: [
+              'show access-lists SNMP_NMS',
+              'show running-config | include snmp-server',
+            ],
+            next: {
+              id: 's34-f3-fix',
+              stepNo: 3,
+              prompt: 'Permit NMS IP in ACL, Update Trap Host & Verify Counters',
+              detail: 'Confirm show snmp input/output counters rise.',
+              commands: [
+                '20 permit 10.10.99.80',
+                'snmp-server host 10.10.99.80 version 3 priv nmsadmin',
+              ],
+            },
+          },
+        },
+      },
+    },
+  },
+
+  // =========================================================================
+  // SCENARIO 35 (5 STEPS — Hidden title: Extended ACL applied in wrong direction / reversed ports)
+  // =========================================================================
+  {
+    id: 'scenario-35',
+    number: 35,
+    hiddenTitle: 'Extended ACL applied in wrong direction / missing permit',
+    symptom:
+      'A new extended packet filter applied to block one host from reaching an admin server accidentally blocks return web traffic for all users in the subnet.',
+    diagnosis:
+      'To stop host 192.168.10.99 from accessing Admin Server 10.50.0.10, the admin applied an Extended ACL outbound (ip access-group RESTRICT_ADMIN out) instead of inbound on G0/0—and wrote only the deny line (or matched source/destination backwards without a trailing permit ip any any), causing return web packets destined back to 192.168.10.0/24 to hit the implicit deny on exit!',
+    fix: 'Remove the outbound binding (no ip access-group RESTRICT_ADMIN out), verify the ACE blocks source host 192.168.10.99 to destination host 10.50.0.10 followed by permit ip any any, and apply it inbound (ip access-group RESTRICT_ADMIN in) on LAN interface G0/0.',
+    verify: 'show ip interface g0/0; show access-lists RESTRICT_ADMIN; ping / curl web & test .99 block.',
+    nodes: [
+      { id: 'users', label: 'Subnet Users', ip: '192.168.10.0/24 (.99)', kind: 'client', x: 105, y: 275 },
+      { id: 'r1', label: 'Branch R1', ip: 'G0/0 · ACL OUT!', kind: 'router', x: 325, y: 230 },
+      { id: 'admin', label: 'Admin Server', ip: '10.50.0.10', kind: 'server', x: 560, y: 130 },
+      { id: 'web', label: 'Internet Web', ip: '203.0.113.10 :443', kind: 'server', x: 655, y: 275 },
+    ],
+    links: [
+      ['users', 'r1'],
+      ['r1', 'admin'],
+      ['r1', 'web'],
+    ],
+    steps: [
+      {
+        no: 1,
+        instruction:
+          'Confirm all users in 192.168.10.0/24 suddenly fail to load external web pages while local LAN pings still work.',
+        overlayText:
+          'Outbound requests leave 192.168.10.0/24, but return web responses from 203.0.113.10 are dropped at R1 G0/0!',
+        commands: ['ping 192.168.10.1', 'curl -I https://203.0.113.10'],
+        sampleOutput:
+          'Reply from 192.168.10.1: bytes=32 time<1ms TTL=255\ncurl: (28) Failed to connect to 203.0.113.10 port 443: Timed out',
+        guidance:
+          'Because the outage began right after filtering a single host (.99), inspect the router\'s LAN interface G0/0 ACL direction and rules immediately.',
+        badge: 'request',
+        tagTitle: 'RETURN DROPPED',
+        tagDetail: 'All Subnet Web Fails',
+        fromNodeId: 'web',
+        toNodeId: 'r1',
+      },
+      {
+        no: 2,
+        instruction:
+          'Inspect show ip interface g0/0 to check which ACL is applied and whether it is bound Inbound or Outbound.',
+        overlayText:
+          'G0/0 shows Outgoing access list RESTRICT_ADMIN — filtering packets EXITING R1 toward the user LAN!',
+        commands: ['show ip interface g0/0 | include access list'],
+        sampleOutput:
+          '  Outgoing access list is RESTRICT_ADMIN   ! <-- Applied OUTBOUND toward LAN!\n  Inbound  access list is not set',
+        guidance:
+          '"In" and "Out" are always from the router\'s perspective: "out" on G0/0 filters return traffic coming FROM the internet/servers INTO the 192.168.10.0/24 LAN!',
+        badge: 'dns',
+        tagTitle: 'WRONG DIRECTION',
+        tagDetail: 'G0/0 Outbound!',
+        fromNodeId: 'r1',
+        toNodeId: 'users',
+      },
+      {
+        no: 3,
+        instruction:
+          'Inspect the ACE statements inside RESTRICT_ADMIN to see what is matching and hitting implicit deny.',
+        overlayText:
+          'RESTRICT_ADMIN has sequence 10 deny ip host 192.168.10.99 host 10.50.0.10 with NO permit ip any any — dropping 100% of outbound LAN traffic!',
+        commands: ['show access-lists RESTRICT_ADMIN'],
+        sampleOutput:
+          'Extended IP access list RESTRICT_ADMIN\n    10 deny ip host 192.168.10.99 host 10.50.0.10 (0 matches)\n    ! Missing "permit ip any any" → implicit deny drops ALL return web packets!',
+        guidance:
+          'Two classic mistakes combined: (1) applied "out" on G0/0, sequence 10 never even matched .99 (0 matches) because return packets have .99 as destination, not source, and (2) missing permit ip any any dropped every return packet for the entire subnet!',
+        badge: 'request',
+        tagTitle: '0 MATCHES + DENY',
+        tagDetail: 'Implicit Deny Drops LAN',
+        fromNodeId: 'r1',
+        toNodeId: 'users',
+      },
+      {
+        no: 4,
+        instruction:
+          'Add 20 permit ip any any to RESTRICT_ADMIN and move the binding from Outbound to Inbound on G0/0.',
+        overlayText:
+          'Adding permit ip any any and re-binding RESTRICT_ADMIN inbound on G0/0 (closest to source 192.168.10.99).',
+        commands: [
+          'ip access-list extended RESTRICT_ADMIN',
+          ' 20 permit ip any any',
+          'interface g0/0',
+          ' no ip access-group RESTRICT_ADMIN out',
+          ' ip access-group RESTRICT_ADMIN in',
+        ],
+        sampleOutput:
+          '  Outgoing access list is not set\n  Inbound  access list is RESTRICT_ADMIN',
+        guidance:
+          'Always update the ACL with permit ip any any BEFORE applying it inbound so active users experience zero disruption, and place Extended ACLs inbound closest to the source.',
+        badge: 'tcp',
+        tagTitle: 'BIND INBOUND',
+        tagDetail: 'G0/0 In + Permit Any',
+        fromNodeId: 'users',
+        toNodeId: 'r1',
+      },
+      {
+        no: 5,
+        instruction:
+          'Verify host .99 is blocked from Admin Server 10.50.0.10 while all subnet users browse external websites normally.',
+        overlayText:
+          'Host .99 is blocked at G0/0 inbound (matches rise on seq 10) while web traffic for all users flows cleanly!',
+        commands: ['show access-lists RESTRICT_ADMIN'],
+        sampleOutput:
+          'Extended IP access list RESTRICT_ADMIN\n    10 deny ip host 192.168.10.99 host 10.50.0.10 (5 matches)\n    20 permit ip any any (342 matches)',
+        guidance:
+          'Sequence 10 now accurately catches .99 → 10.50.0.10 inbound on G0/0 while sequence 20 permits all other user traffic.',
+        badge: 'response',
+        tagTitle: 'POLICY VERIFIED',
+        tagDetail: '.99 Blocked · Web OK',
+        fromNodeId: 'users',
+        toNodeId: 'web',
+        pathNodeIds: ['users', 'r1', 'web'],
+      },
+    ],
+    sequenceFlow: {
+      id: 's35-f1',
+      stepNo: 2,
+      prompt: 'Is Extended ACL Applied Inbound on Source LAN Interface (G0/0)?',
+      detail: '"Out" on G0/0 filters return traffic entering the LAN!',
+      commands: ['show ip interface g0/0 | include access list'],
+      branches: {
+        no: {
+          label: 'NO (Applied Out)',
+          node: {
+            id: 's35-f2-no',
+            stepNo: 4,
+            prompt: 'Move Binding From Outbound to Inbound on G0/0',
+            detail: 'Extended ACLs belong inbound closest to the source.',
+            commands: [
+              'no ip access-group RESTRICT_ADMIN out',
+              'ip access-group RESTRICT_ADMIN in',
+            ],
+          },
+        },
+        yes: {
+          label: 'YES (Applied In)',
+          node: {
+            id: 's35-f2-yes',
+            stepNo: 3,
+            prompt: 'Does ACL Check Source→Dest Order & End With permit ip any any?',
+            detail: 'Inspect ACE source/dest order and trailing permit.',
+            commands: ['show access-lists RESTRICT_ADMIN'],
+            branches: {
+              no: {
+                label: 'NO',
+                node: {
+                  id: 's35-f3-no',
+                  stepNo: 4,
+                  prompt: 'Add 20 permit ip any any & Verify Source→Dest',
+                  detail: 'Prevent implicit deny from blackholing the subnet.',
+                  commands: [
+                    '10 deny ip host 192.168.10.99 host 10.50.0.10',
+                    '20 permit ip any any',
+                  ],
+                },
+              },
+              yes: {
+                label: 'YES',
+                node: {
+                  id: 's35-f3-yes',
+                  stepNo: 5,
+                  prompt: 'Verify Deny & Permit Hit Counters Increment',
+                  detail: 'Confirm .99 matches seq 10 and web traffic matches seq 20.',
+                  commands: ['show access-lists RESTRICT_ADMIN'],
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
 ];
